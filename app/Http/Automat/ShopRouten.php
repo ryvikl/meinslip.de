@@ -45,7 +45,7 @@ final class ShopRouten
         $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
         $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
 
-        $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach()));
+        $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach($a)));
         $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'], $a)));
         $router->get('/konto/nachrichten/{id}/datei/{n}', fn (Request $a, array $p): Response => $this->sichtbar(function () use ($a, $p): Response {
             $anhang = $this->eigeneUnterhaltung((int) $p['id']) === null ? null : (new Chat($this->k->db()))->anhang((int) $p['id'], (int) $p['n']);
@@ -326,7 +326,7 @@ final class ShopRouten
 
     // --- Nachrichten im Kaeuferkonto ----------------------------------------------------
 
-    private function postfach(): Response
+    private function postfach(?Request $a = null): Response
     {
         $konto = $this->k->kaeufer();
         if ($konto === null) {
@@ -335,7 +335,7 @@ final class ShopRouten
 
         return $this->k->seite('automat.konto-nachrichten', [
             'titel' => t('automatshop.nachrichten') . ' · MeinSlip',
-            'liste' => (new Chat($this->k->db()))->fuerKaeufer((int) $konto['id']),
+            ...Chat::aufteilen((new Chat($this->k->db()))->fuerKaeufer((int) $konto['id']), $a?->eingabe('zeige') === 'archiv'),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }

@@ -22,6 +22,9 @@ final class Chat
     /** Nachrichten je Seite und Stunde in einer Unterhaltung. */
     public const MAX_JE_STUNDE = 40;
 
+    /** Nach so vielen Tagen ohne Nachricht liegt eine Unterhaltung im Archiv. */
+    public const ARCHIV_TAGE = 14;
+
     public function __construct(private readonly Database $db)
     {
     }
@@ -225,7 +228,8 @@ final class Chat
                     CASE WHEN a.aktiv = 1 AND a.alter_status = 'geprueft' THEN a.profilbild ELSE NULL END AS shop_bild,
                     (SELECT COUNT(*) FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id AND n.von = ?
                        AND ({$gelesen} IS NULL OR n.angelegt_am > {$gelesen})) AS ungelesen,
-                    (SELECT n.text FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id ORDER BY n.id DESC LIMIT 1) AS letzte_text
+                    (SELECT n.text FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id ORDER BY n.id DESC LIMIT 1) AS letzte_text,
+                    (SELECT n.artikel_id FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id AND n.artikel_id IS NOT NULL ORDER BY n.id DESC LIMIT 1) AS bezug_id
              FROM automat_unterhaltungen u
              JOIN automat_anbieterinnen a ON a.id = u.anbieterin_id
              JOIN automat_kaeufer k ON k.id = u.kaeufer_id
@@ -234,7 +238,78 @@ final class Chat
             [$andere, $id]
         );
 
+        return $this->mitBezug($liste, $seite);
+    }
+
+    /**
+     * Haengt an jede Unterhaltung den Artikel, um den es zuletzt ging, und ob sie im Archiv liegt.
+     *
+     * Ins Archiv rutscht eine Unterhaltung nach 14 Tagen ohne Nachricht, oder wenn der Artikel
+     * weg ist und seither niemand mehr geschrieben hat. Ungelesenes bleibt immer vorn.
+     *
+     * @param list<array<string,mixed>> $liste
+     * @return list<array<string,mixed>>
+     */
+    private function mitBezug(array $liste, string $seite): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(static fn (array $u): int => (int) ($u['bezug_id'] ?? 0), $liste))));
+        $artikel = [];
+        if ($ids !== []) {
+            $zeilen = $this->db->alle(
+                'SELECT r.id, r.titel, r.status, r.geaendert_am,
+                        (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS bild
+                 FROM automat_artikel r WHERE r.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+                $ids
+            );
+            foreach ($zeilen as $r) {
+                $artikel[(int) $r['id']] = $r;
+            }
+        }
+        $grenze = gmdate('Y-m-d H:i:s', time() - self::ARCHIV_TAGE * 86400);
+
+        foreach ($liste as &$u) {
+            $bezugId = (int) ($u['bezug_id'] ?? 0);
+            $r = $artikel[$bezugId] ?? null;
+            $u['bezug'] = null;
+            $weg = false;
+            if ($bezugId > 0) {
+                $status = $r === null ? null : (string) $r['status'];
+                $da = in_array($status, [Shop::ONLINE, Shop::RESERVIERT], true);
+                // Geht nach dem Verkauf noch etwas hin und her, bleibt die Unterhaltung vorn.
+                $weg = !$da && ($r === null || (string) $u['letzte_am'] <= (string) ($r['geaendert_am'] ?? ''));
+                if ($r !== null) {
+                    $oeffentlich = $da || $status === Shop::VERKAUFT;
+                    $bild = $r['bild'] === null ? null : (int) $r['bild'];
+                    $u['bezug'] = [
+                        'id' => $bezugId,
+                        'titel' => (string) $r['titel'],
+                        'da' => $da,
+                        'bild' => $bild === null ? null : ($seite === self::ANBIETERIN
+                            ? '/mein-bereich/artikel-bild/' . $bild
+                            : ($oeffentlich ? '/shop/bild/' . $bild : null)),
+                    ];
+                }
+            }
+            $u['artikel_weg'] = $weg;
+            $u['archiviert'] = (int) $u['ungelesen'] === 0 && ($weg || (string) $u['letzte_am'] < $grenze);
+        }
+        unset($u);
+
         return $liste;
+    }
+
+    /**
+     * Teilt die Liste in Posteingang und Archiv, fuer die Ansicht.
+     *
+     * @param list<array<string,mixed>> $alle
+     * @return array{liste:list<array<string,mixed>>,archiv:bool,imArchiv:int,gesamt:int}
+     */
+    public static function aufteilen(array $alle, bool $archiv): array
+    {
+        $alt = array_values(array_filter($alle, static fn (array $u): bool => !empty($u['archiviert'])));
+        $neu = array_values(array_filter($alle, static fn (array $u): bool => empty($u['archiviert'])));
+
+        return ['liste' => $archiv ? $alt : $neu, 'archiv' => $archiv, 'imArchiv' => count($alt), 'gesamt' => count($alle)];
     }
 
     public function ungelesen(string $seite, int $id): int

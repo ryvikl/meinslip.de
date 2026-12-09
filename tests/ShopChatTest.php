@@ -90,4 +90,55 @@ final class ShopChatTest extends Testfall
             }
         }
     }
+
+    public function testArchivNachVierzehnTagenOderWennDerArtikelWegIst(): void
+    {
+        $chat = new Chat($this->db);
+        $shop = new Shop($this->db);
+        $anb = $this->anbieterin();
+        $konten = new Kaeuferkonten($this->db);
+        $artikel = $shop->anlegen($anb, ['titel' => 'Slip eins', 'preis' => '30', 'status' => Shop::ONLINE]);
+
+        // Ohne Artikel, frisch: vorn. Nach 15 Tagen Ruhe: Archiv.
+        $frisch = $chat->unterhaltung($konten->registrieren('a@example.invalid', 'geheim123', true), $anb);
+        $chat->senden($frisch, Chat::KAEUFER, 'Hallo');
+        $alt = $chat->unterhaltung($konten->registrieren('b@example.invalid', 'geheim123', true), $anb);
+        $chat->senden($alt, Chat::KAEUFER, 'Hallo');
+        // Zum Artikel: vorn, solange er zu haben ist.
+        $zumArtikel = $chat->unterhaltung($konten->registrieren('c@example.invalid', 'geheim123', true), $anb);
+        $chat->senden($zumArtikel, Chat::KAEUFER, 'Noch da?', $artikel);
+        foreach ([$frisch, $alt, $zumArtikel] as $u) {
+            $chat->gelesen($u, Chat::ANBIETERIN);
+        }
+        $vor = gmdate('Y-m-d H:i:s', time() - 15 * 86400);
+        $this->db->ausfuehren('UPDATE automat_unterhaltungen SET letzte_am = ? WHERE id = ?', [$vor, $alt]);
+
+        $lage = function () use ($chat, $anb): array {
+            $l = [];
+            foreach ($chat->fuerAnbieterin($anb) as $u) {
+                $l[(int) $u['id']] = (bool) $u['archiviert'];
+            }
+
+            return $l;
+        };
+        self::assertFalse($lage()[$frisch]);
+        self::assertTrue($lage()[$alt]);
+        self::assertFalse($lage()[$zumArtikel]);
+        $bezug = array_values(array_filter($chat->fuerAnbieterin($anb), static fn (array $u): bool => (int) $u['id'] === $zumArtikel))[0]['bezug'];
+        self::assertSame('Slip eins', $bezug['titel']);
+        self::assertTrue($bezug['da']);
+
+        // Artikel verkauft und seither Ruhe: Archiv.
+        $this->db->ausfuehren('UPDATE automat_artikel SET status = ?, geaendert_am = ? WHERE id = ?', [Shop::VERKAUFT, gmdate('Y-m-d H:i:s', time() + 60), $artikel]);
+        self::assertTrue($lage()[$zumArtikel]);
+
+        // Ungelesenes bleibt vorn, auch im alten Chat.
+        $chat->senden($alt, Chat::KAEUFER, 'Bist du noch da?');
+        self::assertFalse($lage()[$alt]);
+
+        $teile = Chat::aufteilen($chat->fuerAnbieterin($anb), true);
+        self::assertSame(1, $teile['imArchiv']);
+        self::assertSame(3, $teile['gesamt']);
+        self::assertSame($zumArtikel, (int) $teile['liste'][0]['id']);
+    }
 }

@@ -39,7 +39,7 @@ final class AnbieterinShopRouten
         $router->get($w . '/artikel-bild/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->bild($ich, (int) $p['id'])));
         $router->post($w . '/artikel-bild/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->bildLoeschen($ich, (int) $p['id'])));
 
-        $router->get($w . '/nachrichten', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->postfach($ich)));
+        $router->get($w . '/nachrichten', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->postfach($ich, $a)));
         $router->get($w . '/nachrichten/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->unterhaltung($ich, (int) $p['id'])));
         $router->get($w . '/nachrichten/{id}/datei/{n}', $this->geschuetzt(function (Request $a, array $ich, array $p): Response {
             $anhang = $this->eigeneUnterhaltung($ich, (int) $p['id']) === null ? null : (new Chat($this->k->db()))->anhang((int) $p['id'], (int) $p['n']);
@@ -244,11 +244,11 @@ final class AnbieterinShopRouten
 
     // --- Nachrichten ----------------------------------------------------------------------
 
-    private function postfach(array $ich): Response
+    private function postfach(array $ich, ?Request $a = null): Response
     {
         return $this->seite('automat.bereich-nachrichten', [
             'ich' => $ich,
-            'liste' => (new Chat($this->k->db()))->fuerAnbieterin((int) $ich['id']),
+            ...Chat::aufteilen((new Chat($this->k->db()))->fuerAnbieterin((int) $ich['id']), $a?->eingabe('zeige') === 'archiv'),
         ]);
     }
 
