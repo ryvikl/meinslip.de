@@ -1,0 +1,114 @@
+# MeinSlip Automat: Einrichtung und Start
+
+Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, MySQL, All-Inkl-Webhosting, Deployment per GitHub Actions (siehe [`README.md`](README.md) in diesem Ordner). Kein Composer, kein Node auf dem Server.
+
+## Adressen
+
+| Was | Adresse |
+| :--- | :--- |
+| Startseite | `https://meinslip.de/` |
+| Automat finden | `https://meinslip.de/automat` |
+| Anbieterin werden | `https://meinslip.de/anbieterin-werden` |
+| QR-Code eines Stücks | `https://meinslip.de/s/<code>` |
+| **Adminbereich** | `https://meinslip.de/admin` |
+| Vorschau-Link | steht im Adminbereich auf der Übersicht |
+| Betriebsprüfung | `https://meinslip.de/zustand` |
+
+## Erste Einrichtung auf dem Server
+
+1. **Deployen.** Push auf `main` oder *Actions → Deployen → Run workflow*. Das Paket landet in `SSH_ZIEL`, z. B. `/www/htdocs/wXXXXXXX/meinslip`.
+2. **Datenbank anlegen.** KAS → *Datenbanken* → neue MySQL-Datenbank. Sie ist dauerhaft und wird von All-Inkl gesichert.
+3. **`.env` anlegen** (per SSH):
+   ```bash
+   cd /www/htdocs/wXXXXXXX/meinslip
+   cp .env.BEISPIEL .env
+   nano .env
+   ```
+   Pflicht: `APP_URL=https://meinslip.de`, `APP_UMGEBUNG=produktion`, `APP_DEBUG=false`, `APP_SCHLUESSEL` (mind. 32 Zeichen), `DB_NAME`, `DB_BENUTZER`, `DB_PASSWORT`.
+   Schlüssel erzeugen: `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`
+4. **Tabellen anlegen:** `php bin/migrate`
+5. **Admin-Zugang anlegen:** `php bin/admin anlegen deine@adresse.de` (fragt das Passwort ab, mind. 12 Zeichen).
+   Ohne SSH: `EINRICHTUNG_TOKEN` in der `.env` setzen, `https://meinslip.de/admin/erstes-konto?token=…` öffnen, danach den Token wieder leeren.
+6. **Domain auf `public/` zeigen lassen.** KAS → *Domains* → meinslip.de → Zielverzeichnis `/meinslip/public`. Gleiches für `www.meinslip.de`.
+7. **HTTPS.** KAS → *Domains* → meinslip.de → *SSL-Schutz* → Let's Encrypt aktivieren (auch für www). Die `.htaccess` leitet danach jeden http-Aufruf auf https um und setzt HSTS.
+8. **Audiospeicher prüfen.** `storage/audio/` liegt außerhalb von `public/`, das Deployment legt es an und rsync fasst es nie an. `https://meinslip.de/zustand` muss `"audiospeicher":"ok"` melden.
+
+Upload-Größe: Sprachnachrichten bis 25 MB werden angenommen. Falls PHP weniger erlaubt, im KAS unter *PHP-Einstellungen* `upload_max_filesize` und `post_max_size` auf 30M stellen.
+
+## Vorschau
+
+Zwei Wege, beide ohne dass Besucher etwas sehen:
+
+- **Angemeldet im Adminbereich** siehst du die echte Website samt Testdaten, auch solange die Domain „Bald verfügbar“ zeigt. Oben steht dann ein Band „Vorschau“.
+- **Vorschau-Link** (Übersicht im Admin): `https://meinslip.de/vorschau/<token>`. Damit siehst du die Seite auf dem Handy ohne Anmeldung. Der Token ergibt sich aus `APP_SCHLUESSEL`; wer den Schlüssel ändert, macht alte Links ungültig.
+
+Lokal ausprobieren, ganz ohne Server:
+
+```bash
+cp .env.example .env     # dann: APP_UMGEBUNG=entwicklung, DB_TREIBER=sqlite, DB_PFAD=storage/vorschau.sqlite,
+                         #       APP_URL=http://localhost:8080, APP_SCHLUESSEL=<32+ Zeichen>
+php bin/migrate
+php bin/admin anlegen ich@example.com
+php bin/testdaten anlegen
+php -S 127.0.0.1:8080 -t public bin/entwicklungsrouter.php
+```
+
+Eine dauerhafte Vorschau auf dem Hosting geht als Subdomain `vorschau.meinslip.de` mit eigenem Verzeichnis, eigener Datenbank und `APP_UMGEBUNG=vorschau`. Dort darf `php bin/testdaten anlegen` laufen.
+
+## Testdaten
+
+Testprofile und Testnachrichten tragen in der Datenbank `ist_test = 1`.
+
+- Öffentliche Besucher sehen sie nie. Ein Test-QR-Code verhält sich für sie wie ein unbekannter Code (404).
+- In `APP_UMGEBUNG=produktion` verweigert `bin/testdaten anlegen` die Arbeit, und im Admin fehlt der Knopf dafür.
+- Vor dem Start trotzdem löschen: Admin → Übersicht → „Testeinträge löschen“ oder `php bin/testdaten loeschen`.
+
+## Täglicher Ablauf
+
+1. **Anbieterin anlegen.** Pseudonym, kurze Vorstellung, interner Kontakt. Volljährigkeit persönlich prüfen (Ausweis ansehen, nicht kopieren) und Status auf „Volljährigkeit geprüft“ setzen. Vorher lässt sich kein Stück in den Automaten stellen, und kein Code ist einlösbar.
+2. **Stück anlegen.** Anbieterin, Preis (Vorgabe aus den Einstellungen), Text und/oder Sprachnachricht. Artikelnummer wird vorgeschlagen (MS-0001 …). Jedes Stück bekommt automatisch einen zufälligen Code mit 22 Zeichen.
+3. **Etikett drucken.** Einzeln über „Etikett drucken“ oder mehrere in der Stückliste markieren. 60 × 74 mm, beim Drucken 100 % wählen.
+4. **In den Automaten** → Status „Im Automaten“.
+5. Sobald der Käufer „Nachricht öffnen“ tippt, wird der Code eingelöst und das Stück automatisch „Verkauft“. Du kannst es auch von Hand auf verkauft setzen.
+6. Anfragen („Mehr von …“, „Persönliche Antwort“) erscheinen unter *Anfragen* und am Stück. Antworten laufen über dich; es gibt keinen Chat und keine Onlinezahlung.
+
+Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeugen“ und neu drucken. Das alte Etikett ist danach wertlos.
+
+### So schützt der QR-Ablauf
+
+- Seitenaufrufe, Linkvorschauen (WhatsApp, Telegram) und Sicherheitsscanner verbrauchen den Code nicht. Eingelöst wird nur per Tipp auf „Nachricht öffnen“ (POST mit Formular-Token).
+- Beim Einlösen bekommt der Browser ein eigenes Cookie, nur für diesen Code gültig. In der Datenbank steht davon nur ein Hash. Mit diesem Browser bleibt die Nachricht ein Jahr lang abrufbar; jedes andere Gerät sieht „bereits eingelöst“.
+- Audiodateien liegen in `storage/audio` mit Zufallsnamen und werden nur an den Browser mit passendem Cookie (oder an dich im Admin) ausgeliefert. Kein direkter Link, kein Cache.
+- Das Protokoll je Stück speichert nur Zeitpunkt und Art des Aufrufs, keine IP-Adressen.
+
+## DNS für meinslip.de
+
+Ich konnte die aktuellen DNS-Einträge aus dieser Umgebung nicht abfragen (ausgehende DNS-Abfragen sind gesperrt). Das Hosting steht aber fest: All-Inkl. Daraus folgt:
+
+**Fall A: Domain ist bei All-Inkl registriert bzw. nutzt die All-Inkl-Nameserver** (`ns5.kasserver.com`, `ns6.kasserver.com`). Dann musst du **keinen DNS-Eintrag von Hand setzen**. Schritt 6 oben (Zielverzeichnis) und Schritt 7 (Let's Encrypt) genügen. A/AAAA für `meinslip.de` und `www` setzt der KAS selbst. Bestehende MX-, SPF- und DKIM-Einträge bleiben unangetastet, solange du unter *DNS-Einstellungen* nichts löschst.
+
+**Fall B: Domain liegt bei einem anderen Anbieter.** Dort nur diese Einträge setzen bzw. ändern:
+
+| Name | Typ | Wert |
+| :--- | :--- | :--- |
+| `@` (meinslip.de) | A | IPv4 deines All-Inkl-Servers |
+| `@` (meinslip.de) | AAAA | IPv6 deines All-Inkl-Servers (falls angezeigt) |
+| `www` | CNAME | `meinslip.de.` |
+
+Die Server-IP steht im KAS unter *Account → Account-Informationen* bzw. ergibt sich aus `w0XXXXXX.kasserver.com`. **Nicht anfassen:** alle `MX`-Einträge, `TXT` mit `v=spf1`, `_dmarc`, `*._domainkey` (DKIM) sowie `autodiscover`/`autoconfig`. Damit läuft E-Mail weiter wie bisher. Erst nach der Umstellung Let's Encrypt im KAS anfordern, sonst schlägt die Zertifikatsprüfung fehl.
+
+Prüfen: `https://meinslip.de/zustand` zeigt `{"anwendung":"ok","datenbank":"ok",…}`, und `http://meinslip.de` leitet auf https um.
+
+## Freischalten
+
+Vorher erledigen:
+
+- [ ] Admin → *Einstellungen*: Preis (40 €), Standort, ggf. Öffnungszeiten, **Impressum** und **Datenschutzerklärung** eintragen. Ohne die beiden Texte lässt sich nicht veröffentlichen.
+- [ ] Testdaten gelöscht.
+- [ ] Mindestens ein echtes Stück einmal komplett durchgespielt: Etikett drucken, mit dem Handy scannen, Seite sehen. **Nicht** „Nachricht öffnen“ tippen, sonst ist der Code verbraucht. Dafür lieber ein eigenes Probestück anlegen und danach archivieren.
+
+Dann: **Admin → Übersicht → „Website jetzt veröffentlichen“** und bestätigen. Ab diesem Moment sieht jeder die Startseite. Zurücknehmen geht mit demselben Knopf.
+
+## Rechtliches, kurz
+
+Kein Teil dieses Repositorys ist Rechtsberatung. Vor dem Start klären lassen: Impressum und Datenschutzerklärung (inkl. der hier gespeicherten Daten: Bewerbungen, Anfragen mit freiwilligem Kontakt, technisch notwendige Cookies), Jugendschutz am Aufstellort des Automaten, steuerliche Behandlung der Anbieterinnen.

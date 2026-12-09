@@ -1,0 +1,42 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Testdaten fuer die Vorschau.
+ *
+ *   php bin/testdaten anlegen     Testprofile und Teststuecke (nicht in Produktion)
+ *   php bin/testdaten loeschen    entfernt alles, was als Test markiert ist
+ */
+
+use MeinSlip\Core\Database;
+use MeinSlip\Core\Env;
+use MeinSlip\Domain\Automat\Testdaten;
+
+$wurzel = dirname(__DIR__);
+require $wurzel . '/app/Core/Autoloader.php';
+MeinSlip\Core\Autoloader::starten($wurzel);
+Env::laden($wurzel . '/.env');
+
+$testdaten = new Testdaten(Database::ausEnv());
+$url = rtrim((string) Env::get('APP_URL', 'http://localhost:8080'), '/');
+
+switch ($argv[1] ?? '') {
+    case 'anlegen':
+        if (Env::get('APP_UMGEBUNG', 'produktion') === 'produktion' && !in_array('--trotzdem', $argv, true)) {
+            fwrite(STDERR, "APP_UMGEBUNG=produktion: Testdaten gehören in die Vorschau, nicht in die Live-Datenbank.\n");
+            exit(1);
+        }
+        foreach ($testdaten->anlegen() as $code) {
+            echo "{$url}/s/{$code}\n";
+        }
+        echo "Testdaten angelegt. Sichtbar nur in der Vorschau (angemeldet oder per Vorschau-Link).\n";
+        break;
+    case 'loeschen':
+        echo $testdaten->loeschen() . " Testeinträge gelöscht.\n";
+        break;
+    default:
+        echo "Aufruf: php bin/testdaten anlegen|loeschen\n";
+        exit(1);
+}

@@ -10,6 +10,12 @@ Finanziert ausschließlich über Transaktionsprovision. Keine Werbung.
 
 ---
 
+## Jetzt live: der Verkaufsautomat
+
+Die Domain zeigt die Website zum ersten MeinSlip-Verkaufsautomaten: Startseite, Standort, Bewerbung für Anbieterinnen, die Seite hinter dem QR-Code jeder Packung und einen Adminbereich unter `/admin`. Einrichtung, Vorschau, DNS und Freischaltung stehen in [`deployment/AUTOMAT.md`](deployment/AUTOMAT.md).
+
+Code: `app/Domain/Automat/`, `app/Http/Automat/`, `resources/views/automat/` und `resources/views/admin/`, Schema in `database/migrations/014_automat.php`. Der frühere Marktplatz bleibt im Repository, ist aber abgeschaltet (`MARKTPLATZ_AKTIV=false`).
+
 ## Projektstand
 
 **Konzeptphase.** In diesem Repository liegt noch kein Code, sondern die Wissensbasis, aus der gebaut wird: Marktanalyse, Wettbewerb, belegte Marktlücken, Feature-Konzepte, Rechts- und Steuerrahmen, Architektur und ein priorisierter Backlog.
