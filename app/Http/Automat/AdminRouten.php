@@ -9,6 +9,7 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\AnbieterinZugang;
 use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Audio;
@@ -16,6 +17,7 @@ use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Standorte;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Testdaten;
 use MeinSlip\Http\Formularschutz;
@@ -53,6 +55,16 @@ final class AdminRouten
         $router->post($w . '/anbieterinnen/neu', $this->schreibend(fn (Request $a): Response => $this->anbieterinSpeichern($a, null)));
         $router->get($w . '/anbieterinnen/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->anbieterinForm((int) $p['id'])));
         $router->post($w . '/anbieterinnen/{id}', $this->schreibend(fn (Request $a, array $p): Response => $this->anbieterinSpeichern($a, (int) $p['id'])));
+
+        $router->post($w . '/anbieterinnen/{id}/zugang', $this->schreibend(fn (Request $a, array $p): Response => $this->zugangEinladen($a, (int) $p['id'])));
+        $router->post($w . '/anbieterinnen/{id}/zugang-sperren', $this->schreibend(fn (Request $a, array $p): Response => $this->zugangSperren((int) $p['id'])));
+
+        $router->get($w . '/standorte', $this->geschuetzt(fn (Request $a): Response => $this->standorte()));
+        $router->get($w . '/standorte/neu', $this->geschuetzt(fn (Request $a): Response => $this->standortForm(null)));
+        $router->post($w . '/standorte/neu', $this->schreibend(fn (Request $a): Response => $this->standortSpeichern($a, null)));
+        $router->get($w . '/standorte/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->standortForm((int) $p['id'])));
+        $router->post($w . '/standorte/{id}', $this->schreibend(fn (Request $a, array $p): Response => $this->standortSpeichern($a, (int) $p['id'])));
+        $router->post($w . '/standorte/{id}/loeschen', $this->schreibend(fn (Request $a, array $p): Response => $this->standortLoeschen((int) $p['id'])));
 
         $router->get($w . '/stuecke', $this->geschuetzt(fn (Request $a): Response => $this->stuecke($a)));
         $router->get($w . '/stuecke/neu', $this->geschuetzt(fn (Request $a): Response => $this->stueckForm(null)));
@@ -229,18 +241,9 @@ final class AdminRouten
         if ($preis === null) {
             return $this->zurueck(self::WURZEL . '/einstellungen', 'Bitte einen gültigen Preis angeben, z. B. 40 oder 39,90.', 'fehler');
         }
-        $karte = (string) $a->eingabe('karten_link', '');
-        if ($karte !== '' && !preg_match('#^https://#i', $karte)) {
-            return $this->zurueck(self::WURZEL . '/einstellungen', 'Der Kartenlink muss mit https:// beginnen.', 'fehler');
-        }
 
         $this->k->einstellungen()->speichern([
             'preis_cent' => (string) $preis,
-            'standort_name' => mb_substr((string) $a->eingabe('standort_name', ''), 0, 120),
-            'standort_adresse' => mb_substr((string) $a->eingabe('standort_adresse', ''), 0, 300),
-            'standort_hinweis' => mb_substr((string) $a->eingabe('standort_hinweis', ''), 0, 600),
-            'karten_link' => $karte,
-            'oeffnungszeiten' => mb_substr((string) $a->eingabe('oeffnungszeiten', ''), 0, 600),
             'kontakt_email' => mb_substr((string) $a->eingabe('kontakt_email', ''), 0, 190),
             'anbieterin_verguetung' => mb_substr((string) ($a->formular['anbieterin_verguetung'] ?? ''), 0, 2000),
             'impressum' => mb_substr((string) ($a->formular['impressum'] ?? ''), 0, 10000),
@@ -270,7 +273,7 @@ final class AdminRouten
         return $this->k->adminSeite('admin.anbieterinnen', ['liste' => (new Anbieterinnen($this->k->db()))->alle()]);
     }
 
-    private function anbieterinForm(?int $id, ?array $eingabe = null, ?string $fehler = null): Response
+    private function anbieterinForm(?int $id, ?array $eingabe = null, ?string $fehler = null, ?string $einladung = null): Response
     {
         $anbieterin = $id === null ? null : (new Anbieterinnen($this->k->db()))->finden($id);
         if ($id !== null && $anbieterin === null) {
@@ -279,6 +282,7 @@ final class AdminRouten
 
         return $this->k->adminSeite('admin.anbieterin', [
             'anbieterin' => $anbieterin,
+            'einladung' => $einladung,
             'w' => $eingabe ?? $anbieterin ?? ['aktiv' => 1, 'alter_status' => Anbieterinnen::ALTER_OFFEN],
             'fehler' => $fehler,
             'stuecke' => $id === null ? [] : $this->k->db()->alle(
@@ -312,15 +316,98 @@ final class AdminRouten
         return $this->zurueck(self::WURZEL . '/anbieterinnen/' . $id, 'Gespeichert.');
     }
 
+    /**
+     * Erzeugt einen Einladungslink. Er wird nur dieses eine Mal angezeigt
+     * und per Messenger oder E-Mail an die Anbieterin geschickt.
+     */
+    private function zugangEinladen(Request $a, int $id): Response
+    {
+        try {
+            $token = (new AnbieterinZugang($this->k->db()))->einladen($id, (string) $a->eingabe('email', ''));
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::WURZEL . '/anbieterinnen/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return $this->anbieterinForm($id, null, null, $this->k->basisUrl() . AnbieterinRouten::WURZEL . '/einladung/' . $token);
+    }
+
+    private function zugangSperren(int $id): Response
+    {
+        (new AnbieterinZugang($this->k->db()))->sperren($id);
+
+        return $this->zurueck(self::WURZEL . '/anbieterinnen/' . $id, 'Zugang gesperrt. Ein neuer Einladungslink gibt ihn wieder frei.');
+    }
+
+    // --- Standorte -----------------------------------------------------------------
+
+    private function standorte(): Response
+    {
+        return $this->k->adminSeite('admin.standorte', ['liste' => (new Standorte($this->k->db()))->alle()]);
+    }
+
+    private function standortForm(?int $id, ?array $eingabe = null, ?string $fehler = null): Response
+    {
+        $standort = $id === null ? null : (new Standorte($this->k->db()))->finden($id);
+        if ($id !== null && $standort === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return $this->k->adminSeite('admin.standort', [
+            'standort' => $standort,
+            'w' => $eingabe ?? $standort ?? ['aktiv' => 1, 'reihenfolge' => 0],
+            'fehler' => $fehler,
+            'stuecke' => $id === null ? [] : (new Stuecke($this->k->db()))->alle(Stuecke::IM_AUTOMAT, $id),
+        ], $fehler === null ? 200 : 422);
+    }
+
+    private function standortSpeichern(Request $a, ?int $id): Response
+    {
+        $daten = [
+            'name' => (string) $a->eingabe('name', ''),
+            'adresse' => (string) ($a->formular['adresse'] ?? ''),
+            'hinweis' => (string) ($a->formular['hinweis'] ?? ''),
+            'karten_link' => (string) $a->eingabe('karten_link', ''),
+            'oeffnungszeiten' => (string) ($a->formular['oeffnungszeiten'] ?? ''),
+            'reihenfolge' => (int) $a->eingabe('reihenfolge', '0'),
+            'aktiv' => $a->eingabe('aktiv') === '1',
+        ];
+        $standorte = new Standorte($this->k->db());
+        try {
+            if ($id === null) {
+                $id = $standorte->anlegen($daten);
+            } else {
+                $standorte->aendern($id, $daten);
+            }
+        } catch (AutomatFehler $f) {
+            return $this->standortForm($id, $daten, $f->getMessage());
+        }
+
+        return $this->zurueck(self::WURZEL . '/standorte', 'Standort gespeichert.');
+    }
+
+    private function standortLoeschen(int $id): Response
+    {
+        try {
+            (new Standorte($this->k->db()))->loeschen($id);
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::WURZEL . '/standorte/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return $this->zurueck(self::WURZEL . '/standorte', 'Standort gelöscht.');
+    }
+
     // --- Stuecke -----------------------------------------------------------------
 
     private function stuecke(Request $a): Response
     {
         $status = $a->eingabe('status');
+        $standort = (int) $a->eingabe('standort', '0');
 
         return $this->k->adminSeite('admin.stuecke', [
-            'liste' => (new Stuecke($this->k->db()))->alle($status ?: null),
+            'liste' => (new Stuecke($this->k->db()))->alle($status ?: null, $standort > 0 ? $standort : null),
             'filter' => $status,
+            'standortFilter' => $standort,
+            'standorte' => (new Standorte($this->k->db()))->alle(),
         ]);
     }
 
@@ -336,9 +423,11 @@ final class AdminRouten
             'stueck' => $stueck,
             'w' => $eingabe ?? $stueck ?? [
                 'artikelnummer' => (new Stuecke($db))->naechsteArtikelnummer(),
+                'standort_id' => count($so = (new Standorte($db))->alle()) === 1 ? (int) $so[0]['id'] : 0,
                 'preis_cent' => $this->k->einstellungen()->preisCent(),
             ],
             'anbieterinnen' => (new Anbieterinnen($db))->alle(),
+            'standorte' => (new Standorte($db))->alle(),
             'fehler' => $fehler,
             'ereignisse' => $id === null ? [] : (new Stuecke($db))->ereignisse($id),
             'anfragen' => $id === null ? [] : (new Anfragen($db))->alle($id),
@@ -353,6 +442,7 @@ final class AdminRouten
     {
         $daten = [
             'anbieterin_id' => (int) $a->eingabe('anbieterin_id', '0'),
+            'standort_id' => (int) $a->eingabe('standort_id', '0'),
             'artikelnummer' => (string) $a->eingabe('artikelnummer', ''),
             'preis_cent' => Einstellungen::euroZuCent((string) $a->eingabe('preis', '')),
             'nachricht_text' => (string) ($a->formular['nachricht_text'] ?? ''),
@@ -367,8 +457,7 @@ final class AdminRouten
             } else {
                 $stuecke->aendern($id, $daten);
             }
-            $this->audioUebernehmen($id);
-            $this->medienUebernehmen($id);
+            Hochladen::alles($this->k->db(), $id);
         } catch (AutomatFehler $f) {
             $daten['preis'] = $a->eingabe('preis', '');
 
@@ -376,54 +465,6 @@ final class AdminRouten
         }
 
         return $this->zurueck(self::WURZEL . '/stuecke/' . $id, 'Gespeichert.');
-    }
-
-    private function audioUebernehmen(int $id): void
-    {
-        $datei = $_FILES['audio'] ?? null;
-        if (!is_array($datei) || ($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return;
-        }
-        if (($datei['error'] ?? 0) !== UPLOAD_ERR_OK) {
-            throw new AutomatFehler(match ((int) $datei['error']) {
-                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Die Audiodatei ist größer, als der Server annimmt (upload_max_filesize).',
-                default => 'Die Audiodatei kam nicht vollständig an.',
-            });
-        }
-        if (!is_uploaded_file((string) $datei['tmp_name'])) {
-            throw new AutomatFehler('Ungültiger Upload.');
-        }
-
-        $stuecke = new Stuecke($this->k->db());
-        $alt = $stuecke->finden($id)['audio_datei'] ?? null;
-        [$name, $typ] = Audio::speichern((string) $datei['tmp_name']);
-        $stuecke->audioSetzen($id, $name, $typ);
-        Audio::loeschen($alt);
-    }
-
-    /** bilder[] (mehrere) und video aus dem Formular. */
-    private function medienUebernehmen(int $id): void
-    {
-        $medien = new Medien($this->k->db());
-        $dateien = [];
-        $bilder = $_FILES['bilder'] ?? null;
-        if (is_array($bilder) && is_array($bilder['name'] ?? null)) {
-            foreach (array_keys($bilder['name']) as $i) {
-                $dateien[] = [
-                    'name' => $bilder['name'][$i], 'type' => $bilder['type'][$i], 'tmp_name' => $bilder['tmp_name'][$i],
-                    'error' => $bilder['error'][$i], 'size' => $bilder['size'][$i],
-                ];
-            }
-        }
-        if (is_array($_FILES['video'] ?? null)) {
-            $dateien[] = $_FILES['video'];
-        }
-        foreach ($dateien as $datei) {
-            if ((int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-                continue;
-            }
-            $medien->hinzufuegen($id, $datei);
-        }
     }
 
     private function mediumLoeschen(int $id): Response

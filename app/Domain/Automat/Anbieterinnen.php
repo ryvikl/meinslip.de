@@ -62,6 +62,15 @@ final class Anbieterinnen
         );
     }
 
+    /** Was die Anbieterin in ihrem Bereich selbst pflegt. */
+    public function profilAendern(int $id, string $vorstellung, string $kontakt): void
+    {
+        $this->db->ausfuehren(
+            'UPDATE automat_anbieterinnen SET vorstellung = ?, kontakt_intern = ? WHERE id = ?',
+            [mb_substr(trim($vorstellung), 0, 2000), mb_substr(trim($kontakt), 0, 2000), $id]
+        );
+    }
+
     /**
      * @param array<string,mixed> $daten
      * @param array<string,mixed>|null $bisher

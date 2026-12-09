@@ -106,6 +106,7 @@ $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
     <label class="haken"><input type="checkbox" name="datenschutz" value="1" required><span><?= te('automat.anbieterin_ich_bin_einverstanden_dass') ?> <a href="/datenschutz"><?= te('automat.anbieterin_datenschutzerklaerung') ?></a>.</span></label>
     <button class="knopf" type="submit"><?= te('automat.anbieterin_absenden') ?></button>
   </form>
+  <p class="leise"><?= te('automatbereich.schon_dabei') ?> <a href="/mein-bereich/anmelden"><?= te('automatbereich.zum_bereich') ?></a></p>
 <?php endif; ?>
 <?php if (($einstellungen['kontakt_email'] ?? '') !== ''): ?>
   <p class="leise"><?= te('automat.anbieterin_lieber_per_e_mail') ?> <a href="mailto:<?= e($einstellungen['kontakt_email']) ?>"><?= e($einstellungen['kontakt_email']) ?></a></p>

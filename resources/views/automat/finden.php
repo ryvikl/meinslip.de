@@ -1,12 +1,10 @@
-<?php /** @var array $einstellungen */ $e = $einstellungen; ?>
+<?php /** @var array $einstellungen @var array $standorte */ $e = $einstellungen; $mitDetails = true; ?>
 <section class="nachricht-kopf">
   <h1><?= te('automat.finden_automat_finden') ?></h1>
+  <?php if (count($standorte) > 1): ?><p class="leise"><?= te('automatbereich.anzahl_automaten', ['anzahl' => (string) count($standorte)]) ?></p><?php endif; ?>
 </section>
 <section class="karte">
   <?php require __DIR__ . '/_standort.php'; ?>
-  <?php if ($e['karten_link'] !== ''): ?>
-  <div class="knoepfe"><a class="knopf" href="<?= e($e['karten_link']) ?>" rel="noopener noreferrer" target="_blank"><?= te('automat.finden_in_karten_app_oeffnen') ?></a></div>
-  <?php endif; ?>
 </section>
 <section class="karte">
   <div class="preis"><strong><?= e(geld_kurz((int) $e['preis_cent'])) ?></strong><span><?= te('automat.finden_pro_stueck') ?></span></div>

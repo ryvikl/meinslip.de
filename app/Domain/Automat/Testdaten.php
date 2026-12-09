@@ -49,10 +49,20 @@ final class Testdaten
             [$ids[1], "Hallo! Das ist eine Testnachricht von Lena."],
         ];
 
+        $standort = $this->db->wert('SELECT id FROM automat_standorte WHERE ist_test = 1 ORDER BY id LIMIT 1');
+        $standort = $standort !== null ? (int) $standort : (new Standorte($this->db))->anlegen([
+            'name' => 'Testautomat Innenstadt',
+            'adresse' => "Musterstraße 1\n12345 Musterstadt",
+            'hinweis' => 'Nur ein Teststandort für die Vorschau.',
+            'oeffnungszeiten' => 'Mo–Sa 8–22 Uhr',
+            'aktiv' => 1,
+        ], true);
+
         $codes = [];
         foreach ($nachrichten as $nummer => [$anbieterin, $text]) {
             $id = $stuecke->anlegen([
                 'anbieterin_id' => $anbieterin,
+                'standort_id' => $standort,
                 'artikelnummer' => 'TEST-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)),
                 'preis_cent' => $preis,
                 'nachricht_text' => $text,
@@ -125,6 +135,10 @@ final class Testdaten
                 $this->db->ausfuehren('DELETE FROM automat_stuecke WHERE id = ?', [(int) $s['id']]);
                 Audio::loeschen($s['audio_datei'] ?? null);
             }
+            $this->db->ausfuehren('DELETE FROM automat_standorte WHERE ist_test = 1 AND id NOT IN (SELECT standort_id FROM automat_stuecke WHERE standort_id IS NOT NULL)');
+            $this->db->ausfuehren(
+                'DELETE FROM automat_anbieterin_sitzungen WHERE anbieterin_id IN (SELECT id FROM automat_anbieterinnen WHERE ist_test = 1)'
+            );
             $profile = $this->db->ausfuehren(
                 'DELETE FROM automat_anbieterinnen WHERE ist_test = 1
                  AND id NOT IN (SELECT anbieterin_id FROM automat_stuecke)'

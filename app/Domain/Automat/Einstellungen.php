@@ -19,7 +19,7 @@ final class Einstellungen
         'standort_hinweis' => '',
         'karten_link' => '',
         'oeffnungszeiten' => '',
-        'kontakt_email' => '',
+        'kontakt_email' => 'hello@meinslip.de',
         'anbieterin_verguetung' => '',
         'impressum' => '',
         'datenschutz' => '',
