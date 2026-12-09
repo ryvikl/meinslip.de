@@ -15,6 +15,7 @@ use MeinSlip\Domain\Automat\Meldestelle;
 use MeinSlip\Domain\Automat\Glocke;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Domain\Automat\Stories;
 use MeinSlip\Http\Formularschutz;
 
 /**
@@ -40,6 +41,8 @@ final class ProfilRouten
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
         $router->get('/shop/bild/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragBild((int) $p['id'])));
         $router->post('/shop/{slug}/folgen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->folgen($a, (string) $p['slug'])));
+        $router->get('/story/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->story($a, (string) $p['slug'])));
+        $router->get('/shop/bild/story/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->storyBild((int) $p['id'])));
         $router->get('/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitrag((int) $p['id'])));
         $router->post('/beitrag/{id}/kommentar', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentieren($a, (int) $p['id'])));
         $router->post('/kommentar/{id}/loeschen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentarLoeschen($a, (int) $p['id'])));
@@ -131,6 +134,7 @@ final class ProfilRouten
             'beitraege' => array_slice($beitraege, 0, 20),
             'mehr' => $mehr,
             'nurFolge' => $nurFolge,
+            'stories' => $vor > 0 ? [] : (new Stories($this->k->db()))->leiste($this->k->istVorschau(), $konto === null ? null : (int) $konto['id']),
         ]);
     }
 
@@ -172,6 +176,61 @@ final class ProfilRouten
         }
 
         return Response::weiterleitung($ziel, 303);
+    }
+
+    // --- Stories ----------------------------------------------------------------
+
+    /** Eine Story je Seite: geht ohne Skript, das Skript blaettert nur von selbst weiter. */
+    private function story(Request $a, string $slug): Response
+    {
+        $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
+        $konto = $this->k->kaeufer();
+        $stories = $shop === null ? [] : (new Stories($this->k->db()))->von((int) $shop['id'], $konto === null ? null : (int) $konto['id']);
+        if ($stories === []) {
+            return Response::weiterleitung($shop === null ? '/timeline' : '/shop/' . $slug, 303);
+        }
+        $n = (int) $a->eingabe('n', '0');
+        if ($n < 1) {
+            // Einstieg: bei der ersten, die noch nicht gesehen ist.
+            $n = 1;
+            foreach ($stories as $i => $s) {
+                if ((int) $s['gesehen'] === 0) {
+                    $n = $i + 1;
+                    break;
+                }
+            }
+        }
+        $n = min($n, count($stories));
+        $s = $stories[$n - 1];
+        if ($konto !== null) {
+            (new Stories($this->k->db()))->gesehen((int) $s['id'], (int) $konto['id']);
+        }
+
+        return $this->k->seite('automat.story', [
+            'titel' => $shop['pseudonym'] . ' · MeinSlip',
+            'vollbreit' => true,
+            'shop' => $shop,
+            's' => $s,
+            'n' => $n,
+            'anzahl' => count($stories),
+        ]);
+    }
+
+    private function storyBild(int $id): Response
+    {
+        $s = (new Stories($this->k->db()))->finden($id);
+        $a = $s === null ? null : $this->k->db()->eine(
+            "SELECT ist_test FROM automat_anbieterinnen WHERE id = ? AND aktiv = 1 AND alter_status = 'geprueft'",
+            [(int) $s['anbieterin_id']]
+        );
+        if ($a === null || ((int) $a['ist_test'] === 1 && !$this->k->istVorschau())) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $pfad = Medien::pfad((string) ($this->k->kaeufer() !== null || $this->k->anbieterin() !== null ? $s['bild'] : $s['vorschau']));
+
+        return $pfad === null
+            ? Response::text('Nicht gefunden', 404)
+            : Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
     }
 
     // --- Kommentare -------------------------------------------------------------

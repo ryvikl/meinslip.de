@@ -13,7 +13,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?php if ($ich['alter_status'] !== Anbieterinnen::ALTER_GEPRUEFT): ?><div class="hinweis" role="status"><?= te('automatbereich.noch_nicht_geprueft') ?></div><?php endif; ?>
-<?php require __DIR__ . '/_profil-kopf.php'; ?>
+<?php $storyLink = null; require __DIR__ . '/_profil-kopf.php'; ?>
 
 <div class="profil__knoepfe">
   <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
