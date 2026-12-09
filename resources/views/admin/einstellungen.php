@@ -19,6 +19,8 @@
       <textarea id="oeffnungszeiten" name="oeffnungszeiten" maxlength="600" style="min-height:80px" placeholder="Mo–Sa 8–22 Uhr"><?= e($e['oeffnungszeiten']) ?></textarea>
       <label for="kontakt_email">Öffentliche Kontaktadresse <span class="leise">(optional, z. B. für Bewerbungen)</span></label>
       <input id="kontakt_email" name="kontakt_email" type="email" value="<?= e($e['kontakt_email']) ?>">
+      <label for="anbieterin_verguetung">Vergütung für Anbieterinnen <span class="leise">(erscheint auf „Anbieterin werden“; leer = „besprechen wir persönlich“)</span></label>
+      <textarea id="anbieterin_verguetung" name="anbieterin_verguetung" maxlength="2000" style="min-height:80px" placeholder="Pro verkauftem Stück bekommst du 20 €. Ausgezahlt wird einmal im Monat."><?= e($e['anbieterin_verguetung']) ?></textarea>
     </section>
     <section class="karte">
       <h2>Rechtstexte</h2>

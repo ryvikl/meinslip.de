@@ -11,6 +11,7 @@ use MeinSlip\Core\Response;
 use MeinSlip\Core\View;
 use MeinSlip\Domain\Automat\AdminZugang;
 use MeinSlip\Domain\Automat\Einstellungen;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
 
 /**
  * Gemeinsames fuer oeffentliche Seiten und Adminbereich: Datenbank,
@@ -24,6 +25,7 @@ final class Kontext
 {
     public const ADMIN_COOKIE = 'ms_admin';
     public const VORSCHAU_COOKIE = 'ms_vorschau';
+    public const KONTO_COOKIE = 'ms_konto';
 
     private ?Database $db = null;
 
@@ -61,6 +63,20 @@ final class Kontext
         }
 
         return $this->admin;
+    }
+
+    /** @var array<string,mixed>|null|false */
+    private array|null|false $kaeufer = false;
+
+    /** Angemeldetes Kaeuferkonto oder null. @return array<string,mixed>|null */
+    public function kaeufer(): ?array
+    {
+        if ($this->kaeufer === false) {
+            $token = $_COOKIE[self::KONTO_COOKIE] ?? null;
+            $this->kaeufer = is_string($token) ? (new Kaeuferkonten($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->kaeufer;
     }
 
     public function vorschauToken(): ?string
@@ -126,6 +142,7 @@ final class Kontext
             'einstellungen' => $einstellungen,
             'vorschau' => $this->istVorschau() && $einstellungen['veroeffentlicht'] !== '1',
             'testmodus' => $this->istVorschau(),
+            'konto' => $this->kaeufer(),
         ]);
 
         return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);

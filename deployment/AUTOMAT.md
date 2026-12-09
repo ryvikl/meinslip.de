@@ -8,7 +8,8 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
 | :--- | :--- |
 | Startseite | `https://meinslip.de/` |
 | Automat finden | `https://meinslip.de/automat` |
-| Anbieterin werden | `https://meinslip.de/anbieterin-werden` |
+| Landingpage für Anbieterinnen | `https://meinslip.de/anbieterin-werden` |
+| Käuferkonto / Meine Stücke | `https://meinslip.de/konto` |
 | QR-Code eines Stücks | `https://meinslip.de/s/<code>` |
 | **Adminbereich** | `https://meinslip.de/admin` |
 | Vorschau-Link | steht im Adminbereich auf der Übersicht |
@@ -31,9 +32,9 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
    Ohne SSH: `EINRICHTUNG_TOKEN` in der `.env` setzen, `https://meinslip.de/admin/erstes-konto?token=…` öffnen, danach den Token wieder leeren.
 6. **Domain auf `public/` zeigen lassen.** KAS → *Domains* → meinslip.de → Zielverzeichnis `/meinslip/public`. Gleiches für `www.meinslip.de`.
 7. **HTTPS.** KAS → *Domains* → meinslip.de → *SSL-Schutz* → Let's Encrypt aktivieren (auch für www). Die `.htaccess` leitet danach jeden http-Aufruf auf https um und setzt HSTS.
-8. **Audiospeicher prüfen.** `storage/audio/` liegt außerhalb von `public/`, das Deployment legt es an und rsync fasst es nie an. `https://meinslip.de/zustand` muss `"audiospeicher":"ok"` melden.
+8. **Privaten Speicher prüfen.** `storage/audio/` (Sprachnachrichten) und `storage/automat-medien/` (Fotos, Videos) liegen außerhalb von `public/`. Das Deployment legt beide an, rsync fasst sie nie an. `https://meinslip.de/zustand` muss `"audiospeicher":"ok"` und `"medienspeicher":"ok"` melden.
 
-Upload-Größe: Sprachnachrichten bis 25 MB werden angenommen. Falls PHP weniger erlaubt, im KAS unter *PHP-Einstellungen* `upload_max_filesize` und `post_max_size` auf 30M stellen.
+Upload-Größen: Sprachnachricht bis 25 MB, Foto bis 8 MB, Video bis 200 MB. Damit Videos durchgehen, im KAS unter *PHP-Einstellungen* `upload_max_filesize` und `post_max_size` auf mindestens 256M stellen, `max_execution_time` auf 300.
 
 ## Vorschau
 
@@ -66,10 +67,10 @@ Testprofile und Testnachrichten tragen in der Datenbank `ist_test = 1`.
 ## Täglicher Ablauf
 
 1. **Anbieterin anlegen.** Pseudonym, kurze Vorstellung, interner Kontakt. Volljährigkeit persönlich prüfen (Ausweis ansehen, nicht kopieren) und Status auf „Volljährigkeit geprüft“ setzen. Vorher lässt sich kein Stück in den Automaten stellen, und kein Code ist einlösbar.
-2. **Stück anlegen.** Anbieterin, Preis (Vorgabe aus den Einstellungen), Text und/oder Sprachnachricht. Artikelnummer wird vorgeschlagen (MS-0001 …). Jedes Stück bekommt automatisch einen zufälligen Code mit 22 Zeichen.
+2. **Stück anlegen.** Anbieterin, Preis (Vorgabe aus den Einstellungen), Text, Sprachnachricht, Fotos und/oder Video. Fotos werden neu kodiert, dabei fallen Standort- und Kameradaten weg. Bei Videos geht das nicht: Die Anbieterin soll die Ortung in der Kamera-App ausschalten. HEIC-Fotos vom iPhone werden abgelehnt (als JPEG exportieren). Artikelnummer wird vorgeschlagen (MS-0001 …). Jedes Stück bekommt automatisch einen zufälligen Code mit 22 Zeichen.
 3. **Etikett drucken.** Einzeln über „Etikett drucken“ oder mehrere in der Stückliste markieren. 60 × 74 mm, beim Drucken 100 % wählen.
 4. **In den Automaten** → Status „Im Automaten“.
-5. Sobald der Käufer „Nachricht öffnen“ tippt, wird der Code eingelöst und das Stück automatisch „Verkauft“. Du kannst es auch von Hand auf verkauft setzen.
+5. Der Käufer scannt, registriert sich kostenlos (E-Mail, Passwort, 18+-Bestätigung) und tippt „Nachricht öffnen“. Dann ist der Code für sein Konto eingelöst und das Stück automatisch „Verkauft“. Du kannst es auch von Hand auf verkauft setzen.
 6. Anfragen („Mehr von …“, „Persönliche Antwort“) erscheinen unter *Anfragen* und am Stück. Antworten laufen über dich; es gibt keinen Chat und keine Onlinezahlung.
 
 Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeugen“ und neu drucken. Das alte Etikett ist danach wertlos.
@@ -77,8 +78,10 @@ Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeug
 ### So schützt der QR-Ablauf
 
 - Seitenaufrufe, Linkvorschauen (WhatsApp, Telegram) und Sicherheitsscanner verbrauchen den Code nicht. Eingelöst wird nur per Tipp auf „Nachricht öffnen“ (POST mit Formular-Token).
-- Beim Einlösen bekommt der Browser ein eigenes Cookie, nur für diesen Code gültig. In der Datenbank steht davon nur ein Hash. Mit diesem Browser bleibt die Nachricht ein Jahr lang abrufbar; jedes andere Gerät sieht „bereits eingelöst“.
-- Audiodateien liegen in `storage/audio` mit Zufallsnamen und werden nur an den Browser mit passendem Cookie (oder an dich im Admin) ausgeliefert. Kein direkter Link, kein Cache.
+- Inhalte sieht nur, wer registriert und angemeldet ist. Ohne Konto zeigt der QR-Link nur „Eine Nachricht von … zu deinem Stück“ und die Registrierung.
+- Der Code wird an genau ein Konto gebunden. Mit diesem Konto ist die Nachricht auf jedem Gerät wieder abrufbar („Meine Stücke“). Alle anderen sehen „bereits eingelöst“.
+- Audio, Fotos und Videos liegen mit Zufallsnamen außerhalb von `public/` und werden nur an das berechtigte Konto (oder an dich im Admin) ausgeliefert. Kein direkter Link, kein Cache.
+- Passwort vergessen gibt es noch nicht, weil kein E-Mail-Versand eingerichtet ist. Bis dahin: Käufer melden sich bei dir, du hilfst von Hand.
 - Das Protokoll je Stück speichert nur Zeitpunkt und Art des Aufrufs, keine IP-Adressen.
 
 ## DNS für meinslip.de
@@ -111,4 +114,4 @@ Dann: **Admin → Übersicht → „Website jetzt veröffentlichen“** und best
 
 ## Rechtliches, kurz
 
-Kein Teil dieses Repositorys ist Rechtsberatung. Vor dem Start klären lassen: Impressum und Datenschutzerklärung (inkl. der hier gespeicherten Daten: Bewerbungen, Anfragen mit freiwilligem Kontakt, technisch notwendige Cookies), Jugendschutz am Aufstellort des Automaten, steuerliche Behandlung der Anbieterinnen.
+Kein Teil dieses Repositorys ist Rechtsberatung. Wichtig: Die Registrierung mit 18+-Häkchen ist **keine** Altersverifikation im Sinne des JMStV. Sie reicht nur für Inhalte, die nicht pornografisch sind; das steht so auch auf der Landingpage für Anbieterinnen. Vor dem Start klären lassen: Impressum und Datenschutzerklärung (inkl. der hier gespeicherten Daten: Bewerbungen, Anfragen mit freiwilligem Kontakt, technisch notwendige Cookies), Jugendschutz am Aufstellort des Automaten, steuerliche Behandlung der Anbieterinnen.

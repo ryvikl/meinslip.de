@@ -11,6 +11,8 @@ use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Http\DeployEndpunkt;
 use MeinSlip\Http\Einrichtung;
@@ -22,8 +24,6 @@ use MeinSlip\Http\Formularschutz;
  */
 final class OeffentlicheRouten
 {
-    private const EINLOESE_COOKIE = 'ms_stueck';
-
     public function __construct(private readonly Kontext $k)
     {
     }
@@ -40,8 +40,16 @@ final class OeffentlicheRouten
         $router->get('/vorschau/{token}', fn (Request $a, array $p): Response => $this->vorschauStarten((string) $p['token']));
         $router->post('/vorschau-beenden', fn (Request $a): Response => $this->vorschauBeenden($a));
 
+        $router->get('/konto', fn (Request $a): Response => $this->kontoSeite());
+        $router->get('/konto/registrieren', fn (Request $a): Response => $this->kontoFormular('automat.registrieren', $a));
+        $router->post('/konto/registrieren', fn (Request $a): Response => $this->registrierenAbsenden($a));
+        $router->get('/konto/anmelden', fn (Request $a): Response => $this->kontoFormular('automat.anmelden', $a));
+        $router->post('/konto/anmelden', fn (Request $a): Response => $this->anmeldenAbsenden($a));
+        $router->post('/konto/abmelden', fn (Request $a): Response => $this->abmelden($a));
+
         $router->get('/s/{code}', fn (Request $a, array $p): Response => $this->stueckSeite($a, (string) $p['code']));
         $router->post('/s/{code}/oeffnen', fn (Request $a, array $p): Response => $this->oeffnen($a, (string) $p['code']));
+        $router->get('/s/{code}/medien/{id}', fn (Request $a, array $p): Response => $this->medium($a, (string) $p['code'], (int) $p['id']));
         $router->get('/s/{code}/audio', fn (Request $a, array $p): Response => $this->audio($a, (string) $p['code']));
         $router->post('/s/{code}/mehr', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::MEHR));
         $router->post('/s/{code}/antwort', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::ANTWORT));
@@ -150,6 +158,103 @@ final class OeffentlicheRouten
         return $this->bewerbungSeite(['gesendet' => true]);
     }
 
+    // --- Kaeuferkonto --------------------------------------------------------
+
+    /** Nur interne Ziele, sonst koennte der Link nach aussen umleiten. */
+    private static function weiter(Request $a): string
+    {
+        $ziel = (string) $a->eingabe('weiter', '/konto');
+
+        return preg_match('#^/(s/[a-z2-9]{22}|konto)$#', $ziel) ? $ziel : '/konto';
+    }
+
+    private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+
+        return $this->k->seite($vorlage, [
+            'titel' => ($vorlage === 'automat.registrieren' ? 'Registrieren' : 'Anmelden') . ' · MeinSlip',
+            'weiter' => self::weiter($a),
+            'fehler' => $fehler,
+            'email' => (string) $a->eingabe('email', ''),
+        ], $status);
+    }
+
+    private function registrierenAbsenden(Request $a): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->kontoFormular('automat.registrieren', $a, 'Das Formular war abgelaufen. Bitte noch einmal.', 400);
+        }
+        if ($a->eingabe('datenschutz') !== '1') {
+            return $this->kontoFormular('automat.registrieren', $a, 'Bitte bestätige die Datenschutzhinweise.', 422);
+        }
+        $konten = new Kaeuferkonten($this->k->db());
+        try {
+            $id = $konten->registrieren(
+                (string) $a->eingabe('email', ''),
+                (string) ($a->formular['passwort'] ?? ''),
+                $a->eingabe('volljaehrig') === '1'
+            );
+        } catch (AutomatFehler $f) {
+            return $this->kontoFormular('automat.registrieren', $a, $f->getMessage(), 422);
+        }
+        Kontext::cookie(Kontext::KONTO_COOKIE, $konten->sitzungStarten($id), Kaeuferkonten::SITZUNG_TAGE * 86400);
+
+        return Response::weiterleitung(self::weiter($a), 303);
+    }
+
+    private function anmeldenAbsenden(Request $a): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->kontoFormular('automat.anmelden', $a, 'Das Formular war abgelaufen. Bitte noch einmal.', 400);
+        }
+        $konten = new Kaeuferkonten($this->k->db());
+        try {
+            $id = $konten->pruefen((string) $a->eingabe('email', ''), (string) ($a->formular['passwort'] ?? ''), Kontext::quelle());
+        } catch (AutomatFehler $f) {
+            return $this->kontoFormular('automat.anmelden', $a, $f->getMessage(), 401);
+        }
+        Kontext::cookie(Kontext::KONTO_COOKIE, $konten->sitzungStarten($id), Kaeuferkonten::SITZUNG_TAGE * 86400);
+
+        return Response::weiterleitung(self::weiter($a), 303);
+    }
+
+    private function abmelden(Request $a): Response
+    {
+        if (Formularschutz::gueltig($a)) {
+            $token = $_COOKIE[Kontext::KONTO_COOKIE] ?? null;
+            (new Kaeuferkonten($this->k->db()))->abmelden(is_string($token) ? $token : null);
+            Kontext::cookie(Kontext::KONTO_COOKIE, '', -1);
+        }
+
+        return Response::weiterleitung('/', 303);
+    }
+
+    private function kontoSeite(): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        $stuecke = array_values(array_filter(
+            (new Kaeuferkonten($this->k->db()))->stuecke((int) $konto['id']),
+            fn (array $s): bool => (int) $s['ist_test'] === 0 || $this->k->istVorschau()
+        ));
+
+        return $this->k->seite('automat.konto', ['titel' => 'Meine Stücke · MeinSlip', 'konto' => $konto, 'stuecke' => $stuecke]);
+    }
+
     // --- QR-Code ----------------------------------------------------------
 
     /**
@@ -171,11 +276,11 @@ final class OeffentlicheRouten
         return $stueck;
     }
 
-    private function schluessel(): ?string
+    private function kaeuferId(): ?int
     {
-        $wert = $_COOKIE[self::EINLOESE_COOKIE] ?? null;
+        $konto = $this->k->kaeufer();
 
-        return is_string($wert) ? $wert : null;
+        return $konto === null ? null : (int) $konto['id'];
     }
 
     private function stueckSeite(Request $a, string $code): Response
@@ -190,9 +295,9 @@ final class OeffentlicheRouten
         }
 
         $stuecke = new Stuecke($this->k->db());
-        $daten = ['stueck' => $stueck, 'code' => (string) $stueck['code']];
+        $daten = ['stueck' => $stueck, 'code' => (string) $stueck['code'], 'konto' => $this->k->kaeufer()];
 
-        if (Stuecke::schluesselPasst($stueck, $this->schluessel())) {
+        if (Stuecke::gehoert($stueck, $this->kaeuferId())) {
             $stuecke->protokollieren((int) $stueck['id'], 'erneut_geoeffnet');
 
             return $this->nachrichtSeite($a, $stueck);
@@ -223,19 +328,16 @@ final class OeffentlicheRouten
             return $this->k->seite('automat.code', ['zustand' => 'unbekannt'], 404);
         }
         $ziel = '/s/' . $stueck['code'];
+        $kaeuferId = $this->kaeuferId();
 
-        if (!Formularschutz::gueltig($a)) {
+        if ($kaeuferId === null) {
+            return Response::weiterleitung('/konto/registrieren?weiter=' . rawurlencode($ziel), 303);
+        }
+        if (!Formularschutz::gueltig($a) || !Stuecke::einloesbar($stueck) || Stuecke::gehoert($stueck, $kaeuferId)) {
             return Response::weiterleitung($ziel, 303);
         }
-        if (Stuecke::schluesselPasst($stueck, $this->schluessel()) || !Stuecke::einloesbar($stueck)) {
-            return Response::weiterleitung($ziel, 303);
-        }
 
-        $schluessel = (new Stuecke($this->k->db()))->einloesen((int) $stueck['id']);
-        if ($schluessel !== null) {
-            // Gilt nur fuer genau diesen Code. Ein Jahr lang, dann reicht es.
-            Kontext::cookie(self::EINLOESE_COOKIE, $schluessel, 86400 * 365, $ziel);
-        }
+        (new Stuecke($this->k->db()))->einloesen((int) $stueck['id'], $kaeuferId);
 
         return Response::weiterleitung($ziel, 303);
     }
@@ -252,6 +354,7 @@ final class OeffentlicheRouten
         return $this->k->seite('automat.nachricht', $extra + [
             'stueck' => $stueck,
             'code' => (string) $stueck['code'],
+            'medien' => (new Medien($this->k->db()))->zuStueck((int) $stueck['id']),
             'weitere' => $weitere,
             'mehrGezeigt' => $a->eingabe('mehr') === '1',
             'antwortGesendet' => $a->eingabe('antwort') === '1',
@@ -259,13 +362,18 @@ final class OeffentlicheRouten
         ], $status);
     }
 
-    private function audio(Request $a, string $code): Response
+    /** Stueck nur fuer das Konto, das es eingeloest hat. */
+    private function eigenesStueck(string $code): ?array
     {
         $stueck = $this->stueck($code);
-        if ($stueck === null || !Stuecke::schluesselPasst($stueck, $this->schluessel())) {
-            return Response::text('Nicht gefunden', 404);
-        }
-        $pfad = Audio::pfad($stueck['audio_datei'] ?? null);
+
+        return $stueck !== null && Stuecke::gehoert($stueck, $this->kaeuferId()) ? $stueck : null;
+    }
+
+    private function audio(Request $a, string $code): Response
+    {
+        $stueck = $this->eigenesStueck($code);
+        $pfad = $stueck === null ? null : Audio::pfad($stueck['audio_datei'] ?? null);
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
         }
@@ -276,10 +384,28 @@ final class OeffentlicheRouten
         ]);
     }
 
+    private function medium(Request $a, string $code, int $id): Response
+    {
+        $stueck = $this->eigenesStueck($code);
+        $medium = $stueck === null ? null : (new Medien($this->k->db()))->finden($id);
+        if ($medium === null || (int) $medium['stueck_id'] !== (int) $stueck['id']) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $pfad = Medien::pfad((string) $medium['datei']);
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::dateiBereich($pfad, (string) $medium['typ'], $a->kopfzeile('range'), [
+            'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => 'inline',
+        ]);
+    }
+
     private function anfrage(Request $a, string $code, string $art): Response
     {
-        $stueck = $this->stueck($code);
-        if ($stueck === null || !Stuecke::schluesselPasst($stueck, $this->schluessel())) {
+        $stueck = $this->eigenesStueck($code);
+        if ($stueck === null) {
             return $this->k->seite('automat.code', ['zustand' => 'unbekannt'], 404);
         }
         $ziel = '/s/' . $stueck['code'];
@@ -292,7 +418,8 @@ final class OeffentlicheRouten
                 (int) $stueck['id'],
                 $art,
                 (string) $a->eingabe('nachricht', ''),
-                (string) $a->eingabe('kontakt', '')
+                '',
+                $this->kaeuferId()
             );
         } catch (AutomatFehler $f) {
             return $this->nachrichtSeite($a, $stueck, ['fehler' => $f->getMessage()], 422);
@@ -309,6 +436,7 @@ final class OeffentlicheRouten
             $db->wert('SELECT COUNT(*) FROM automat_einstellungen');
             $zustand['datenbank'] = 'ok';
             $zustand['audiospeicher'] = is_dir(Audio::verzeichnis()) && is_writable(Audio::verzeichnis()) ? 'ok' : 'fehlt';
+            $zustand['medienspeicher'] = is_dir(Medien::verzeichnis()) && is_writable(Medien::verzeichnis()) ? 'ok' : 'fehlt';
         } catch (\Throwable) {
             $zustand['datenbank'] = 'fehler';
         }

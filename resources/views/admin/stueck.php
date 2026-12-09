@@ -3,7 +3,7 @@ use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
-/** @var ?array $stueck @var array $w @var array $anbieterinnen @var ?string $fehler @var array $ereignisse @var array $anfragen @var ?string $url */
+/** @var array $medien @var ?string $kaeufer @var ?array $stueck @var array $w @var array $anbieterinnen @var ?string $fehler @var array $ereignisse @var array $anfragen @var ?string $url */
 $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 $preis = isset($w['preis']) ? (string) $w['preis'] : (isset($w['preis_cent']) && is_numeric($w['preis_cent']) ? number_format(((int) $w['preis_cent']) / 100, 2, ',', '') : '');
 $ereignisText = ['aufgerufen' => 'Seite aufgerufen (nicht eingelöst)', 'eingeloest' => 'Code eingelöst', 'erneut_geoeffnet' => 'Nachricht erneut geöffnet', 'bereits_eingeloest' => 'Aufruf von anderem Gerät, abgewiesen'];
@@ -18,7 +18,7 @@ $ereignisText = ['aufgerufen' => 'Seite aufgerufen (nicht eingelöst)', 'eingelo
     <div>
       <strong>Status: <?= e(Stuecke::STATUS[$stueck['status']] ?? $stueck['status']) ?></strong>
       <p class="leise" style="margin:4px 0 0">
-        <?= $stueck['eingeloest_am'] ? 'Code eingelöst am ' . e(Zeit::anzeigen((string) $stueck['eingeloest_am'])) : 'Code noch nicht eingelöst' ?>
+        <?= $stueck['eingeloest_am'] ? 'Code eingelöst am ' . e(Zeit::anzeigen((string) $stueck['eingeloest_am'])) . ($kaeufer ? ' von ' . e((string) $kaeufer) : '') : 'Code noch nicht eingelöst' ?>
         <?= $stueck['im_automat_am'] ? ' · im Automaten seit ' . e(Zeit::anzeigen((string) $stueck['im_automat_am'])) : '' ?>
       </p>
     </div>
@@ -72,6 +72,10 @@ $ereignisText = ['aufgerufen' => 'Seite aufgerufen (nicht eingelöst)', 'eingelo
       <textarea id="nachricht_text" name="nachricht_text" maxlength="5000" style="min-height:200px"><?= $v('nachricht_text') ?></textarea>
       <label for="audio">Sprachnachricht <span class="leise">(MP3, M4A, AAC, OGG, WebM, WAV · max. 25 MB)</span></label>
       <input id="audio" name="audio" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac">
+      <label for="bilder">Fotos <span class="leise">(JPEG, PNG, WebP · mehrere möglich · Standortdaten werden entfernt)</span></label>
+      <input id="bilder" name="bilder[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <label for="video">Video <span class="leise">(MP4, MOV, WebM · max. 200 MB · Metadaten bleiben erhalten, Ortung vorher ausschalten)</span></label>
+      <input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/webm">
       <?php if ($stueck !== null && $stueck['audio_datei']): ?>
       <audio controls preload="metadata" src="/admin/stuecke/<?= (int) $stueck['id'] ?>/audio"></audio>
       <p class="leise">Eine neue Datei ersetzt die vorhandene.</p>
@@ -84,6 +88,23 @@ $ereignisText = ['aufgerufen' => 'Seite aufgerufen (nicht eingelöst)', 'eingelo
 <form method="post" action="/admin/stuecke/<?= (int) $stueck['id'] ?>/audio-loeschen" style="margin-top:10px"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit" onclick="return confirm('Audiodatei entfernen?')">Audiodatei entfernen</button></form>
 <?php endif; ?>
 
+<?php if ($medien !== []): ?>
+<section class="karte" style="margin-top:24px">
+  <h2>Bilder und Videos</h2>
+  <div class="admin-medien">
+  <?php foreach ($medien as $m): ?>
+    <div>
+      <?php if ($m['art'] === 'bild'): ?>
+      <img src="/admin/medien/<?= (int) $m['id'] ?>" alt="Bild" loading="lazy">
+      <?php else: ?>
+      <video controls preload="metadata" src="/admin/medien/<?= (int) $m['id'] ?>"></video>
+      <?php endif; ?>
+      <form method="post" action="/admin/medien/<?= (int) $m['id'] ?>/loeschen"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit" onclick="return confirm('Datei entfernen?')">Entfernen</button></form>
+    </div>
+  <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
 <?php if ($stueck !== null): ?>
 <div class="zwei-spalten" style="margin-top:24px">
   <section class="karte">
@@ -92,7 +113,7 @@ $ereignisText = ['aufgerufen' => 'Seite aufgerufen (nicht eingelöst)', 'eingelo
     <?php foreach ($anfragen as $q): ?>
     <p><strong><?= e(Anfragen::ARTEN[$q['art']] ?? $q['art']) ?></strong> · <?= e(Zeit::anzeigen((string) $q['angelegt_am'])) ?><?= (int) $q['erledigt'] ? ' · erledigt' : '' ?><br>
       <?php if (trim((string) $q['nachricht']) !== ''): ?><span class="mehrzeilig"><?= e((string) $q['nachricht']) ?></span><br><?php endif; ?>
-      <?php if ($q['kontakt']): ?><span class="leise">Kontakt: <?= e((string) $q['kontakt']) ?></span><?php endif; ?></p>
+      <?php if ($q['konto_email'] ?? $q['kontakt']): ?><span class="leise">Kontakt: <?= e((string) ($q['konto_email'] ?? $q['kontakt'])) ?></span><?php endif; ?></p>
     <?php endforeach; ?>
   </section>
   <section class="karte">

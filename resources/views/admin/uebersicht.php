@@ -1,6 +1,6 @@
 <?php
 use MeinSlip\Http\Formularschutz;
-/** @var array $zahlen @var int $anfragenOffen @var int $bewerbungenOffen @var array $einstellungen @var ?string $vorschauLink @var int $testdaten @var string $umgebung */
+/** @var array $zahlen @var int $anfragenOffen @var int $bewerbungenOffen @var array $einstellungen @var ?string $vorschauLink @var int $testdaten @var int $konten @var string $umgebung */
 $live = $einstellungen['veroeffentlicht'] === '1';
 ?>
 <h1>Übersicht</h1>
@@ -33,6 +33,7 @@ $live = $einstellungen['veroeffentlicht'] === '1';
   <a class="zahl" href="/admin/stuecke?status=im_automat" style="text-decoration:none"><strong><?= (int) $zahlen['im_automat'] ?></strong><span>Im Automaten</span></a>
   <a class="zahl" href="/admin/stuecke?status=verkauft" style="text-decoration:none"><strong><?= (int) $zahlen['verkauft'] ?></strong><span>Verkauft</span></a>
   <div class="zahl"><strong><?= (int) $zahlen['eingeloest'] ?></strong><span>Codes eingelöst</span></div>
+  <div class="zahl"><strong><?= $konten ?></strong><span>Käuferkonten</span></div>
   <a class="zahl" href="/admin/anfragen" style="text-decoration:none"><strong><?= $anfragenOffen ?></strong><span>Offene Anfragen</span></a>
   <a class="zahl" href="/admin/bewerbungen" style="text-decoration:none"><strong><?= $bewerbungenOffen ?></strong><span>Neue Bewerbungen</span></a>
 </div>

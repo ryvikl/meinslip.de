@@ -14,6 +14,8 @@ use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Einstellungen;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Testdaten;
 use MeinSlip\Http\Formularschutz;
@@ -60,6 +62,8 @@ final class AdminRouten
         $router->post($w . '/stuecke/{id}/status', $this->schreibend(fn (Request $a, array $p): Response => $this->stueckStatus($a, (int) $p['id'])));
         $router->post($w . '/stuecke/{id}/code', $this->schreibend(fn (Request $a, array $p): Response => $this->codeErneuern((int) $p['id'])));
         $router->post($w . '/stuecke/{id}/audio-loeschen', $this->schreibend(fn (Request $a, array $p): Response => $this->audioLoeschen((int) $p['id'])));
+        $router->post($w . '/medien/{id}/loeschen', $this->schreibend(fn (Request $a, array $p): Response => $this->mediumLoeschen((int) $p['id'])));
+        $router->get($w . '/medien/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->mediumZeigen($a, (int) $p['id'])));
         $router->get($w . '/stuecke/{id}/audio', $this->geschuetzt(fn (Request $a, array $p): Response => $this->audioHoeren($a, (int) $p['id'])));
         $router->get($w . '/etiketten', $this->geschuetzt(fn (Request $a): Response => $this->etiketten($a)));
 
@@ -209,6 +213,7 @@ final class AdminRouten
             'einstellungen' => $this->k->einstellungen()->alle(),
             'vorschauLink' => $token === null ? null : $this->k->basisUrl() . '/vorschau/' . $token,
             'testdaten' => $testdaten,
+            'konten' => (new Kaeuferkonten($db))->anzahl(),
             'umgebung' => Env::get('APP_UMGEBUNG', 'produktion'),
         ]);
     }
@@ -237,6 +242,7 @@ final class AdminRouten
             'karten_link' => $karte,
             'oeffnungszeiten' => mb_substr((string) $a->eingabe('oeffnungszeiten', ''), 0, 600),
             'kontakt_email' => mb_substr((string) $a->eingabe('kontakt_email', ''), 0, 190),
+            'anbieterin_verguetung' => mb_substr((string) ($a->formular['anbieterin_verguetung'] ?? ''), 0, 2000),
             'impressum' => mb_substr((string) ($a->formular['impressum'] ?? ''), 0, 10000),
             'datenschutz' => mb_substr((string) ($a->formular['datenschutz'] ?? ''), 0, 30000),
         ]);
@@ -336,6 +342,9 @@ final class AdminRouten
             'fehler' => $fehler,
             'ereignisse' => $id === null ? [] : (new Stuecke($db))->ereignisse($id),
             'anfragen' => $id === null ? [] : (new Anfragen($db))->alle($id),
+            'medien' => $id === null ? [] : (new Medien($db))->zuStueck($id),
+            'kaeufer' => $stueck === null || empty($stueck['kaeufer_id']) ? null
+                : $db->wert('SELECT email FROM automat_kaeufer WHERE id = ?', [(int) $stueck['kaeufer_id']]),
             'url' => $stueck === null ? null : $this->k->basisUrl() . '/s/' . $stueck['code'],
         ], $fehler === null ? 200 : 422);
     }
@@ -359,6 +368,7 @@ final class AdminRouten
                 $stuecke->aendern($id, $daten);
             }
             $this->audioUebernehmen($id);
+            $this->medienUebernehmen($id);
         } catch (AutomatFehler $f) {
             $daten['preis'] = $a->eingabe('preis', '');
 
@@ -389,6 +399,54 @@ final class AdminRouten
         [$name, $typ] = Audio::speichern((string) $datei['tmp_name']);
         $stuecke->audioSetzen($id, $name, $typ);
         Audio::loeschen($alt);
+    }
+
+    /** bilder[] (mehrere) und video aus dem Formular. */
+    private function medienUebernehmen(int $id): void
+    {
+        $medien = new Medien($this->k->db());
+        $dateien = [];
+        $bilder = $_FILES['bilder'] ?? null;
+        if (is_array($bilder) && is_array($bilder['name'] ?? null)) {
+            foreach (array_keys($bilder['name']) as $i) {
+                $dateien[] = [
+                    'name' => $bilder['name'][$i], 'type' => $bilder['type'][$i], 'tmp_name' => $bilder['tmp_name'][$i],
+                    'error' => $bilder['error'][$i], 'size' => $bilder['size'][$i],
+                ];
+            }
+        }
+        if (is_array($_FILES['video'] ?? null)) {
+            $dateien[] = $_FILES['video'];
+        }
+        foreach ($dateien as $datei) {
+            if ((int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $medien->hinzufuegen($id, $datei);
+        }
+    }
+
+    private function mediumLoeschen(int $id): Response
+    {
+        $medien = new Medien($this->k->db());
+        $medium = $medien->finden($id);
+        if ($medium === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $medien->loeschen($id);
+
+        return $this->zurueck(self::WURZEL . '/stuecke/' . (int) $medium['stueck_id'], 'Datei entfernt.');
+    }
+
+    private function mediumZeigen(Request $a, int $id): Response
+    {
+        $medium = (new Medien($this->k->db()))->finden($id);
+        $pfad = $medium === null ? null : Medien::pfad((string) $medium['datei']);
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::dateiBereich($pfad, (string) $medium['typ'], $a->kopfzeile('range'), ['Cache-Control' => 'private, no-store']);
     }
 
     private function audioLoeschen(int $id): Response

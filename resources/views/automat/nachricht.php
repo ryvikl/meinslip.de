@@ -1,6 +1,6 @@
 <?php
 use MeinSlip\Http\Formularschutz;
-/** @var array $stueck @var string $code @var int $weitere @var bool $mehrGezeigt @var bool $antwortGesendet @var ?string $fehler */
+/** @var array $medien @var array $stueck @var string $code @var int $weitere @var bool $mehrGezeigt @var bool $antwortGesendet @var ?string $fehler */
 $name = (string) $stueck['pseudonym'];
 $text = trim((string) $stueck['nachricht_text']);
 ?>
@@ -18,6 +18,20 @@ $text = trim((string) $stueck['nachricht_text']);
   <audio controls preload="metadata" controlslist="nodownload" src="/s/<?= e($code) ?>/audio"></audio>
 </div>
 <?php endif; ?>
+
+<?php $bilder = array_values(array_filter($medien, fn ($m) => $m['art'] === 'bild')); $videos = array_values(array_filter($medien, fn ($m) => $m['art'] === 'video')); ?>
+<?php if ($bilder !== []): ?>
+<div class="galerie">
+  <?php foreach ($bilder as $i => $m): ?>
+  <a href="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>" target="_blank" rel="noopener"><img src="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>" alt="Bild <?= $i + 1 ?> von <?= e($name) ?>" loading="lazy"></a>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<?php foreach ($videos as $m): ?>
+<div class="karte" style="padding:10px">
+  <video controls playsinline preload="metadata" controlslist="nodownload" src="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>"></video>
+</div>
+<?php endforeach; ?>
 
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 
@@ -41,7 +55,7 @@ $text = trim((string) $stueck['nachricht_text']);
 
 <section class="abschnitt" id="antwort">
   <?php if ($antwortGesendet): ?>
-  <div class="hinweis ok" role="status">Danke! Deine Anfrage ist angekommen. Wenn du einen Kontakt angegeben hast, melden wir uns.</div>
+  <div class="hinweis ok" role="status">Danke! Deine Anfrage ist angekommen. Wir melden uns über die E-Mail-Adresse deines Kontos.</div>
   <?php else: ?>
   <details class="karte">
     <summary style="cursor:pointer;font-weight:600;font-size:18px">Persönliche Antwort anfragen</summary>
@@ -50,11 +64,9 @@ $text = trim((string) $stueck['nachricht_text']);
       <p class="leise" style="margin-top:12px">Wünschst du dir eine persönliche Antwort von <?= e($name) ?>? Wir leiten deine Anfrage weiter. Es gibt noch keinen Chat und keine Zahlung online.</p>
       <label for="nachricht">Deine Nachricht <span class="leise">(optional)</span></label>
       <textarea id="nachricht" name="nachricht" maxlength="1000"></textarea>
-      <label for="kontakt">Wie erreichen wir dich? <span class="leise">(optional, z. B. E-Mail)</span></label>
-      <input id="kontakt" name="kontakt" type="text" maxlength="190" autocomplete="email">
       <div class="knoepfe"><button class="knopf" type="submit">Anfrage senden</button></div>
     </form>
   </details>
   <?php endif; ?>
 </section>
-<p class="leise">Diese Seite bleibt in diesem Browser für dich gespeichert. Lege dir am besten ein Lesezeichen an.</p>
+<p class="leise">Du findest dieses Stück jederzeit unter <a href="/konto">Meine Stücke</a>.</p>

@@ -25,7 +25,7 @@ final class Anfragen
     }
 
     /** Liefert true, wenn die Anfrage neu erfasst wurde. */
-    public function erfassen(int $stueckId, string $art, string $nachricht = '', string $kontakt = ''): bool
+    public function erfassen(int $stueckId, string $art, string $nachricht = '', string $kontakt = '', ?int $kaeuferId = null): bool
     {
         if (!array_key_exists($art, self::ARTEN)) {
             throw new AutomatFehler('Unbekannte Anfrage.');
@@ -57,6 +57,7 @@ final class Anfragen
             'nachricht' => mb_substr(trim($nachricht), 0, 1000),
             'kontakt' => $kontakt === '' ? null : $kontakt,
             'erledigt' => 0,
+            'kaeufer_id' => $kaeuferId,
             'angelegt_am' => Zeit::jetzt(),
         ]);
 
@@ -66,8 +67,9 @@ final class Anfragen
     /** @return list<array<string,mixed>> */
     public function alle(?int $stueckId = null): array
     {
-        $sql = 'SELECT q.*, s.artikelnummer, s.ist_test, a.pseudonym FROM automat_anfragen q
+        $sql = 'SELECT q.*, s.artikelnummer, s.ist_test, a.pseudonym, k.email AS konto_email FROM automat_anfragen q
                 JOIN automat_stuecke s ON s.id = q.stueck_id
+                LEFT JOIN automat_kaeufer k ON k.id = q.kaeufer_id
                 JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id';
         $werte = [];
         if ($stueckId !== null) {

@@ -10,6 +10,8 @@ use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Einstellungen;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Testdaten;
 
@@ -44,28 +46,73 @@ final class AutomatTest extends Testfall
         $this->assertFalse(Stuecke::codeFormGueltig('0000000000000000000000'));
     }
 
+    private function konto(string $email = 'k@example.invalid'): int
+    {
+        return (new Kaeuferkonten($this->db))->registrieren($email, 'geheim123', true);
+    }
+
     public function testCodeLaesstSichNurEinmalEinloesen(): void
     {
         $stuecke = new Stuecke($this->db);
         $id = $this->stueck($this->anbieterin());
         $stuecke->statusSetzen($id, Stuecke::IM_AUTOMAT);
+        $eins = $this->konto('eins@example.invalid');
+        $zwei = $this->konto('zwei@example.invalid');
 
-        $schluessel = $stuecke->einloesen($id);
-        $this->assertNotNull($schluessel);
-        $this->assertNull($stuecke->einloesen($id), 'Zweites Einloesen muss scheitern');
+        $this->assertTrue($stuecke->einloesen($id, $eins));
+        $this->assertFalse($stuecke->einloesen($id, $zwei), 'Zweites Einloesen muss scheitern');
 
         $stueck = $stuecke->finden($id);
         $this->assertSame(Stuecke::VERKAUFT, $stueck['status']);
-        $this->assertTrue(Stuecke::schluesselPasst($stueck, $schluessel));
-        $this->assertFalse(Stuecke::schluesselPasst($stueck, str_repeat('a', 64)));
-        $this->assertFalse(Stuecke::schluesselPasst($stueck, null));
+        $this->assertTrue(Stuecke::gehoert($stueck, $eins));
+        $this->assertFalse(Stuecke::gehoert($stueck, $zwei));
+        $this->assertFalse(Stuecke::gehoert($stueck, null));
+    }
+
+    public function testRegistrierungVerlangtVolljaehrigkeitUndEindeutigeEmail(): void
+    {
+        $konten = new Kaeuferkonten($this->db);
+        $id = $konten->registrieren('A@Example.invalid', 'geheim123', true);
+        $this->assertSame($id, $konten->pruefen('a@example.invalid', 'geheim123', '1.1.1.1'));
+        $token = $konten->sitzungStarten($id);
+        $this->assertSame($id, (int) $konten->sitzung($token)['id']);
+        try {
+            $konten->registrieren('a@example.invalid', 'geheim123', true);
+            $this->assertTrue(false, 'Doppelte E-Mail angenommen');
+        } catch (AutomatFehler) {
+        }
+        $this->expectException(AutomatFehler::class);
+        $konten->registrieren('b@example.invalid', 'geheim123', false);
+    }
+
+    public function testBilderWerdenNeuKodiertUndZaehlenAlsInhalt(): void
+    {
+        $id = $this->stueck($this->anbieterin(), '');
+        $bild = Testdaten::testbild([200, 100, 80]);
+        $medien = new Medien($this->db);
+        $mid = $medien->hinzufuegen($id, ['tmp_name' => $bild, 'error' => UPLOAD_ERR_OK, 'size' => filesize($bild), 'name' => 'x.png'], static fn (): bool => true);
+        $medium = $medien->finden($mid);
+        $this->assertSame('image/jpeg', $medium['typ']);
+        $this->assertNotNull(Medien::pfad((string) $medium['datei']));
+        $this->assertTrue(Stuecke::hatInhalt((new Stuecke($this->db))->finden($id)));
+
+        $text = tempnam(sys_get_temp_dir(), 'tx');
+        file_put_contents($text, '<?php echo 1;');
+        try {
+            $medien->hinzufuegen($id, ['tmp_name' => $text, 'error' => UPLOAD_ERR_OK, 'size' => 13], static fn (): bool => true);
+            $this->assertTrue(false, 'PHP-Datei angenommen');
+        } catch (AutomatFehler) {
+        }
+        $medien->alleLoeschen($id);
+        @unlink($bild);
+        @unlink($text);
     }
 
     public function testEntwurfIstNichtEinloesbar(): void
     {
         $stuecke = new Stuecke($this->db);
         $id = $this->stueck($this->anbieterin());
-        $this->assertNull($stuecke->einloesen($id));
+        $this->assertFalse($stuecke->einloesen($id, $this->konto()));
         $this->assertFalse(Stuecke::einloesbar($stuecke->finden($id)));
     }
 
@@ -97,7 +144,7 @@ final class AutomatTest extends Testfall
         $anfragen = new Anfragen($this->db);
         $this->assertTrue($anfragen->erfassen($id, Anfragen::MEHR));
         $this->assertFalse($anfragen->erfassen($id, Anfragen::MEHR));
-        $this->assertTrue($anfragen->erfassen($id, Anfragen::ANTWORT, 'Bitte', 'x@example.invalid'));
+        $this->assertTrue($anfragen->erfassen($id, Anfragen::ANTWORT, 'Bitte', '', $this->konto()));
         $this->assertCount(2, $anfragen->alle($id));
     }
 

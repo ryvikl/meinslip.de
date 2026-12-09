@@ -20,13 +20,13 @@
   <ol class="schritte">
     <li>Stück am Automaten kaufen.</li>
     <li>Verpackung öffnen und QR-Code scannen.</li>
-    <li>Persönliche Nachricht lesen oder anhören.</li>
+    <li>Kostenlos registrieren und die persönliche Nachricht lesen, anhören oder ansehen.</li>
   </ol>
 </section>
 
 <section class="abschnitt">
   <h2>Diskret von Anfang an</h2>
   <p>Jedes Stück steckt in einer neutralen Verpackung. Von außen sieht niemand, was drin ist.</p>
-  <p>Für die Nachricht brauchst du kein Konto. Der QR-Code in deiner Packung gehört nur zu deinem Stück und lässt sich genau einmal freischalten.</p>
+  <p>Für die Nachricht reicht ein Konto mit E-Mail und Passwort. Kein Klarname, keine Zahlungsdaten. Der QR-Code in deiner Packung gehört nur zu deinem Stück und lässt sich genau einmal freischalten.</p>
   <p class="leise">Alle Anbieterinnen sind volljährig. Wir prüfen das, bevor ihr erstes Stück in den Automaten kommt.</p>
 </section>

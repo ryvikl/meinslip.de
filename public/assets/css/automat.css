@@ -186,3 +186,26 @@ th { color: var(--gedaempft); font-weight: 500; font-size: 13px; text-transform:
 @media (min-width: 860px) { .zwei-spalten { grid-template-columns: 1fr 1fr; } }
 .inline { display: inline; }
 code, .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; word-break: break-all; }
+
+/* Bilder und Video hinter dem QR-Code */
+.galerie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0; }
+.galerie a:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.galerie img { width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; display: block; background: var(--flaeche); }
+video { width: 100%; border-radius: 10px; display: block; background: #000; max-height: 80vh; }
+.kopf .huelle a + a { color: var(--akzent); }
+
+/* Landingpage Anbieterinnen */
+.vorzeile-akzent { color: var(--akzent); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+.vorteile { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.vorteile .karte { margin: 0; padding: 16px; }
+.vorteile strong { color: var(--akzent); display: block; margin-bottom: 4px; }
+.vorteile p { margin: 0; font-size: 15px; color: var(--gedaempft); line-height: 1.45; }
+.schritte li { font-size: 17px; align-items: start; }
+.liste { margin: 8px 0 0; padding-left: 20px; }
+.liste li { margin: 4px 0; }
+.frage { padding: 16px 18px; margin: 10px 0; }
+.frage summary { cursor: pointer; font-weight: 600; }
+.frage p { margin: 10px 0 0; color: var(--gedaempft); }
+@media (max-width: 360px) { .vorteile { grid-template-columns: 1fr; } }
+.admin-medien { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.admin-medien img, .admin-medien video { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }

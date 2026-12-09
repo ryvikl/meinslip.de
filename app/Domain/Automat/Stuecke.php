@@ -14,9 +14,8 @@ use MeinSlip\Core\Database;
  * Seitenaufruf, ein Messenger, der eine Linkvorschau baut, oder ein
  * Sicherheitsscanner verbrauchen den Code nicht.
  *
- * Beim Einloesen entsteht ein zweiter Zufallswert, der als Cookie im Browser
- * bleibt. In der Datenbank steht nur sein Hash. Wer das Cookie hat, kann die
- * Nachricht beliebig oft wieder oeffnen, alle anderen nicht.
+ * Eingeloest wird fuer ein Kaeuferkonto. Wer mit diesem Konto angemeldet ist,
+ * kann den Inhalt auf jedem Geraet wieder oeffnen, alle anderen nicht.
  */
 final class Stuecke
 {
@@ -60,7 +59,7 @@ final class Stuecke
     /** @return list<array<string,mixed>> */
     public function alle(?string $status = null): array
     {
-        $sql = 'SELECT s.*, a.pseudonym, a.alter_status,
+        $sql = 'SELECT s.*, a.pseudonym, a.alter_status, (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id) AS anfragen,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id AND q.erledigt = 0) AS anfragen_offen
                 FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id';
@@ -77,7 +76,8 @@ final class Stuecke
     public function finden(int $id): ?array
     {
         return $this->db->eine(
-            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv
+            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv,
+             (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
              FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id WHERE s.id = ?',
             [$id]
         );
@@ -91,7 +91,8 @@ final class Stuecke
         }
 
         return $this->db->eine(
-            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv
+            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv,
+             (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
              FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id WHERE s.code = ?',
             [$code]
         );
@@ -190,7 +191,9 @@ final class Stuecke
     /** @param array<string,mixed> $stueck */
     public static function hatInhalt(array $stueck): bool
     {
-        return trim((string) ($stueck['nachricht_text'] ?? '')) !== '' || !empty($stueck['audio_datei']);
+        return trim((string) ($stueck['nachricht_text'] ?? '')) !== ''
+            || !empty($stueck['audio_datei'])
+            || (int) ($stueck['medien_anzahl'] ?? 0) > 0;
     }
 
     /**
@@ -206,39 +209,33 @@ final class Stuecke
     }
 
     /**
-     * Loest den Code ein. Liefert den Browser-Schluessel oder null, wenn der
-     * Code schon eingeloest war. Der UPDATE mit Bedingung ist die eigentliche
-     * Sperre: Zwei gleichzeitige Klicks koennen nicht beide gewinnen.
+     * Loest den Code fuer ein Kaeuferkonto ein. Der UPDATE mit Bedingung ist
+     * die eigentliche Sperre: Zwei gleichzeitige Klicks koennen nicht beide
+     * gewinnen.
      */
-    public function einloesen(int $id): ?string
+    public function einloesen(int $id, int $kaeuferId): bool
     {
-        $schluessel = bin2hex(random_bytes(32));
         $jetzt = Zeit::jetzt();
 
         $geaendert = $this->db->ausfuehren(
-            'UPDATE automat_stuecke SET eingeloest_am = ?, einloese_hash = ?, status = ?,
+            'UPDATE automat_stuecke SET eingeloest_am = ?, kaeufer_id = ?, status = ?,
              verkauft_am = CASE WHEN verkauft_am IS NULL THEN ? ELSE verkauft_am END
              WHERE id = ? AND eingeloest_am IS NULL AND status IN (?, ?)',
-            [$jetzt, hash('sha256', $schluessel), self::VERKAUFT, $jetzt, $id, self::IM_AUTOMAT, self::VERKAUFT]
+            [$jetzt, $kaeuferId, self::VERKAUFT, $jetzt, $id, self::IM_AUTOMAT, self::VERKAUFT]
         )->rowCount();
 
         if ($geaendert !== 1) {
-            return null;
+            return false;
         }
-
         $this->protokollieren($id, 'eingeloest');
 
-        return $schluessel;
+        return true;
     }
 
     /** @param array<string,mixed> $stueck */
-    public static function schluesselPasst(array $stueck, ?string $schluessel): bool
+    public static function gehoert(array $stueck, ?int $kaeuferId): bool
     {
-        if ($schluessel === null || $schluessel === '' || empty($stueck['einloese_hash'])) {
-            return false;
-        }
-
-        return hash_equals((string) $stueck['einloese_hash'], hash('sha256', $schluessel));
+        return $kaeuferId !== null && $stueck['eingeloest_am'] !== null && (int) ($stueck['kaeufer_id'] ?? 0) === $kaeuferId;
     }
 
     public function protokollieren(int $stueckId, string $art): void

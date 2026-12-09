@@ -20,6 +20,7 @@ final class Einstellungen
         'karten_link' => '',
         'oeffnungszeiten' => '',
         'kontakt_email' => '',
+        'anbieterin_verguetung' => '',
         'impressum' => '',
         'datenschutz' => '',
         'veroeffentlicht' => '0',

@@ -65,11 +65,36 @@ final class Testdaten
                 @unlink($wav);
                 $stuecke->audioSetzen($id, $name, $typ);
             }
+            if ($nummer === 0) {
+                $medien = new Medien($this->db);
+                foreach ([[240, 150, 110], [120, 90, 140]] as $farbe) {
+                    $bild = self::testbild($farbe);
+                    $medien->hinzufuegen($id, ['tmp_name' => $bild, 'error' => UPLOAD_ERR_OK, 'size' => filesize($bild), 'name' => 'test.png'], static fn (): bool => true);
+                    @unlink($bild);
+                }
+            }
             $stuecke->statusSetzen($id, Stuecke::IM_AUTOMAT);
             $codes[] = (string) $this->db->wert('SELECT code FROM automat_stuecke WHERE id = ?', [$id]);
         }
 
         return $codes;
+    }
+
+    /** Ein schlichtes Farbverlaufsbild als PNG, damit die Vorschau Bilder hat. */
+    public static function testbild(array $farbe): string
+    {
+        $b = imagecreatetruecolor(800, 1000);
+        for ($y = 0; $y < 1000; $y++) {
+            $f = $y / 1000;
+            $c = imagecolorallocate($b, (int) ($farbe[0] * (1 - $f) + 20 * $f), (int) ($farbe[1] * (1 - $f) + 17 * $f), (int) ($farbe[2] * (1 - $f) + 24 * $f));
+            imageline($b, 0, $y, 799, $y, $c);
+        }
+        imagestring($b, 5, 330, 490, 'TESTBILD', imagecolorallocate($b, 255, 255, 255));
+        $pfad = tempnam(sys_get_temp_dir(), 'bild') . '.png';
+        imagepng($b, $pfad);
+        imagedestroy($b);
+
+        return $pfad;
     }
 
     /** Zwei Sekunden leiser Ton als WAV, damit die Vorschau eine Sprachnachricht hat. */
@@ -96,6 +121,7 @@ final class Testdaten
             foreach ($stuecke as $s) {
                 $this->db->ausfuehren('DELETE FROM automat_anfragen WHERE stueck_id = ?', [(int) $s['id']]);
                 $this->db->ausfuehren('DELETE FROM automat_ereignisse WHERE stueck_id = ?', [(int) $s['id']]);
+                (new Medien($this->db))->alleLoeschen((int) $s['id']);
                 $this->db->ausfuehren('DELETE FROM automat_stuecke WHERE id = ?', [(int) $s['id']]);
                 Audio::loeschen($s['audio_datei'] ?? null);
             }

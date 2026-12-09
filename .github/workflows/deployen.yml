@@ -230,7 +230,7 @@ jobs:
           SSH_ZIEL: ${{ secrets.SSH_ZIEL }}
         run: |
           ssh "${SSH_BENUTZER}@${SSH_HOST}" \
-            "mkdir -p '${SSH_ZIEL}/storage/logs' '${SSH_ZIEL}/storage/uploads' '${SSH_ZIEL}/storage/audio' && chmod -R 770 '${SSH_ZIEL}/storage'"
+            "mkdir -p '${SSH_ZIEL}/storage/logs' '${SSH_ZIEL}/storage/uploads' '${SSH_ZIEL}/storage/audio' '${SSH_ZIEL}/storage/automat-medien' && chmod -R 770 '${SSH_ZIEL}/storage'"
 
       - name: Konfiguration auf dem Server prüfen
         env:

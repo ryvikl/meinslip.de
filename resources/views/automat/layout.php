@@ -20,7 +20,9 @@ use MeinSlip\Http\Formularschutz;
   <form method="post" action="/vorschau-beenden"><?= Formularschutz::feld() ?><button type="submit">Vorschau beenden</button></form>
 </div>
 <?php endif; ?>
-<header class="kopf"><div class="huelle"><a class="marke" href="/">Mein<span>Slip</span></a></div></header>
+<header class="kopf"><div class="huelle"><a class="marke" href="/">Mein<span>Slip</span></a>
+  <?php if (($konto ?? null) !== null): ?><a href="/konto" style="font-weight:500;text-decoration:none">Meine Stücke</a><?php endif; ?>
+</div></header>
 <main><div class="huelle">
 <?= $inhalt ?>
 </div></main>
