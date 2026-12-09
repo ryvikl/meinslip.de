@@ -429,3 +429,14 @@ video { width: 100%; border-radius: 14px; display: block; background: #000; max-
 .foto-leiste { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .foto-leiste img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 6px; }
 .foto-leiste .knopf { margin-top: 0 !important; width: 100%; }
+
+/* Einwilligung zur Statistik: unten, ruhig, beide Antworten gleich gross. */
+.einwilligung { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.92); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06); color: #1d1d1f; }
+.einwilligung[hidden] { display: none; }
+.einwilligung p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: #424245; }
+.einwilligung strong { display: block; margin-bottom: 2px; font-size: 16px; color: #1d1d1f; }
+.einwilligung a { color: inherit; }
+.einwilligung__knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.einwilligung__knoepfe .pille { justify-content: center; text-align: center; }
+.einwilligung .pille { min-height: 44px; border: 0; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: #e8e8ed; color: #1d1d1f; }
+.einwilligung .pille[data-einwilligung-antwort="ja"] { background: #1d1d1f; color: #fff; }

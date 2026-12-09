@@ -15,6 +15,7 @@ $punkte = [
     ['/admin/mail', te('automatmail.postfach'), 0],
     ['/admin/anfragen', te('automatadmin.anfragen_anfragen'), (int) ($offen['anfragen'] ?? 0)],
     ['/admin/bewerbungen', te('automatadmin.bewerbungen_bewerbungen'), (int) ($offen['bewerbungen'] ?? 0)],
+    ['/admin/statistik', te('automatadmin.stat_statistik'), 0],
     ['/admin/einstellungen', te('automatadmin.einstellungen_einstellungen'), 0],
 ];
 $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
@@ -29,7 +30,7 @@ $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/verwaltung.css?v=1">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=3">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
 <body class="<?= $admin !== null ? 'v' : 'v v--gast' ?>">

@@ -15,6 +15,8 @@ use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Domain\Automat\Chat;
+
+use MeinSlip\Domain\Automat\Statistik;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Http\DeployEndpunkt;
 use MeinSlip\Http\Einrichtung;
@@ -66,6 +68,9 @@ final class OeffentlicheRouten
         $router->post('/s/{code}/mehr', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::MEHR));
         $router->post('/s/{code}/antwort', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::ANTWORT));
 
+        $router->post('/statistik', fn (Request $a): Response => $this->statistik($a));
+        $router->post('/statistik/widerruf', fn (Request $a): Response => $this->statistikWiderruf($a));
+
         $router->get('/robots.txt', static fn (): Response => Response::text("User-agent: *\nDisallow: /\n"));
         $router->get('/zustand', fn (): Response => $this->zustand());
         $router->get('/einrichten', fn (Request $a): Response => (new Einrichtung($this->k->wurzel))->behandeln($a));
@@ -74,6 +79,70 @@ final class OeffentlicheRouten
             $this->k->db(),
             $this->k->wurzel . '/database/migrations'
         ))->behandeln($a));
+    }
+
+    /**
+     * Nimmt Ereignisse aus dem Browser an. Antwortet immer mit 204, auch wenn
+     * nichts gespeichert wurde: Von aussen soll nicht erkennbar sein, warum.
+     *
+     * Gespeichert wird nur mit Einwilligung (Cookie), nur von der eigenen
+     * Seite aus, nicht fuer Team und Vorschau und nicht fuer Bots.
+     */
+    private function statistik(Request $a): Response
+    {
+        $leer = Response::text('', 204);
+        try {
+            $roh = (string) file_get_contents('php://input', false, null, 0, 32769);
+            if (($_COOKIE[Statistik::EINWILLIGUNG_COOKIE] ?? '') !== Statistik::EINWILLIGUNG_WERT
+                || strlen($roh) > 32768
+                || !$this->eigeneHerkunft($a)
+                || $this->k->istVorschau()
+                || $this->k->admin() !== null
+                || Statistik::istBot((string) $a->kopfzeile('user-agent'))) {
+                return $leer;
+            }
+            $stapel = json_decode($roh, true);
+            if (!is_array($stapel)) {
+                return $leer;
+            }
+            $konto = null;
+            if (($anbieterin = $this->k->anbieterin()) !== null) {
+                $konto = ['art' => 'anbieterin', 'id' => (int) $anbieterin['id']];
+            } elseif (($kaeufer = $this->k->kaeufer()) !== null) {
+                $konto = ['art' => 'kaeufer', 'id' => (int) $kaeufer['id']];
+            }
+            $statistik = new Statistik($this->k->db());
+            $statistik->erfassen($stapel, (string) ($_SERVER['HTTP_HOST'] ?? ''), $konto);
+            if (random_int(1, 100) === 1) {
+                $statistik->aufraeumen();
+            }
+        } catch (\Throwable) {
+        }
+
+        return $leer;
+    }
+
+    /** Widerruf der Einwilligung: loescht alles zu dieser Browserkennung. */
+    private function statistikWiderruf(Request $a): Response
+    {
+        try {
+            $daten = json_decode((string) file_get_contents('php://input', false, null, 0, 2048), true);
+            if ($this->eigeneHerkunft($a) && is_array($daten)) {
+                (new Statistik($this->k->db()))->vergessen((string) ($daten['vid'] ?? ''));
+            }
+        } catch (\Throwable) {
+        }
+
+        return Response::text('', 204);
+    }
+
+    private function eigeneHerkunft(Request $a): bool
+    {
+        $quelle = (string) ($a->kopfzeile('origin') ?? $a->kopfzeile('referer') ?? '');
+        $host = (string) parse_url($quelle, PHP_URL_HOST);
+        $port = parse_url($quelle, PHP_URL_PORT);
+
+        return $host !== '' && strtolower($host . ($port ? ':' . $port : '')) === strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
     }
 
     /** Vor der Veroeffentlichung sehen Besucher nur "Bald verfuegbar". */
