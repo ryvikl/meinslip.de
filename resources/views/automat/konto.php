@@ -1,7 +1,6 @@
 <?php
-use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
-/** @var array $konto @var array $stuecke @var int $ungelesen @var ?array $meldung */
+/** @var array $konto @var ?array $meldung */
 ?>
 <section class="nachricht-kopf">
   <h1><?= te('automatshop.mein_konto') ?></h1>
@@ -9,20 +8,6 @@ use MeinSlip\Http\Formularschutz;
   <p class="leise"><?= te('automat.konto_angemeldet_als') ?> <?= e((string) $konto['email']) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<a class="karte" href="/konto/nachrichten" style="display:block;text-decoration:none;color:inherit">
-  <strong><?= te('automatshop.nachrichten') ?></strong>
-  <?php if ($ungelesen > 0): ?><span class="marke-klein warn"><?= te('automatshop.neu_anzahl', ['anzahl' => (string) $ungelesen]) ?></span><?php endif; ?>
-</a>
-<h2><?= te('automat.code_meine_stuecke') ?></h2>
-<?php if ($stuecke === []): ?>
-<div class="karte"><p style="margin:0"><?= te('automat.konto_du_hast_noch_kein') ?></p></div>
-<?php endif; ?>
-<?php foreach ($stuecke as $s): ?>
-<a class="karte" href="/s/<?= e((string) $s['code']) ?>" style="display:block;text-decoration:none;color:inherit">
-  <strong><?= te('automat.konto_nachricht_von') ?> <?= e((string) $s['pseudonym']) ?></strong>
-  <div class="leise"><?= e((string) $s['artikelnummer']) ?> <?= te('automat.konto_freigeschaltet_am') ?> <?= e(Zeit::anzeigen((string) $s['eingeloest_am'])) ?></div>
-</a>
-<?php endforeach; ?>
 <?php if (($gefolgt ?? []) !== []): ?>
 <h2><?= te('automatprofil.folge_liste') ?></h2>
 <ul class="folge-liste">
@@ -49,12 +34,22 @@ use MeinSlip\Http\Formularschutz;
   <fieldset class="standort">
     <legend><?= te('automatprofil.privat') ?></legend>
     <p class="leise standort__hinweis"><?= te('automatprofil.privat_hinweis') ?></p>
-    <div class="standort__zeile standort__zeile--zwei">
+    <div class="standort__zeile standort__zeile--namen">
       <div><label for="vorname"><?= te('automatprofil.vorname') ?></label><input id="vorname" name="vorname" type="text" autocomplete="given-name" maxlength="60" value="<?= e((string) ($konto['vorname'] ?? '')) ?>"></div>
       <div><label for="nachname"><?= te('automatprofil.nachname') ?></label><input id="nachname" name="nachname" type="text" autocomplete="family-name" maxlength="60" value="<?= e((string) ($konto['nachname'] ?? '')) ?>"></div>
     </div>
-    <label for="geburtstag"><?= te('automatprofil.geburtstag') ?></label>
-    <input id="geburtstag" name="geburtstag" type="date" autocomplete="bday" max="<?= e(gmdate('Y-m-d', strtotime('-18 years'))) ?>" value="<?= e((string) ($konto['geburtstag'] ?? '')) ?>">
+    <?php $geb = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) ($konto['geburtstag'] ?? ''), $gt) ? [(int) $gt[1], (int) $gt[2], (int) $gt[3]] : [0, 0, 0]; $jahrBis = (int) gmdate('Y') - 18; ?>
+    <fieldset class="geburtstag">
+      <legend><?= te('automatprofil.geburtstag') ?></legend>
+      <div class="geburtstag__zeile">
+        <div><label for="geb_tag"><?= te('automatprofil.tag') ?></label>
+          <select id="geb_tag" name="geb_tag" autocomplete="bday-day"><option value=""><?= te('automatprofil.tag') ?></option><?php for ($i = 1; $i <= 31; $i++): ?><option value="<?= $i ?>"<?= $geb[2] === $i ? ' selected' : '' ?>><?= $i ?>.</option><?php endfor; ?></select></div>
+        <div><label for="geb_monat"><?= te('automatprofil.monat') ?></label>
+          <select id="geb_monat" name="geb_monat" autocomplete="bday-month"><option value=""><?= te('automatprofil.monat') ?></option><?php for ($i = 1; $i <= 12; $i++): ?><option value="<?= $i ?>"<?= $geb[1] === $i ? ' selected' : '' ?>><?= te('automatprofil.monat_' . $i) ?></option><?php endfor; ?></select></div>
+        <div><label for="geb_jahr"><?= te('automatprofil.jahr') ?></label>
+          <select id="geb_jahr" name="geb_jahr" autocomplete="bday-year"><option value=""><?= te('automatprofil.jahr') ?></option><?php for ($i = $jahrBis; $i >= $jahrBis - 82; $i--): ?><option value="<?= $i ?>"<?= $geb[0] === $i ? ' selected' : '' ?>><?= $i ?></option><?php endfor; ?></select></div>
+      </div>
+    </fieldset>
   </fieldset>
 
   <fieldset class="standort" data-standort>
