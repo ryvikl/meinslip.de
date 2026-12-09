@@ -1,21 +1,17 @@
-<?php /** Standort und Oeffnungszeiten im neuen Stil. @var array $einstellungen */
-$e = $einstellungen;
-$hatStandort = trim((string) $e['standort_name']) !== '' || trim((string) $e['standort_adresse']) !== '';
-?>
+<?php /** Standorte im Stil des Schaufensters. @var array $standorte */ ?>
 <dl class="schild">
+  <?php if ($standorte === []): ?>
+  <div><dt><?= te('automatbereich.standort') ?></dt><dd><?= te('automatbereich.bald_bekannt') ?></dd></div>
+  <?php else: ?>
+  <?php foreach ($standorte as $o): ?>
   <div>
-    <dt><?= te('automat.standort_standort') ?></dt>
-    <?php if ($hatStandort): ?>
+    <dt><?= te('automatbereich.standort') ?></dt>
     <dd>
-      <?php if ($e['standort_name'] !== ''): ?><b><?= e($e['standort_name']) ?></b><?php endif; ?>
-      <?php if ($e['standort_adresse'] !== ''): ?><span class="mehrzeilig"><?= e($e['standort_adresse']) ?></span><?php endif; ?>
-      <?php if ($e['standort_hinweis'] !== ''): ?><span class="mehrzeilig"><?= e($e['standort_hinweis']) ?></span><?php endif; ?>
+      <b><?= e((string) $o['name']) ?></b>
+      <?php if (trim((string) $o['adresse']) !== ''): ?><span class="mehrzeilig"><?= e((string) $o['adresse']) ?></span><?php endif; ?>
+      <?php if (trim((string) $o['oeffnungszeiten']) !== ''): ?><span class="mehrzeilig leise"><?= e((string) $o['oeffnungszeiten']) ?></span><?php endif; ?>
     </dd>
-    <?php else: ?>
-    <dd><?= te('automat.standort_wird_in_kuerze_bekanntgegeben') ?></dd>
-    <?php endif; ?>
   </div>
-  <?php if (trim((string) $e['oeffnungszeiten']) !== ''): ?>
-  <div><dt><?= te('automat.standort_oeffnungszeiten') ?></dt><dd class="mehrzeilig"><?= e($e['oeffnungszeiten']) ?></dd></div>
+  <?php endforeach; ?>
   <?php endif; ?>
 </dl>

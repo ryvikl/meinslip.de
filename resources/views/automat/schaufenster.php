@@ -33,7 +33,7 @@ use MeinSlip\Http\Formularschutz;
     <nav aria-label="<?= te('automat.nav_hauptnavigation') ?>">
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
-      <?php if (($konto ?? null) !== null): ?><a href="/konto"><?= te('automat.code_meine_stuecke') ?></a><?php endif; ?>
+      <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automat.code_meine_stuecke') ?></a><?php endif; ?>
     </nav>
     <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
   </div>
@@ -48,6 +48,8 @@ use MeinSlip\Http\Formularschutz;
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
       <a href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+      <a href="/mein-bereich/anmelden"><?= te('automatbereich.login_anbieterinnen') ?></a>
+      <?php if (($einstellungen['kontakt_email'] ?? '') !== ''): ?><a href="mailto:<?= e($einstellungen['kontakt_email']) ?>"><?= e($einstellungen['kontakt_email']) ?></a><?php endif; ?>
       <a href="/impressum"><?= te('automat.bald_impressum') ?></a>
       <a href="/datenschutz"><?= te('automat.bald_datenschutz') ?></a>
     </nav>

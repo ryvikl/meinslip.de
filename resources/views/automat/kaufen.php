@@ -44,7 +44,7 @@ $preis = geld_kurz((int) $einstellungen['preis_cent']);
   <p class="fussnote zeig"><?= te('automat.kaufen_nachricht_hinweis') ?></p>
 </section>
 
-<section class="buehne buehne--eng">
+<section class="buehne buehne--knapp">
   <div class="kacheln kacheln--zwei">
     <article class="kachel kachel--weg zeig">
       <p class="preis"><b><?= e($preis) ?></b><span><?= te('automat.start_pro_stueck_bezahlt_am') ?></span></p>

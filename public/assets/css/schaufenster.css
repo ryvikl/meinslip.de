@@ -217,6 +217,7 @@ a.kachel:hover { transform: scale(1.012); }
 .hinweis--fehler { background: #ffecef; color: #a3122e; }
 #formular .einleitung { font-size: 19px; }
 #formular > .leise { margin-top: 22px; }
+#formular .formular + .leise a, #formular > .leise a { color: var(--tinte); }
 #formular, #ablauf, #verkaufen { scroll-margin-top: 52px; }
 
 /* Fuß */
@@ -265,3 +266,4 @@ a.kachel:hover { transform: scale(1.012); }
   .schluss { padding-top: 150px; padding-bottom: 150px; }
 }
 .gross--zeilen span { display: block; margin-top: .15em; font-size: .62em; line-height: 1.2; letter-spacing: -0.025em; font-weight: 600; }
+.buehne--knapp { padding-bottom: 0; }
