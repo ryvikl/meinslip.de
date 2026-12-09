@@ -30,7 +30,10 @@ final class OeffentlicheRouten
 
     public function registrieren(Router $router): void
     {
-        $router->get('/', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.start')));
+        $router->get('/', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.start', [
+            'titel' => 'Getragene Wäsche aus dem Automaten · MeinSlip',
+            'bestand' => (new Stuecke($this->k->db()))->imAutomaten($this->k->istVorschau()),
+        ])));
         $router->get('/automat', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.finden', ['titel' => 'Automat finden · MeinSlip'])));
         $router->get('/anbieterin-werden', fn (Request $a): Response => $this->sichtbar(fn () => $this->bewerbungSeite()));
         $router->post('/anbieterin-werden', fn (Request $a): Response => $this->sichtbar(fn () => $this->bewerben($a)));

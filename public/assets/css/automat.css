@@ -209,3 +209,17 @@ video { width: 100%; border-radius: 10px; display: block; background: #000; max-
 @media (max-width: 360px) { .vorteile { grid-template-columns: 1fr; } }
 .admin-medien { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .admin-medien img, .admin-medien video { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+
+/* Startseite */
+.held h1.start-titel { font-size: 36px; line-height: 1.1; }
+.held h1.start-titel span { display: block; }
+.bestand { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; font-weight: 500; }
+.bestand-punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 4px rgba(159,216,168,.18); }
+.verkaufen { margin-top: 40px; padding: 24px 20px; border-color: var(--akzent); background: linear-gradient(180deg, #2a2028, var(--flaeche)); scroll-margin-top: 16px; }
+.verkaufen h2 { font-size: 28px; letter-spacing: -0.02em; }
+.verkaufen .knopf { margin-top: 18px; }
+.verkaufen-hinweis { margin: 10px 0 0; text-align: center; }
+.haken-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.haken-liste li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; }
+.haken-liste li::before { content: '✓'; color: var(--akzent); font-weight: 700; }
+@media (min-width: 720px) { .held h1.start-titel { font-size: 46px; } }
