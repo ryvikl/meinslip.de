@@ -42,6 +42,7 @@ final class ProfilRouten
         $router->post('/entdecken/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wischen($a, (int) $p['id'])));
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
         $router->get('/shop/bild/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragBild((int) $p['id'])));
+        $router->get('/shop/video/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragVideo($a, (int) $p['id'])));
         $router->post('/shop/{slug}/folgen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->folgen($a, (string) $p['slug'])));
         $router->post('/shop/{slug}/wunsch', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wunsch($a, (string) $p['slug'])));
         $router->post('/shop/{slug}/bewertung', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bewerten($a, (string) $p['slug'])));
@@ -424,8 +425,8 @@ final class ProfilRouten
             'titel' => $b['pseudonym'] . ' · MeinSlip',
             'b' => $b,
             'eigen' => $eigen,
-            'kommentare' => (new Kommentare($this->k->db()))->zuBeitrag($id),
-            'darfSchreiben' => $eigen || ($konto !== null && !$blockiert),
+            'kommentare' => $this->darfSehen($b) ? (new Kommentare($this->k->db()))->zuBeitrag($id) : [],
+            'darfSchreiben' => $eigen || ($konto !== null && !$blockiert && $this->darfSehen($b)),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }
@@ -443,6 +444,11 @@ final class ProfilRouten
         }
         $b = $this->profil()->beitrag($id);
         $alsAnbieterin = $ich !== null && $b !== null && (int) $b['anbieterin_id'] === (int) $ich['id'];
+        if ($b !== null && !$this->darfSehen($b)) {
+            Kontext::meldung(t('automatmedien.nur_follower_hinweis'), 'fehler', '/');
+
+            return Response::weiterleitung($ziel, 303);
+        }
         if (!$alsAnbieterin && $konto === null) {
             Kontext::meldung(t('automatgemeinschaft.nur_eigene'), 'fehler', '/');
 
@@ -612,17 +618,50 @@ final class ProfilRouten
         return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'public, max-age=300', 'Content-Disposition' => 'inline']);
     }
 
+    /** Beitraege nur fuer Follower: sehen darf, wer folgt, und die Anbieterin selbst. */
+    private function darfSehen(array $b): bool
+    {
+        if ((int) ($b['nur_follower'] ?? 0) === 0) {
+            return true;
+        }
+        $ich = $this->k->anbieterin();
+        $konto = $this->k->kaeufer();
+
+        return ($ich !== null && (int) $ich['id'] === (int) $b['anbieterin_id'])
+            || ($konto !== null && $this->profil()->folgt((int) $konto['id'], (int) $b['anbieterin_id']));
+    }
+
+    /** Videos gibt es nur mit Konto: eine unscharfe Fassung laesst sich nicht erzeugen. */
+    private function beitragVideo(Request $a, int $id): Response
+    {
+        $b = $this->k->db()->eine(
+            "SELECT b.video, b.video_typ, b.nur_follower, b.anbieterin_id, a.ist_test FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
+             WHERE b.id = ? AND a.aktiv = 1 AND a.alter_status = 'geprueft'",
+            [$id]
+        );
+        $angemeldet = $this->k->kaeufer() !== null || $this->k->anbieterin() !== null;
+        if ($b === null || $b['video'] === null || !$angemeldet || !$this->darfSehen($b) || ((int) $b['ist_test'] === 1 && !$this->k->istVorschau())) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $pfad = Medien::pfad((string) $b['video']);
+
+        return $pfad === null
+            ? Response::text('Nicht gefunden', 404)
+            : Response::dateiBereich($pfad, (string) $b['video_typ'], $a->kopfzeile('range'), ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+    }
+
     private function beitragBild(int $id): Response
     {
         $b = $this->k->db()->eine(
-            "SELECT b.bild, b.vorschau, a.ist_test FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
+            "SELECT b.bild, b.vorschau, b.nur_follower, b.anbieterin_id, a.ist_test FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
              WHERE b.id = ? AND a.aktiv = 1 AND a.alter_status = 'geprueft'",
             [$id]
         );
         if ($b === null || ((int) $b['ist_test'] === 1 && !$this->k->istVorschau())) {
             return Response::text('Nicht gefunden', 404);
         }
-        $pfad = Medien::pfad((string) ($this->k->kaeufer() !== null || $this->k->anbieterin() !== null ? $b['bild'] : $b['vorschau']));
+        $scharf = ($this->k->kaeufer() !== null || $this->k->anbieterin() !== null) && $this->darfSehen($b);
+        $pfad = Medien::pfad((string) ($scharf ? $b['bild'] : $b['vorschau']));
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
         }

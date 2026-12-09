@@ -137,11 +137,15 @@ final class Profil
     // --- Beitraege --------------------------------------------------------------
 
     /** @param array<string,mixed>|null $datei ein Eintrag aus $_FILES oder null */
-    public function beitragAnlegen(int $anbieterinId, string $text, ?array $datei = null, ?string $jetzt = null): int
+    public function beitragAnlegen(int $anbieterinId, string $text, ?array $datei = null, ?string $jetzt = null, bool $nurFollower = false): int
     {
         $text = mb_substr(trim($text), 0, self::MAX_BEITRAG);
         $mitBild = $datei !== null && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
-        if ($text === '' && !$mitBild) {
+        $video = $mitBild ? $this->videoAnnehmen($datei) : null;
+        if ($video !== null) {
+            $mitBild = false;
+        }
+        if ($text === '' && !$mitBild && $video === null) {
             throw new AutomatFehler('Schreib etwas oder häng ein Foto an.');
         }
         $jetzt ??= Zeit::jetzt();
@@ -156,8 +160,64 @@ final class Profil
             'text' => $text,
             'bild' => $bild['bild'] ?? null,
             'vorschau' => $bild['vorschau'] ?? null,
+            'video' => $video['datei'] ?? null,
+            'video_typ' => $video['typ'] ?? null,
+            'nur_follower' => $nurFollower ? 1 : 0,
             'angelegt_am' => $jetzt,
         ]);
+    }
+
+    public const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
+    private const VIDEO_TYPEN = [
+        'video/mp4' => ['mp4', 'video/mp4'],
+        'video/quicktime' => ['mov', 'video/quicktime'],
+        'video/webm' => ['webm', 'video/webm'],
+        'video/x-m4v' => ['m4v', 'video/mp4'],
+    ];
+
+    /**
+     * Ist die Datei ein Video, wird sie uebernommen. Bei allem anderen
+     * kommt null zurueck, dann ist es ein Foto.
+     *
+     * @param array<string,mixed> $datei @return array{datei:string,typ:string}|null
+     */
+    private function videoAnnehmen(array $datei): ?array
+    {
+        $fehler = (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($fehler === UPLOAD_ERR_INI_SIZE || $fehler === UPLOAD_ERR_FORM_SIZE) {
+            throw new AutomatFehler('Die Datei ist größer, als der Server annimmt.');
+        }
+        $quelle = (string) ($datei['tmp_name'] ?? '');
+        if ($fehler !== UPLOAD_ERR_OK || !is_file($quelle)) {
+            return null;
+        }
+        $erkannt = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($quelle);
+        if (!str_starts_with($erkannt, 'video/')) {
+            return null;
+        }
+        if (!isset(self::VIDEO_TYPEN[$erkannt])) {
+            throw new AutomatFehler('Dieses Videoformat geht nicht. Erlaubt: MP4, MOV, WebM.');
+        }
+        if ((int) filesize($quelle) > self::MAX_VIDEO_BYTES) {
+            throw new AutomatFehler('Das Video ist größer als 60 MB. Kürze es oder nimm es in kleinerer Auflösung auf.');
+        }
+        $hochgeladen = $this->istHochgeladen ?? static fn (string $p): bool => is_uploaded_file($p);
+        if (!$hochgeladen($quelle)) {
+            throw new AutomatFehler('Ungültiger Upload.');
+        }
+        $verzeichnis = Medien::verzeichnis();
+        if (!is_dir($verzeichnis) && !mkdir($verzeichnis, 0770, true) && !is_dir($verzeichnis)) {
+            throw new AutomatFehler('Der Medienspeicher ist nicht beschreibbar.');
+        }
+        [$endung, $typ] = self::VIDEO_TYPEN[$erkannt];
+        $name = bin2hex(random_bytes(16)) . '.' . $endung;
+        $ok = $this->istHochgeladen === null ? move_uploaded_file($quelle, $verzeichnis . '/' . $name) : copy($quelle, $verzeichnis . '/' . $name);
+        if (!$ok) {
+            throw new AutomatFehler('Das Video konnte nicht gespeichert werden.');
+        }
+        @chmod($verzeichnis . '/' . $name, 0640);
+
+        return ['datei' => $name, 'typ' => $typ];
     }
 
     /** @return array<string,mixed>|null */
@@ -177,6 +237,7 @@ final class Profil
         $this->db->ausfuehren('DELETE FROM automat_beitraege WHERE id = ?', [$id]);
         self::dateiWeg($b['bild']);
         self::dateiWeg($b['vorschau']);
+        self::dateiWeg($b['video'] ?? null);
     }
 
     /**
@@ -189,9 +250,10 @@ final class Profil
         return $this->db->alle(
             'SELECT b.*, (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
                     (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
+                    (SELECT COUNT(*) FROM automat_folgen f WHERE f.anbieterin_id = b.anbieterin_id AND f.kaeufer_id = ?) AS folge,
                     (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
              FROM automat_beitraege b WHERE b.anbieterin_id = ? ORDER BY b.id DESC LIMIT ' . $grenze,
-            [$kaeuferId ?? 0, $anbieterinId]
+            [$kaeuferId ?? 0, $kaeuferId ?? 0, $anbieterinId]
         );
     }
 
@@ -207,10 +269,11 @@ final class Profil
             'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
                     (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
                     (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
+                    (SELECT COUNT(*) FROM automat_folgen f WHERE f.anbieterin_id = b.anbieterin_id AND f.kaeufer_id = ?) AS folge,
                     (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
              FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
              WHERE b.id = ? AND a.aktiv = 1 AND a.alter_status = ?' . ($mitTest ? '' : ' AND a.ist_test = 0'),
-            [$kaeuferId ?? 0, $id, Anbieterinnen::ALTER_GEPRUEFT]
+            [$kaeuferId ?? 0, $kaeuferId ?? 0, $id, Anbieterinnen::ALTER_GEPRUEFT]
         );
     }
 
@@ -289,10 +352,11 @@ final class Profil
         $sql = 'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
                        (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
+                       (SELECT COUNT(*) FROM automat_folgen f WHERE f.anbieterin_id = b.anbieterin_id AND f.kaeufer_id = ?) AS folge,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
                 FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
                 WHERE a.aktiv = 1 AND a.alter_status = ?' . ($mitTest ? '' : ' AND a.ist_test = 0');
-        $werte = [$kaeuferId ?? 0, Anbieterinnen::ALTER_GEPRUEFT];
+        $werte = [$kaeuferId ?? 0, $kaeuferId ?? 0, Anbieterinnen::ALTER_GEPRUEFT];
         if ($kaeuferId !== null) {
             $sql .= ' AND b.anbieterin_id NOT IN (SELECT anbieterin_id FROM automat_blockaden WHERE kaeufer_id = ?)';
             $werte[] = $kaeuferId;

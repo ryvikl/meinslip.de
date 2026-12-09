@@ -168,7 +168,7 @@ final class AnbieterinProfilRouten
     private function beitragAnlegen(Request $a, array $ich): Response
     {
         try {
-            $this->profil()->beitragAnlegen((int) $ich['id'], (string) ($a->formular['text'] ?? ''), self::datei('bild'));
+            $this->profil()->beitragAnlegen((int) $ich['id'], (string) ($a->formular['text'] ?? ''), self::datei('bild'), null, ($a->formular['nur_follower'] ?? '') === '1');
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::W, $f->getMessage(), 'fehler');
         }

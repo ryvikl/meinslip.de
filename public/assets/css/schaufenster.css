@@ -556,7 +556,7 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .leer { padding: 28px 12px; text-align: center; color: var(--grau); font-size: 15px; }
 .leer--klein { padding: 0 0 14px; font-size: 14px; }
 .neuer-beitrag { padding: 16px 18px; }
-.schmal .neuer-beitrag label:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.schmal .neuer-beitrag > label:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .schmal .neuer-beitrag textarea { min-height: 76px; border: 0; padding: 4px 0; border-radius: 0; box-shadow: none !important; }
 .neuer-beitrag__fuss { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--linie); }
 .schmal .neuer-beitrag__fuss .knopf { margin-top: 0; }
@@ -890,3 +890,37 @@ div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .stand.stand--wunsch-erledigt { background: #1d1d1f; color: #fff; }
 .stand.stand--wunsch-abgelehnt, .stand.stand--wunsch-zurueckgezogen { background: #e8e8ed; color: #424245; }
 .bewertungen__kopf { margin-bottom: 6px; }
+
+/* --- Chat-Anhänge, Videos, Follower-Beiträge ------------------------------- */
+.chat__foto { display: block; margin: 0 0 6px; }
+.chat__foto img { display: block; max-width: 100%; width: 240px; border-radius: 12px; }
+.chat__ton { display: block; width: 240px; max-width: 100%; margin: 0 0 6px; }
+.chat-form textarea { min-height: 70px; }
+.chat-form__fuss { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chat-form__fuss .knopf { width: auto; margin: 0; }
+.chat-form__fuss .knopf[type=submit] { margin-left: auto; }
+.chat-form__ton[hidden] { display: none; }
+.chat-form__ton.nimmt-auf { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+.beitrag__bild--video video { display: block; width: 100%; max-height: 80vh; background: #000; }
+.beitrag__video-gast { display: grid; place-items: center; gap: 10px; margin: 0; padding: 60px 20px; background: #1d1d1f; text-align: center; }
+.beitrag__video-gast svg { width: 44px; height: 44px; fill: #fff; }
+.beitrag__video-gast a { color: #fff; font-weight: 600; }
+.beitrag__zu { position: relative; display: grid; place-items: center; min-height: 220px; background: #1d1d1f; color: #fff; overflow: hidden; }
+.beitrag__zu img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) brightness(.6); transform: scale(1.2); }
+.beitrag__zu--bild { min-height: 320px; }
+.beitrag__zu p { position: relative; display: grid; justify-items: center; gap: 6px; margin: 0; padding: 24px; text-align: center; }
+.beitrag__zu svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; }
+.beitrag__zu span { font-size: 14px; opacity: .85; }
+.beitrag__zu .pille { margin-top: 8px; }
+.beitrag__marke { margin: 8px 14px 0; }
+.beitrag__marke .marke-klein { margin: 0; }
+.neuer-beitrag__fuss { flex-wrap: wrap; }
+.haekchen { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 500; }
+.haekchen input { width: auto; margin: 0; }
+.chat-form__fuss .datei-knopf { margin: 0; }
+.chat-form__fuss .knopf, .chat-form__fuss .datei-knopf span { white-space: nowrap; }
+.schmal .chat-form .chat-form__fuss .knopf { margin-top: 0; }
+.chat-form__fuss .datei-knopf { display: inline-flex; }
+.neuer-beitrag__fuss .datei-knopf { margin: 0; }
+.neuer-beitrag__fuss .haekchen { margin-right: auto; }
+.neuer-beitrag__fuss .knopf { margin-left: auto; }

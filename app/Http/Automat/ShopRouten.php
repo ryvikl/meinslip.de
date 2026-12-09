@@ -44,6 +44,12 @@ final class ShopRouten
 
         $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach()));
         $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'])));
+        $router->get('/konto/nachrichten/{id}/datei/{n}', fn (Request $a, array $p): Response => $this->sichtbar(function () use ($a, $p): Response {
+            $anhang = $this->eigeneUnterhaltung((int) $p['id']) === null ? null : (new Chat($this->k->db()))->anhang((int) $p['id'], (int) $p['n']);
+
+            return $anhang === null ? Response::text('Nicht gefunden', 404)
+                : Response::dateiBereich($anhang['pfad'], $anhang['typ'], $a->kopfzeile('range'), ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+        }));
         $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
         $router->post('/konto/profil', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoProfil($a)));
         $router->post('/konto/bild/loeschen', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBildLoeschen($a)));
@@ -318,7 +324,10 @@ final class ShopRouten
             return $ohne;
         }
         try {
-            (new Chat($this->k->db()))->senden($id, Chat::KAEUFER, (string) ($a->formular['text'] ?? ''));
+            $chat = new Chat($this->k->db());
+            $datei = $_FILES['anhang'] ?? null;
+            $anhang = is_array($datei) && !is_array($datei['error'] ?? null) && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE ? $chat->anhangAnnehmen($datei) : null;
+            $chat->senden($id, Chat::KAEUFER, (string) ($a->formular['text'] ?? ''), null, false, $anhang);
         } catch (AutomatFehler $f) {
             return $this->meldungUndZurueck('/konto/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }

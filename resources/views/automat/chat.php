@@ -30,7 +30,9 @@ $slug = (string) ($u['shop_slug'] ?? '');
         <?php if ($slug !== ''): ?><a href="<?= e('/shop/' . $slug . '/' . (int) $n['artikel_id']) ?>"><?= e((string) $n['artikel_titel']) ?></a><?php else: ?><?= e((string) $n['artikel_titel']) ?><?php endif; ?>
         · <?= e(geld((int) $n['artikel_preis'])) ?></p>
       <?php endif; ?>
-      <p class="mehrzeilig"><?= e((string) $n['text']) ?></p>
+      <?php if (($n['datei_art'] ?? null) === 'bild'): ?><a class="chat__foto" href="<?= e($aktion . '/datei/' . (int) $n['id']) ?>" target="_blank" rel="noopener"><img src="<?= e($aktion . '/datei/' . (int) $n['id']) ?>" alt="<?= te('automatmedien.foto') ?>" loading="lazy"></a>
+      <?php elseif (($n['datei_art'] ?? null) === 'audio'): ?><audio class="chat__ton" src="<?= e($aktion . '/datei/' . (int) $n['id']) ?>" controls preload="none"></audio><?php endif; ?>
+      <?php if (trim((string) $n['text']) !== ''): ?><p class="mehrzeilig"><?= e((string) $n['text']) ?></p><?php endif; ?>
       <p class="chat__zeit"><?= $eigen ? te('automatshop.du') . ' · ' : '' ?><?= e(Zeit::anzeigen((string) $n['angelegt_am'])) ?></p>
     </div>
   </li>
@@ -41,11 +43,15 @@ $slug = (string) ($u['shop_slug'] ?? '');
 <?php if ($gesperrt): ?>
 <div class="hinweis" role="status"><?= te($ich === Chat::KAEUFER ? 'automatshop.gesperrt_hinweis_kaeufer' : 'automatshop.gesperrt_hinweis_anbieterin') ?></div>
 <?php else: ?>
-<form method="post" action="<?= e($aktion) ?>" class="karte">
+<form method="post" action="<?= e($aktion) ?>" class="karte chat-form" enctype="multipart/form-data" data-chat-form>
   <?= Formularschutz::feld() ?>
   <label for="text" class="versteckt"><?= te('automatshop.antworten') ?></label>
-  <textarea id="text" name="text" maxlength="4000" required placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
-  <button class="knopf" type="submit"><?= te('automatshop.senden') ?></button>
+  <textarea id="text" name="text" maxlength="4000" placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
+  <div class="chat-form__fuss">
+    <label class="datei-knopf"><input type="file" name="anhang" accept="image/jpeg,image/png,image/webp,audio/*"><span><?= te('automatmedien.foto_oder_ton') ?></span></label>
+    <button class="knopf klein zweit chat-form__ton" type="button" data-ton hidden data-start="<?= te('automatmedien.aufnehmen') ?>" data-stopp="<?= te('automatmedien.stopp') ?>"><?= te('automatmedien.aufnehmen') ?></button>
+    <button class="knopf klein" type="submit"><?= te('automatshop.senden') ?></button>
+  </div>
 </form>
 <?php endif; ?>
 <p class="leise"><?= te('automatshop.sicherheit_hinweis', ['email' => (string) ($einstellungen['kontakt_email'] ?? '')]) ?></p>

@@ -223,3 +223,29 @@ document.addEventListener('click', function (e) {
   var bild = s.querySelector('.story__bild');
   bild.complete ? los() : bild.addEventListener('load', los);
 })();
+
+// Sprachnachricht im Chat: aufnehmen, stoppen, die Aufnahme geht als Anhang mit.
+(function () {
+  var form = document.querySelector('[data-chat-form]');
+  if (!form) return;
+  var feld = form.querySelector('input[type=file]'), knopf = form.querySelector('[data-ton]');
+  if (!knopf || !navigator.mediaDevices || !window.MediaRecorder || !window.DataTransfer) return;
+  knopf.hidden = false;
+  var rekorder = null, teile = [];
+  knopf.addEventListener('click', function () {
+    if (rekorder) { rekorder.stop(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strom) {
+      var typ = ['audio/mp4', 'audio/webm', 'audio/ogg'].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
+      rekorder = new MediaRecorder(strom, typ ? { mimeType: typ } : undefined); teile = [];
+      rekorder.ondataavailable = function (e) { if (e.data.size) teile.push(e.data); };
+      rekorder.onstop = function () {
+        strom.getTracks().forEach(function (s) { s.stop(); });
+        var art = (rekorder.mimeType || 'audio/webm').split(';')[0], endung = art.indexOf('mp4') > -1 ? 'm4a' : (art.indexOf('ogg') > -1 ? 'ogg' : 'webm');
+        var korb = new DataTransfer(); korb.items.add(new File(teile, 'sprachnachricht.' + endung, { type: art }));
+        feld.files = korb.files; rekorder = null; form.submit();
+      };
+      rekorder.start(); knopf.textContent = knopf.dataset.stopp; knopf.classList.add('nimmt-auf');
+      setTimeout(function () { if (rekorder) rekorder.stop(); }, 120000);
+    }).catch(function () { knopf.hidden = true; });
+  });
+})();
