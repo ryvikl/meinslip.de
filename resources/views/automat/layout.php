@@ -11,7 +11,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="theme-color" content="#141118">
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
-<link rel="stylesheet" href="/assets/css/automat.css?v=2">
+<link rel="stylesheet" href="/assets/css/automat.css?v=1">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
 <body>
