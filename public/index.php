@@ -23,6 +23,7 @@ use MeinSlip\Core\View;
 use MeinSlip\Http\Automat\AdminRouten;
 use MeinSlip\Http\Automat\AnbieterinRouten;
 use MeinSlip\Http\Automat\Kontext as AutomatKontext;
+use MeinSlip\Http\Automat\MailRouten;
 use MeinSlip\Http\Automat\OeffentlicheRouten;
 use MeinSlip\Http\MarktRouten;
 use MeinSlip\Http\MedienRouten;
@@ -59,6 +60,7 @@ $ansicht = new View($wurzel . '/resources/views');
 $automat = new AutomatKontext($wurzel, $ansicht);
 (new OeffentlicheRouten($automat))->registrieren($router);
 (new AdminRouten($automat))->registrieren($router);
+(new MailRouten($automat))->registrieren($router);
 (new AnbieterinRouten($automat))->registrieren($router);
 
 // Der fruehere Marktplatz bleibt im Code, ist aber abgeschaltet. Erst mit

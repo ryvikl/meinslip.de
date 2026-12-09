@@ -98,6 +98,29 @@ Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeug
 - Passwort vergessen gibt es noch nicht, weil kein E-Mail-Versand eingerichtet ist. Bis dahin: Käufer melden sich bei dir, du hilfst von Hand.
 - Das Protokoll je Stück speichert nur Zeitpunkt und Art des Aufrufs, keine IP-Adressen.
 
+## Postfach
+
+Unter *Admin → Postfach* liest und schreibst du die Mails von hello@meinslip.de. Ordner, Gelesen-Status und Gesendet bleiben mit Thunderbird oder dem Handy synchron, weil alles direkt per IMAP auf dem All-Inkl-Server liegt.
+
+Einrichten, einmalig in der `.env` auf dem Server:
+
+```
+MAIL_HOST=w021dc27.kasserver.com
+MAIL_IMAP_PORT=993
+MAIL_PORT=465
+MAIL_BENUTZER=m084a619
+MAIL_PASSWORT=…            # Passwort des Postfachs aus dem KAS
+MAIL_ABSENDER=hello@meinslip.de
+MAIL_ABSENDER_NAME=MeinSlip
+```
+
+- Antworten, Allen antworten, Weiterleiten (mit den Originalanhängen), eigene Anhänge bis 15 MB.
+- Signaturen unter *Postfach → Signaturen*. Die Standardsignatur ist beim Schreiben vorausgewählt.
+- HTML-Mails laufen abgeschottet: keine Skripte, keine externen Bilder. Tracking-Pixel melden dem Absender also nicht, dass du gelesen hast. „Bilder laden“ hebt das für eine Mail auf.
+- Anhänge kommen immer als Download, nie als Vorschau im Browser.
+- Gesendet wird nur Text, kein HTML. Kommt in jedem Postfach an und landet seltener im Spam.
+- Einladungslinks für Anbieterinnen lassen sich direkt per Mail schicken (Knopf unter dem Link).
+
 ## DNS für meinslip.de
 
 Ich konnte die aktuellen DNS-Einträge aus dieser Umgebung nicht abfragen (ausgehende DNS-Abfragen sind gesperrt). Das Hosting steht aber fest: All-Inkl. Daraus folgt:

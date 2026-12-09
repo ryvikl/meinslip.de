@@ -25,6 +25,24 @@ final class Response
     ) {
     }
 
+    /**
+     * Daten aus dem Speicher als Download. Immer octet-stream plus
+     * attachment und nosniff: Ein HTML- oder SVG-Anhang darf nie im
+     * Kontext der Anwendung laufen.
+     */
+    public static function download(string $daten, string $dateiname): self
+    {
+        $name = str_replace(['"', "\r", "\n", '\\', '/'], '', $dateiname);
+        $ascii = preg_replace('/[^A-Za-z0-9._ -]/u', '_', $name) ?: 'download';
+
+        return new self(200, $daten, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Length' => (string) strlen($daten),
+            'Content-Disposition' => 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name),
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     /** @param array<string,string> $kopfzeilen */
     public static function html(string $inhalt, int $status = 200, array $kopfzeilen = []): self
     {

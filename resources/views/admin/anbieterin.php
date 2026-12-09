@@ -43,6 +43,14 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   <?php if ($einladung !== null): ?>
   <div class="hinweis ok" role="status"><?= te('automatbereich.einladung_erzeugt') ?></div>
   <p class="code"><?= e($einladung) ?></p>
+  <?php if (!empty($anbieterin['email'])): ?>
+  <form method="post" action="/admin/mail/neu" class="inline"><?= Formularschutz::feld() ?>
+    <input type="hidden" name="an" value="<?= e((string) $anbieterin['email']) ?>">
+    <input type="hidden" name="betreff" value="<?= te('automatmail.einladung_betreff') ?>">
+    <input type="hidden" name="text" value="<?= te('automatmail.einladung_text', ['name' => (string) $anbieterin['pseudonym'], 'link' => $einladung, 'anmelden' => (string) preg_replace('#/einladung/.*$#', '/anmelden', $einladung)]) ?>">
+    <button class="knopf klein zweit" type="submit"><?= te('automatmail.einladung_per_mail') ?></button>
+  </form>
+  <?php endif; ?>
   <?php endif; ?>
   <p class="leise">
     <?php if (!empty($anbieterin['passwort_hash'])): ?><?= te('automatbereich.zugang_aktiv', ['email' => (string) $anbieterin['email']]) ?><?= !empty($anbieterin['zuletzt_angemeldet_am']) ? ' ' . te('automatbereich.zuletzt_da', ['zeit' => Zeit::anzeigen((string) $anbieterin['zuletzt_angemeldet_am'])]) : '' ?>
