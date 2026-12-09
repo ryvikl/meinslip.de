@@ -48,6 +48,7 @@ use MeinSlip\Http\Formularschutz;
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
+<p><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
 <form method="post" action="/konto/profil" enctype="multipart/form-data" class="karte profil-form">
   <?= Formularschutz::feld() ?>

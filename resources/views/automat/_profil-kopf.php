@@ -22,6 +22,7 @@ $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
   </div>
   <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
   <?php if (!empty($p['ort'])): ?><p class="profil__ort"><?= e((string) $p['ort']) ?><?php if ((int) $zahlen['verkauft'] > 0): ?> · <?= te('automatprofil.verkauft_zahl', ['anzahl' => (int) $zahlen['verkauft']]) ?><?php endif; ?></p><?php endif; ?>
+  <?php if (!empty($sterne) && (int) $sterne['anzahl'] > 0): ?><p class="profil__sterne"><a href="<?= e('/shop/' . ($p['shop_slug'] ?? '') . '?zeige=bewertungen') ?>"><span class="sterne" style="--wert:<?= e(number_format((float) $sterne['schnitt'], 1, '.', '')) ?>" aria-hidden="true"></span> <strong><?= e(number_format((float) $sterne['schnitt'], 1, ',', '')) ?></strong> · <?= te((int) $sterne['anzahl'] === 1 ? 'automatwunsch.eine_bewertung' : 'automatwunsch.bewertungen_zahl', ['anzahl' => (int) $sterne['anzahl']]) ?></a></p><?php endif; ?>
   <?php if (!empty($p['pause'])): ?><p class="profil__pause"><?= te('automatprofil.pause_hinweis') ?></p><?php endif; ?>
   <?php if (!empty($p['status_text'])): ?><p class="profil__status"><?= e((string) $p['status_text']) ?></p><?php endif; ?>
   <?php if (trim((string) ($p['vorstellung'] ?? '')) !== ''): ?><p class="profil__bio"><?= nl2br(e(trim((string) $p['vorstellung']))) ?></p><?php endif; ?>

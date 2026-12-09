@@ -50,6 +50,7 @@ return [
     'ziel_beitrag' => 'Beitrag',
     'ziel_kommentar' => 'Kommentar',
     'ziel_artikel' => 'Artikel',
+    'ziel_bewertung' => 'Bewertung',
     'ziel_shop' => 'Shop',
     'ziel_kaeufer' => 'Käufer',
 ];
