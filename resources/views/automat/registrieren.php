@@ -23,6 +23,8 @@ use MeinSlip\Http\Formularschutz;
       <input type="hidden" name="weiter" value="<?= e($weiter) ?>">
       <label for="email"><?= te('automat.anmelden_e_mail') ?></label>
       <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="<?= e($email) ?>">
+      <label for="benutzername"><?= te('automatprofil.benutzername') ?> <span><?= te('automatprofil.benutzername_kurz') ?></span></label>
+      <input id="benutzername" name="benutzername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required value="<?= e((string) ($_POST['benutzername'] ?? '')) ?>">
       <label for="passwort"><?= te('automat.anmelden_passwort') ?> <span><?= te('automat.registrieren_mindestens_8_zeichen') ?></span></label>
       <input id="passwort" name="passwort" type="password" autocomplete="new-password" minlength="8" required>
       <label class="tor__haken"><input type="checkbox" name="volljaehrig" value="1" required><span><?= te('automat.anbieterin_ich_bin_mindestens_18') ?></span></label>

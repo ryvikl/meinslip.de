@@ -196,3 +196,11 @@
     }));
   });
 })();
+
+// Plus im Kopf: schliesst bei Klick daneben und mit Escape.
+(function () {
+  var plus = document.querySelector('[data-plus]');
+  if (!plus) return;
+  document.addEventListener('click', function (e) { if (plus.open && !plus.contains(e.target)) plus.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && plus.open) { plus.open = false; plus.querySelector('summary').focus(); } });
+})();

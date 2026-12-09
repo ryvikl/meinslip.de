@@ -430,7 +430,8 @@ final class OeffentlicheRouten
             $id = $konten->registrieren(
                 (string) $a->eingabe('email', ''),
                 (string) ($a->formular['passwort'] ?? ''),
-                $a->eingabe('volljaehrig') === '1'
+                $a->eingabe('volljaehrig') === '1',
+                (string) $a->eingabe('benutzername', '')
             );
         } catch (AutomatFehler $f) {
             return $this->kontoFormular('automat.registrieren', $a, $f->getMessage(), 422);

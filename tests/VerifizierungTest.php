@@ -26,6 +26,13 @@ final class VerifizierungTest extends Testfall
         }
 
         $konten->nameSetzen($k, 'Jonas');
+        try {
+            $v->anfragen(Verifizierung::KAEUFER, $k);
+            self::fail('Ohne Klarnamen und Geburtstag darf es keine Anfrage geben.');
+        } catch (AutomatFehler) {
+            self::assertSame(0, $v->offene());
+        }
+        $konten->profilAendern($k, ['benutzername' => 'Jonas', 'vorname' => 'Jonas', 'nachname' => 'Beispiel', 'geburtstag' => '1990-05-01']);
         $v->anfragen(Verifizierung::KAEUFER, $k);
         self::assertSame(1, $v->offene());
         self::assertSame('Jonas', $v->uebersicht()['offen'][0]['name']);

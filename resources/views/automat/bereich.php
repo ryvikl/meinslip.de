@@ -22,7 +22,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <a class="knopf klein zweit profil__zahnrad" href="/mein-bereich/einstellungen" aria-label="<?= te('automatprofil.einstellungen') ?>"><span aria-hidden="true">⚙</span></a>
 </div>
 
-<form method="post" action="/mein-bereich/status" class="status-zeile">
+<form method="post" action="/mein-bereich/status" id="status-form" class="status-zeile">
   <?= Formularschutz::feld() ?>
   <label for="status"><?= te('automatprofil.status') ?></label>
   <input id="status" name="status" type="text" maxlength="140" value="<?= e((string) ($ich['status_text'] ?? '')) ?>" placeholder="<?= te('automatprofil.status_platzhalter') ?>">
@@ -36,7 +36,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 </nav>
 
 <?php if ($reiter === 'beitraege'): ?>
-<form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="karte neuer-beitrag">
+<form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="karte neuer-beitrag" id="neu">
   <?= Formularschutz::feld() ?>
   <label for="text"><?= te('automatprofil.neuer_beitrag') ?></label>
   <textarea id="text" name="text" maxlength="1000" placeholder="<?= te('automatprofil.beitrag_platzhalter') ?>"></textarea>

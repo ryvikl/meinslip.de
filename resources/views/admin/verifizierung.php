@@ -4,7 +4,7 @@ use MeinSlip\Http\Formularschutz;
 /** @var list<array<string,mixed>> $offen @var list<array<string,mixed>> $bestaetigt */
 $zeile = static function (array $z, bool $istOffen): void { ?>
 <tr>
-  <td><?= e(trim((string) ($z['name'] ?? '')) !== '' ? (string) $z['name'] : '–') ?></td>
+  <td><strong><?= e(trim((string) ($z['name'] ?? '')) !== '' ? (string) $z['name'] : '–') ?></strong><?php if ($z['seite'] === 'kaeufer'): ?><br><span class="leise"><?= e(trim(($z['vorname'] ?? '') . ' ' . ($z['nachname'] ?? ''))) ?><?php if (!empty($z['geburtstag'])): ?> · <?= e(date('d.m.Y', (int) strtotime((string) $z['geburtstag']))) ?><?php endif; ?><?php if (!empty($z['plz'])): ?> · <?= e($z['plz'] . ' ' . $z['ort']) ?><?php endif; ?></span><?php endif; ?></td>
   <td><?= te('automatprofil.v_' . $z['seite']) ?></td>
   <td><?= e((string) ($z['email'] ?? '')) ?></td>
   <td><?= e(Zeit::anzeigen((string) ($istOffen ? $z['verifizierung_angefragt_am'] : $z['verifiziert_am']))) ?></td>
