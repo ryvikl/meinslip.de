@@ -1,6 +1,5 @@
 <?php /** Seite fuer Kaeufer. @var array $einstellungen @var int $bestand */
 $bestand = (int) ($bestand ?? 0);
-$preis = geld_kurz((int) $einstellungen['preis_cent']);
 ?>
 <section class="buehne buehne--dunkel held">
   <div class="held__text">
@@ -47,7 +46,6 @@ $preis = geld_kurz((int) $einstellungen['preis_cent']);
 <section class="buehne buehne--knapp">
   <div class="kacheln kacheln--zwei">
     <article class="kachel kachel--weg zeig">
-      <p class="preis"><b><?= e($preis) ?></b><span><?= te('automat.start_pro_stueck_bezahlt_am') ?></span></p>
       <h2><?= te('automat.kaufen_standort_titel') ?></h2>
       <?php require __DIR__ . '/_schild.php'; ?>
       <a class="pille" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
@@ -55,6 +53,7 @@ $preis = geld_kurz((int) $einstellungen['preis_cent']);
     <article class="kachel kachel--weg kachel--farbe zeig">
       <h2><?= te('automat.kaufen_mehr_titel') ?></h2>
       <p><?= te('automat.kaufen_mehr_text') ?></p>
+      <a class="pille pille--hell" href="/shops"><?= te('automatshop.alle_shops') ?></a>
     </article>
   </div>
 </section>

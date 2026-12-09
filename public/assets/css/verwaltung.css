@@ -207,6 +207,44 @@ a.d-zahl:hover { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) { .knopf, .d-zahl { transition: none; } }
 
+/* Postfach */
+.post { display: grid; gap: 16px; }
+@media (min-width: 960px) { .post { grid-template-columns: 200px minmax(0, 1fr); align-items: start; } }
+.post-ordner { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+@media (min-width: 960px) { .post-ordner { flex-direction: column; gap: 2px; position: sticky; top: 22px; } }
+.post-ordner a { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex: none; padding: 8px 12px; border-radius: 10px; color: #424245; text-decoration: none; font-weight: 500; font-size: 14px; white-space: nowrap; background: var(--weiss); box-shadow: inset 0 0 0 1px var(--linie); }
+@media (min-width: 960px) { .post-ordner a { background: none; box-shadow: none; } .post-ordner a:hover { background: var(--weiss); } }
+.post-ordner a[aria-current] { background: var(--tinte); color: var(--weiss); box-shadow: none; }
+.post-ordner .zahl-klein { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--akzent); color: #fff; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.6; }
+.post-leiste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.post-leiste input[type=search] { flex: 1; min-width: 180px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linie-fest); background: var(--weiss); color: var(--tinte); font: 400 15px var(--schrift); }
+.post-leiste input[type=search]:focus { outline: 0; border-color: #ff3d77; box-shadow: 0 0 0 4px rgba(255,61,119,.16); }
+.post-leiste select { width: auto; min-width: 0; height: 34px; padding: 0 30px 0 12px; font-size: 13px; }
+.post-liste { background: var(--weiss); border-radius: var(--rund); box-shadow: 0 1px 2px rgba(0,0,0,.04); overflow: hidden; }
+.post-liste li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding: 12px 16px; border-top: 1px solid var(--linie); }
+.post-liste li:first-child { border-top: 0; }
+.post-liste li:hover { background: #fafafc; }
+.post-liste input { width: 18px; height: 18px; margin: 2px 0 0; }
+.post-liste a { color: var(--tinte); text-decoration: none; display: block; min-width: 0; }
+.post-liste .wer, .post-liste .was { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-liste .wer { font-size: 15px; font-weight: 500; }
+.post-liste .was { color: var(--grau); font-size: 14px; }
+.post-liste .neu .wer, .post-liste .neu .was { font-weight: 700; color: var(--tinte); }
+.post-liste .neu .wer::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--akzent); margin-right: 8px; vertical-align: 1px; }
+.post-liste .wann { color: var(--grau); font-size: 12px; white-space: nowrap; text-align: right; line-height: 1.6; }
+.post-liste .zeichen { color: var(--tinte); margin-left: 4px; }
+.post-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 14px; margin: 0; }
+.post-kopf dt { color: var(--grau); }
+.post-kopf dd { margin: 0; overflow-wrap: anywhere; }
+.post-inhalt { display: block; width: 100%; height: 70vh; min-height: 360px; border: 0; border-radius: var(--rund); background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04); resize: vertical; }
+.post-text { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 15px/1.6 var(--schrift); background: var(--weiss); border-radius: var(--rund); padding: 20px; margin: 0; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.post-anhaenge { display: flex; flex-wrap: wrap; gap: 8px; }
+.post-anhaenge a { display: inline-flex; gap: 6px; align-items: center; padding: 8px 14px; border-radius: 999px; background: var(--weiss); box-shadow: inset 0 0 0 1px var(--linie-fest); color: var(--tinte); text-decoration: none; font-size: 13px; font-weight: 500; }
+.post-zitat { white-space: pre-wrap; color: var(--grau); font: 400 13px/1.5 var(--schrift); max-height: 220px; overflow: auto; border-left: 3px solid var(--linie-fest); padding: 2px 12px; margin: 10px 0 0; }
+.post-schreiben textarea[name=text] { min-height: 260px; }
+.post-blaettern { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+.post-blaettern a { text-decoration: none; font-weight: 500; }
+
 /* --- Statistik ------------------------------------------------------------ */
 .s-leiste { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin: 16px 0; }
 .s-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 18px; margin-bottom: 12px; border-radius: var(--rund); background: var(--weiss); box-shadow: 0 1px 2px rgba(0,0,0,.04); font-size: 14px; }

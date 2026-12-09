@@ -18,6 +18,8 @@ use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Kennzahlen;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Standorte;
 use MeinSlip\Domain\Automat\Statistik;
 use MeinSlip\Domain\Automat\Stuecke;
@@ -80,6 +82,14 @@ final class AdminRouten
         $router->get($w . '/medien/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->mediumZeigen($a, (int) $p['id'])));
         $router->get($w . '/stuecke/{id}/audio', $this->geschuetzt(fn (Request $a, array $p): Response => $this->audioHoeren($a, (int) $p['id'])));
         $router->get($w . '/etiketten', $this->geschuetzt(fn (Request $a): Response => $this->etiketten($a)));
+
+        $router->get($w . '/artikel', $this->geschuetzt(fn (Request $a): Response => $this->k->adminSeite('admin.artikel', [
+            'titel' => t('automatshop.shop_artikel'),
+            'liste' => (new Shop($this->k->db()))->alle(),
+            'chat' => (new Chat($this->k->db()))->zahlen(),
+        ])));
+        $router->post($w . '/artikel/{id}/status', $this->schreibend(fn (Request $a, array $p): Response => $this->artikelStatus($a, (int) $p['id'])));
+        $router->get($w . '/artikel-bild/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->artikelBild((int) $p['id'])));
 
         $router->get($w . '/anfragen', $this->geschuetzt(fn (Request $a): Response => $this->anfragen()));
         $router->post($w . '/anfragen/{id}', $this->schreibend(fn (Request $a, array $p): Response => $this->anfrageErledigt($a, (int) $p['id'])));
@@ -634,6 +644,30 @@ final class AdminRouten
         $html = $this->k->ansicht->rendern('admin.etiketten', ['liste' => $liste]);
 
         return Response::html($html, 200, ['Cache-Control' => 'no-store']);
+    }
+
+    // --- Shop-Artikel (Moderation) ---------------------------------------------------
+
+    private function artikelStatus(Request $a, int $id): Response
+    {
+        $shop = new Shop($this->k->db());
+        if ($shop->finden($id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $shop->statusSetzen($id, $a->eingabe('status') === Shop::ONLINE ? Shop::ONLINE : Shop::ENTWURF);
+
+        return $this->zurueck(self::WURZEL . '/artikel', t('automatshop.status_gespeichert'));
+    }
+
+    private function artikelBild(int $id): Response
+    {
+        $bild = (new Shop($this->k->db()))->bild($id);
+        $pfad = $bild === null ? null : Medien::pfad((string) $bild['datei']);
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store']);
     }
 
     // --- Anfragen und Bewerbungen --------------------------------------------------

@@ -1,0 +1,330 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Domain\Automat;
+
+use MeinSlip\Core\Database;
+use MeinSlip\Domain\Media\Bilder;
+use MeinSlip\Domain\Media\MedienFehler;
+
+/**
+ * Eigene Shops der Anbieterinnen: Artikel mit Preis, Beschreibung und Fotos.
+ *
+ * Sichtbar ist ein Shop nur, wenn die Anbieterin aktiv und ihr Alter
+ * geprueft ist. Fotos liegen wie alle Medien ausserhalb von public/. Gaeste
+ * sehen nur die unscharfe Vorschau, angemeldete Konten das Foto.
+ *
+ * Bezahlt wird noch nicht online. "Kaufen" ist eine Anfrage im Chat.
+ */
+final class Shop
+{
+    public const ENTWURF = 'entwurf';
+    public const ONLINE = 'online';
+    public const RESERVIERT = 'reserviert';
+    public const VERKAUFT = 'verkauft';
+    public const STATUS = [self::ENTWURF, self::ONLINE, self::RESERVIERT, self::VERKAUFT];
+    /** Was im Shop erscheint. */
+    public const OEFFENTLICH = [self::ONLINE, self::RESERVIERT, self::VERKAUFT];
+    public const MAX_BILDER = 8;
+    public const MAX_PREIS_CENT = 100000;
+
+    public function __construct(private readonly Database $db)
+    {
+    }
+
+    public static function slugAus(string $name): string
+    {
+        $s = strtr(mb_strtolower(trim($name)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
+        if (class_exists(\Normalizer::class)) {
+            $s = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($s, \Normalizer::FORM_D));
+        }
+        $s = trim((string) preg_replace('/[^a-z0-9]+/', '-', $s), '-');
+
+        $s = substr($s, 0, 60);
+
+        // "bild" ist als Pfad belegt (/shop/bild/{id}).
+        return $s === 'bild' ? 'bild-shop' : $s;
+    }
+
+    /** Shop-Adresse der Anbieterin; legt sie beim ersten Mal an. */
+    public function slugFuer(int $anbieterinId): string
+    {
+        $a = $this->db->eine('SELECT id, pseudonym, shop_slug FROM automat_anbieterinnen WHERE id = ?', [$anbieterinId]);
+        if ($a === null) {
+            throw new AutomatFehler('Anbieterin nicht gefunden.');
+        }
+        if (($a['shop_slug'] ?? '') !== '') {
+            return (string) $a['shop_slug'];
+        }
+        $basis = self::slugAus((string) $a['pseudonym']) ?: 'shop-' . $anbieterinId;
+        $slug = $basis;
+        for ($i = 2; $this->db->wert('SELECT id FROM automat_anbieterinnen WHERE shop_slug = ?', [$slug]) !== null; $i++) {
+            $slug = $basis . '-' . $i;
+        }
+        $this->db->ausfuehren('UPDATE automat_anbieterinnen SET shop_slug = ? WHERE id = ?', [$slug, $anbieterinId]);
+
+        return $slug;
+    }
+
+    // --- Oeffentlich ------------------------------------------------------------
+
+    private static function sichtbarBedingung(bool $mitTest, string $a = 'a'): string
+    {
+        return "{$a}.aktiv = 1 AND {$a}.alter_status = '" . Anbieterinnen::ALTER_GEPRUEFT . "'"
+            . ($mitTest ? '' : " AND {$a}.ist_test = 0");
+    }
+
+    /** Shops mit mindestens einem Artikel online. @return list<array<string,mixed>> */
+    public function shops(bool $mitTest): array
+    {
+        $shops = $this->db->alle(
+            "SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test,
+                    SUM(CASE WHEN r.status = 'online' THEN 1 ELSE 0 END) AS online
+             FROM automat_anbieterinnen a JOIN automat_artikel r ON r.anbieterin_id = a.id
+             WHERE " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0') . "
+               AND r.status IN ('online', 'reserviert')
+             GROUP BY a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test
+             ORDER BY online DESC, a.pseudonym ASC"
+        );
+        foreach ($shops as &$s) {
+            $s['shop_slug'] = $s['shop_slug'] ?: $this->slugFuer((int) $s['id']);
+            $s['titelbild'] = $this->db->wert(
+                "SELECT b.id FROM automat_artikel_bilder b JOIN automat_artikel r ON r.id = b.artikel_id
+                 WHERE r.anbieterin_id = ? AND r.status IN ('online', 'reserviert') ORDER BY r.id DESC, b.reihenfolge ASC LIMIT 1",
+                [(int) $s['id']]
+            );
+        }
+        unset($s);
+
+        return $shops;
+    }
+
+    /** @return array<string,mixed>|null */
+    public function shopPerSlug(string $slug, bool $mitTest): ?array
+    {
+        return $this->db->eine(
+            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test FROM automat_anbieterinnen a
+             WHERE a.shop_slug = ? AND ' . self::sichtbarBedingung($mitTest),
+            [$slug]
+        );
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function shopArtikel(int $anbieterinId, bool $mitTest): array
+    {
+        $artikel = $this->db->alle(
+            "SELECT * FROM automat_artikel WHERE anbieterin_id = ? AND status IN ('online', 'reserviert', 'verkauft')"
+            . ($mitTest ? '' : ' AND ist_test = 0')
+            . " ORDER BY CASE status WHEN 'online' THEN 0 WHEN 'reserviert' THEN 1 ELSE 2 END, id DESC",
+            [$anbieterinId]
+        );
+
+        return $this->mitTitelbild($artikel);
+    }
+
+    /** Artikel samt Anbieterin, nur wenn oeffentlich. @return array<string,mixed>|null */
+    public function oeffentlicherArtikel(int $id, bool $mitTest): ?array
+    {
+        return $this->db->eine(
+            "SELECT r.*, a.pseudonym, a.vorstellung, a.shop_slug FROM automat_artikel r
+             JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+             WHERE r.id = ? AND r.status IN ('online', 'reserviert', 'verkauft') AND " . self::sichtbarBedingung($mitTest)
+            . ($mitTest ? '' : ' AND r.ist_test = 0'),
+            [$id]
+        );
+    }
+
+    /** Neueste Artikel ueber alle Shops, fuer die Startseite. @return list<array<string,mixed>> */
+    public function neueste(bool $mitTest, int $anzahl = 6): array
+    {
+        $artikel = $this->db->alle(
+            "SELECT r.*, a.pseudonym, a.shop_slug FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+             WHERE r.status = 'online' AND " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0') . '
+             ORDER BY r.id DESC LIMIT ' . max(1, min(24, $anzahl))
+        );
+
+        return $this->mitTitelbild($artikel);
+    }
+
+    /** @param list<array<string,mixed>> $artikel @return list<array<string,mixed>> */
+    private function mitTitelbild(array $artikel): array
+    {
+        foreach ($artikel as &$r) {
+            $r['titelbild'] = $this->db->wert(
+                'SELECT id FROM automat_artikel_bilder WHERE artikel_id = ? ORDER BY reihenfolge ASC, id ASC LIMIT 1',
+                [(int) $r['id']]
+            );
+        }
+        unset($r);
+
+        return $artikel;
+    }
+
+    // --- Verwaltung durch die Anbieterin ------------------------------------------
+
+    /** @return list<array<string,mixed>> */
+    public function artikelVon(int $anbieterinId): array
+    {
+        return $this->mitTitelbild($this->db->alle(
+            "SELECT * FROM automat_artikel WHERE anbieterin_id = ?
+             ORDER BY CASE status WHEN 'online' THEN 0 WHEN 'reserviert' THEN 1 WHEN 'entwurf' THEN 2 ELSE 3 END, id DESC",
+            [$anbieterinId]
+        ));
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function alle(): array
+    {
+        return $this->db->alle(
+            'SELECT r.*, a.pseudonym FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id ORDER BY r.id DESC'
+        );
+    }
+
+    /** @return array<string,mixed>|null */
+    public function finden(int $id): ?array
+    {
+        return $this->db->eine('SELECT * FROM automat_artikel WHERE id = ?', [$id]);
+    }
+
+    /** @param array<string,mixed> $daten @return array<string,mixed> */
+    public static function pruefen(array $daten): array
+    {
+        $titel = trim((string) ($daten['titel'] ?? ''));
+        if (mb_strlen($titel) < 3 || mb_strlen($titel) > 120) {
+            throw new AutomatFehler('Der Titel braucht 3 bis 120 Zeichen.');
+        }
+        $beschreibung = rtrim(str_replace("\r\n", "\n", (string) ($daten['beschreibung'] ?? '')));
+        if (mb_strlen($beschreibung) > 3000) {
+            throw new AutomatFehler('Die Beschreibung darf höchstens 3000 Zeichen lang sein.');
+        }
+        $preis = self::preisInCent((string) ($daten['preis'] ?? ''));
+        $versand = trim((string) ($daten['versand'] ?? ''));
+        if (mb_strlen($versand) > 200) {
+            throw new AutomatFehler('Der Versandhinweis darf höchstens 200 Zeichen lang sein.');
+        }
+        $status = (string) ($daten['status'] ?? self::ENTWURF);
+        if (!in_array($status, self::STATUS, true)) {
+            throw new AutomatFehler('Unbekannter Status.');
+        }
+
+        return ['titel' => $titel, 'beschreibung' => $beschreibung, 'preis_cent' => $preis, 'versand' => $versand, 'status' => $status];
+    }
+
+    /** "25", "25,50", "25.5 €" werden zu Cent. */
+    public static function preisInCent(string $eingabe): int
+    {
+        $s = trim(str_replace(['€', 'EUR', ' '], '', $eingabe));
+        if (!preg_match('/^\d{1,4}([.,]\d{1,2})?$/', $s)) {
+            throw new AutomatFehler('Bitte einen Preis in Euro angeben, zum Beispiel 35 oder 34,90.');
+        }
+        [$euro, $cent] = array_pad(preg_split('/[.,]/', $s) ?: [], 2, '0');
+        $wert = (int) $euro * 100 + (int) str_pad(substr($cent, 0, 2), 2, '0');
+        if ($wert < 100 || $wert > self::MAX_PREIS_CENT) {
+            throw new AutomatFehler('Der Preis muss zwischen 1 € und 1.000 € liegen.');
+        }
+
+        return $wert;
+    }
+
+    /** @param array<string,mixed> $daten */
+    public function anlegen(int $anbieterinId, array $daten): int
+    {
+        $werte = self::pruefen($daten);
+        $istTest = (int) $this->db->wert('SELECT ist_test FROM automat_anbieterinnen WHERE id = ?', [$anbieterinId]);
+        $this->slugFuer($anbieterinId);
+
+        return $this->db->einfuegen('automat_artikel', $werte + [
+            'anbieterin_id' => $anbieterinId,
+            'ist_test' => $istTest,
+            'angelegt_am' => Zeit::jetzt(),
+        ]);
+    }
+
+    /** @param array<string,mixed> $daten */
+    public function aendern(int $id, array $daten): void
+    {
+        $w = self::pruefen($daten);
+        $this->db->ausfuehren(
+            'UPDATE automat_artikel SET titel = ?, beschreibung = ?, preis_cent = ?, versand = ?, status = ?, geaendert_am = ? WHERE id = ?',
+            [$w['titel'], $w['beschreibung'], $w['preis_cent'], $w['versand'], $w['status'], Zeit::jetzt(), $id]
+        );
+    }
+
+    public function statusSetzen(int $id, string $status): void
+    {
+        if (!in_array($status, self::STATUS, true)) {
+            throw new AutomatFehler('Unbekannter Status.');
+        }
+        $this->db->ausfuehren('UPDATE automat_artikel SET status = ?, geaendert_am = ? WHERE id = ?', [$status, Zeit::jetzt(), $id]);
+    }
+
+    public function loeschen(int $id): void
+    {
+        foreach ($this->bilder($id) as $b) {
+            $this->bildLoeschen((int) $b['id']);
+        }
+        $this->db->ausfuehren('DELETE FROM automat_artikel WHERE id = ?', [$id]);
+    }
+
+    // --- Fotos ----------------------------------------------------------------------
+
+    /** @return list<array<string,mixed>> */
+    public function bilder(int $artikelId): array
+    {
+        return $this->db->alle('SELECT * FROM automat_artikel_bilder WHERE artikel_id = ? ORDER BY reihenfolge ASC, id ASC', [$artikelId]);
+    }
+
+    /** @return array<string,mixed>|null */
+    public function bild(int $id): ?array
+    {
+        return $this->db->eine('SELECT * FROM automat_artikel_bilder WHERE id = ?', [$id]);
+    }
+
+    /**
+     * @param array<string,mixed> $datei ein Eintrag aus $_FILES
+     * @param (callable(string):bool)|null $istHochgeladen nur fuer Tests
+     */
+    public function bildHinzufuegen(int $artikelId, array $datei, ?callable $istHochgeladen = null): int
+    {
+        $anzahl = (int) $this->db->wert('SELECT COUNT(*) FROM automat_artikel_bilder WHERE artikel_id = ?', [$artikelId]);
+        if ($anzahl >= self::MAX_BILDER) {
+            throw new AutomatFehler('Höchstens ' . self::MAX_BILDER . ' Fotos pro Artikel.');
+        }
+        $verzeichnis = Medien::verzeichnis();
+        if (!is_dir($verzeichnis) && !mkdir($verzeichnis, 0770, true) && !is_dir($verzeichnis)) {
+            throw new AutomatFehler('Der Medienspeicher ist nicht beschreibbar.');
+        }
+        try {
+            $ergebnis = (new Bilder($istHochgeladen))->annehmen($datei, $verzeichnis);
+        } catch (MedienFehler $f) {
+            throw new AutomatFehler(match ($f->schluessel()) {
+                'upload_zu_gross' => 'Ein Foto ist größer, als der Server annimmt.',
+                default => 'Das Foto ließ sich nicht verarbeiten (' . $f->schluessel() . '). Erlaubt: JPEG, PNG, WebP bis 8 MB.',
+            });
+        }
+
+        return $this->db->einfuegen('automat_artikel_bilder', [
+            'artikel_id' => $artikelId,
+            'datei' => basename($ergebnis['pfad']),
+            'vorschau' => basename($ergebnis['vorschau_pfad']),
+            'reihenfolge' => $anzahl,
+            'angelegt_am' => Zeit::jetzt(),
+        ]);
+    }
+
+    public function bildLoeschen(int $id): void
+    {
+        $bild = $this->bild($id);
+        if ($bild === null) {
+            return;
+        }
+        $this->db->ausfuehren('DELETE FROM automat_artikel_bilder WHERE id = ?', [$id]);
+        foreach ([(string) $bild['datei'], (string) $bild['vorschau']] as $name) {
+            $pfad = Medien::pfad($name);
+            if ($pfad !== null) {
+                @unlink($pfad);
+            }
+        }
+    }
+}

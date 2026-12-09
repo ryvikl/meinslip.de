@@ -1,0 +1,297 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Http\Automat;
+
+use MeinSlip\Core\Request;
+use MeinSlip\Core\Response;
+use MeinSlip\Core\Router;
+use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Chat;
+use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Http\Formularschutz;
+
+/**
+ * Shop und Nachrichten im Bereich der Anbieterin (/mein-bereich/shop,
+ * /mein-bereich/nachrichten). Artikel legt sie selbst an und setzt den Preis.
+ * Sichtbar wird der Shop erst, wenn ihr Alter geprueft ist.
+ */
+final class AnbieterinShopRouten
+{
+    private const W = AnbieterinRouten::WURZEL;
+
+    public function __construct(private readonly Kontext $k)
+    {
+    }
+
+    public function registrieren(Router $router): void
+    {
+        $w = self::W;
+        $router->get($w . '/shop', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->uebersicht($ich)));
+        $router->get($w . '/artikel/neu', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->formular($ich, null)));
+        $router->post($w . '/artikel/neu', $this->schreibend(fn (Request $a, array $ich): Response => $this->speichern($a, $ich, null)));
+        $router->get($w . '/artikel/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->formular($ich, (int) $p['id'])));
+        $router->post($w . '/artikel/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->speichern($a, $ich, (int) $p['id'])));
+        $router->post($w . '/artikel/{id}/status', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->status($a, $ich, (int) $p['id'])));
+        $router->post($w . '/artikel/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->loeschen($ich, (int) $p['id'])));
+        $router->get($w . '/artikel-bild/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->bild($ich, (int) $p['id'])));
+        $router->post($w . '/artikel-bild/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->bildLoeschen($ich, (int) $p['id'])));
+
+        $router->get($w . '/nachrichten', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->postfach($ich)));
+        $router->get($w . '/nachrichten/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->unterhaltung($ich, (int) $p['id'])));
+        $router->post($w . '/nachrichten/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->antworten($a, $ich, (int) $p['id'])));
+        $router->post($w . '/nachrichten/{id}/sperren', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->sperren($a, $ich, (int) $p['id'])));
+    }
+
+    // --- Rahmen ------------------------------------------------------------------------
+
+    private function geschuetzt(callable $ziel): callable
+    {
+        return function (Request $a, array $p = []) use ($ziel): Response {
+            $ich = $this->k->anbieterin();
+            if ($ich === null) {
+                return Response::weiterleitung(self::W . '/anmelden');
+            }
+
+            return $ziel($a, $ich, $p);
+        };
+    }
+
+    private function schreibend(callable $ziel): callable
+    {
+        return $this->geschuetzt(function (Request $a, array $ich, array $p) use ($ziel): Response {
+            if (!Formularschutz::gueltig($a)) {
+                return $this->zurueck(self::W . '/shop', t('automatshop.formular_abgelaufen'), 'fehler');
+            }
+
+            return $ziel($a, $ich, $p);
+        });
+    }
+
+    private function zurueck(string $pfad, string $text, string $art = 'ok'): Response
+    {
+        Kontext::meldung($text, $art, self::W);
+
+        return Response::weiterleitung($pfad, 303);
+    }
+
+    /** @param array<string,mixed> $daten */
+    private function seite(string $vorlage, array $daten = [], int $status = 200): Response
+    {
+        return $this->k->seite($vorlage, $daten + [
+            'titel' => t('automatbereich.mein_bereich') . ' · MeinSlip',
+            'meldung' => Kontext::meldungHolen(self::W),
+            'fehler' => null,
+        ], $status);
+    }
+
+    private function shop(): Shop
+    {
+        return new Shop($this->k->db());
+    }
+
+    /** @return array<string,mixed>|null */
+    private function eigenerArtikel(array $ich, int $id): ?array
+    {
+        $artikel = $this->shop()->finden($id);
+
+        return $artikel !== null && (int) $artikel['anbieterin_id'] === (int) $ich['id'] ? $artikel : null;
+    }
+
+    // --- Shop ----------------------------------------------------------------------------
+
+    private function uebersicht(array $ich): Response
+    {
+        return $this->seite('automat.bereich-shop', [
+            'ich' => $ich,
+            'slug' => $this->shop()->slugFuer((int) $ich['id']),
+            'artikel' => $this->shop()->artikelVon((int) $ich['id']),
+            'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::ANBIETERIN, (int) $ich['id']),
+        ]);
+    }
+
+    private function formular(array $ich, ?int $id, ?array $eingabe = null, ?string $fehler = null): Response
+    {
+        $artikel = $id === null ? null : $this->eigenerArtikel($ich, $id);
+        if ($id !== null && $artikel === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $w = $eingabe ?? ($artikel === null
+            ? ['titel' => '', 'beschreibung' => '', 'preis' => '', 'versand' => '', 'status' => Shop::ONLINE]
+            : $artikel + ['preis' => number_format((int) $artikel['preis_cent'] / 100, 2, ',', '')]);
+
+        return $this->seite('automat.bereich-artikel', [
+            'ich' => $ich,
+            'artikel' => $artikel,
+            'w' => $w,
+            'bilder' => $artikel === null ? [] : $this->shop()->bilder((int) $artikel['id']),
+            'fehler' => $fehler,
+        ], $fehler === null ? 200 : 422);
+    }
+
+    private function speichern(Request $a, array $ich, ?int $id): Response
+    {
+        if ($id !== null && $this->eigenerArtikel($ich, $id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $daten = [
+            'titel' => (string) $a->eingabe('titel', ''),
+            'beschreibung' => (string) ($a->formular['beschreibung'] ?? ''),
+            'preis' => (string) $a->eingabe('preis', ''),
+            'versand' => (string) $a->eingabe('versand', ''),
+            'status' => (string) $a->eingabe('status', Shop::ENTWURF),
+        ];
+        $shop = $this->shop();
+        try {
+            if ($id === null) {
+                $id = $shop->anlegen((int) $ich['id'], $daten);
+            } else {
+                $shop->aendern($id, $daten);
+            }
+            $this->fotosAnnehmen($id);
+        } catch (AutomatFehler $f) {
+            return $this->formular($ich, $id, $daten, $f->getMessage());
+        }
+
+        return $this->zurueck(self::W . '/artikel/' . $id, t('automatshop.artikel_gespeichert'));
+    }
+
+    private function fotosAnnehmen(int $artikelId): void
+    {
+        $roh = $_FILES['fotos'] ?? null;
+        if (!is_array($roh) || !is_array($roh['name'] ?? null)) {
+            return;
+        }
+        foreach (array_keys($roh['name']) as $i) {
+            $datei = [
+                'name' => $roh['name'][$i], 'type' => $roh['type'][$i], 'tmp_name' => $roh['tmp_name'][$i],
+                'error' => $roh['error'][$i], 'size' => $roh['size'][$i],
+            ];
+            if ((int) $datei['error'] === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $this->shop()->bildHinzufuegen($artikelId, $datei);
+        }
+    }
+
+    private function status(Request $a, array $ich, int $id): Response
+    {
+        if ($this->eigenerArtikel($ich, $id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        try {
+            $this->shop()->statusSetzen($id, (string) $a->eingabe('status', ''));
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::W . '/shop', $f->getMessage(), 'fehler');
+        }
+        $zurueck = (string) $a->eingabe('zurueck', '');
+
+        return $this->zurueck($zurueck === 'artikel' ? self::W . '/artikel/' . $id : self::W . '/shop', t('automatshop.status_gespeichert'));
+    }
+
+    private function loeschen(array $ich, int $id): Response
+    {
+        if ($this->eigenerArtikel($ich, $id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $this->shop()->loeschen($id);
+
+        return $this->zurueck(self::W . '/shop', t('automatshop.artikel_geloescht'));
+    }
+
+    /** @return array<string,mixed>|null */
+    private function eigenesBild(array $ich, int $id): ?array
+    {
+        $bild = $this->shop()->bild($id);
+
+        return $bild !== null && $this->eigenerArtikel($ich, (int) $bild['artikel_id']) !== null ? $bild : null;
+    }
+
+    private function bild(array $ich, int $id): Response
+    {
+        $bild = $this->eigenesBild($ich, $id);
+        $pfad = $bild === null ? null : Medien::pfad((string) $bild['datei']);
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function bildLoeschen(array $ich, int $id): Response
+    {
+        $bild = $this->eigenesBild($ich, $id);
+        if ($bild === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $this->shop()->bildLoeschen($id);
+
+        return $this->zurueck(self::W . '/artikel/' . (int) $bild['artikel_id'], t('automatshop.foto_entfernt'));
+    }
+
+    // --- Nachrichten ----------------------------------------------------------------------
+
+    private function postfach(array $ich): Response
+    {
+        return $this->seite('automat.bereich-nachrichten', [
+            'ich' => $ich,
+            'liste' => (new Chat($this->k->db()))->fuerAnbieterin((int) $ich['id']),
+        ]);
+    }
+
+    /** @return array<string,mixed>|null */
+    private function eigeneUnterhaltung(array $ich, int $id): ?array
+    {
+        $u = (new Chat($this->k->db()))->finden($id);
+
+        return $u !== null && (int) $u['anbieterin_id'] === (int) $ich['id'] ? $u : null;
+    }
+
+    private function unterhaltung(array $ich, int $id): Response
+    {
+        $u = $this->eigeneUnterhaltung($ich, $id);
+        if ($u === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $chat = new Chat($this->k->db());
+        $nachrichten = $chat->nachrichten($id);
+        $chat->gelesen($id, Chat::ANBIETERIN);
+
+        return $this->seite('automat.chat', [
+            'u' => $u,
+            'nachrichten' => $nachrichten,
+            'ich' => Chat::ANBIETERIN,
+            'gegenueber' => Chat::kaeuferName($u),
+            'aktion' => self::W . '/nachrichten/' . $id,
+            'zurueck' => self::W . '/nachrichten',
+            'shopLink' => null,
+        ]);
+    }
+
+    private function antworten(Request $a, array $ich, int $id): Response
+    {
+        if ($this->eigeneUnterhaltung($ich, $id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        try {
+            (new Chat($this->k->db()))->senden($id, Chat::ANBIETERIN, (string) ($a->formular['text'] ?? ''));
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::W . '/nachrichten/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return Response::weiterleitung(self::W . '/nachrichten/' . $id . '#ende', 303);
+    }
+
+    private function sperren(Request $a, array $ich, int $id): Response
+    {
+        if ($this->eigeneUnterhaltung($ich, $id) === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $an = $a->eingabe('gesperrt') === '1';
+        (new Chat($this->k->db()))->sperren($id, $an);
+
+        return $this->zurueck(self::W . '/nachrichten/' . $id, t($an ? 'automatshop.gesperrt' : 'automatshop.entsperrt'));
+    }
+}

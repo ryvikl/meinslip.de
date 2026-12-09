@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Domain\Automat;
+
+use MeinSlip\Core\Database;
+
+/**
+ * Nachrichten zwischen einem Kaeuferkonto und einer Anbieterin. Je Paar
+ * gibt es genau eine Unterhaltung; einzelne Nachrichten koennen sich auf
+ * einen Artikel beziehen oder eine Kaufanfrage sein.
+ *
+ * Die Anbieterin sieht nie die E-Mail-Adresse des Kaeufers, nur seinen
+ * Anzeigenamen. Sie kann eine Unterhaltung sperren.
+ */
+final class Chat
+{
+    public const KAEUFER = 'kaeufer';
+    public const ANBIETERIN = 'anbieterin';
+    public const MAX_ZEICHEN = 4000;
+    /** Nachrichten je Seite und Stunde in einer Unterhaltung. */
+    public const MAX_JE_STUNDE = 40;
+
+    public function __construct(private readonly Database $db)
+    {
+    }
+
+    /** Findet oder beginnt die Unterhaltung zwischen beiden. */
+    public function unterhaltung(int $kaeuferId, int $anbieterinId): int
+    {
+        $id = $this->db->wert(
+            'SELECT id FROM automat_unterhaltungen WHERE kaeufer_id = ? AND anbieterin_id = ?',
+            [$kaeuferId, $anbieterinId]
+        );
+        if ($id !== null) {
+            return (int) $id;
+        }
+        $jetzt = Zeit::jetzt();
+
+        return $this->db->einfuegen('automat_unterhaltungen', [
+            'kaeufer_id' => $kaeuferId,
+            'anbieterin_id' => $anbieterinId,
+            'letzte_am' => $jetzt,
+            'angelegt_am' => $jetzt,
+        ]);
+    }
+
+    /** @return array<string,mixed>|null */
+    public function finden(int $id): ?array
+    {
+        return $this->db->eine(
+            'SELECT u.*, a.pseudonym, a.shop_slug, k.name AS kaeufer_name
+             FROM automat_unterhaltungen u
+             JOIN automat_anbieterinnen a ON a.id = u.anbieterin_id
+             JOIN automat_kaeufer k ON k.id = u.kaeufer_id
+             WHERE u.id = ?',
+            [$id]
+        );
+    }
+
+    public static function kaeuferName(array $u): string
+    {
+        $name = trim((string) ($u['kaeufer_name'] ?? ''));
+
+        return $name !== '' ? $name : t('automatshop.kaeufer_nr', ['nr' => (string) (int) $u['kaeufer_id']]);
+    }
+
+    public function senden(int $unterhaltungId, string $von, string $text, ?int $artikelId = null, bool $kaufanfrage = false): int
+    {
+        if (!in_array($von, [self::KAEUFER, self::ANBIETERIN], true)) {
+            throw new AutomatFehler('Unbekannter Absender.');
+        }
+        $u = $this->finden($unterhaltungId) ?? throw new AutomatFehler('Unterhaltung nicht gefunden.');
+        if ($u['gesperrt_am'] !== null) {
+            throw new AutomatFehler($von === self::KAEUFER
+                ? 'Diese Unterhaltung wurde beendet. Du kannst keine Nachrichten mehr schicken.'
+                : 'Du hast diese Unterhaltung gesperrt. Gib sie zuerst wieder frei.');
+        }
+        $text = trim(str_replace("\r\n", "\n", $text));
+        if ($text === '') {
+            throw new AutomatFehler('Die Nachricht ist leer.');
+        }
+        if (mb_strlen($text) > self::MAX_ZEICHEN) {
+            throw new AutomatFehler('Die Nachricht ist zu lang (höchstens ' . self::MAX_ZEICHEN . ' Zeichen).');
+        }
+        $grenze = gmdate('Y-m-d H:i:s', time() - 3600);
+        $zuletzt = (int) $this->db->wert(
+            'SELECT COUNT(*) FROM automat_chat_nachrichten WHERE unterhaltung_id = ? AND von = ? AND angelegt_am > ?',
+            [$unterhaltungId, $von, $grenze]
+        );
+        if ($zuletzt >= self::MAX_JE_STUNDE) {
+            throw new AutomatFehler('Zu viele Nachrichten in kurzer Zeit. Bitte warte etwas.');
+        }
+        if ($artikelId !== null) {
+            $passt = $this->db->wert('SELECT id FROM automat_artikel WHERE id = ? AND anbieterin_id = ?', [$artikelId, (int) $u['anbieterin_id']]);
+            $artikelId = $passt === null ? null : $artikelId;
+        }
+
+        $jetzt = Zeit::jetzt();
+
+        return $this->db->transaktion(function () use ($unterhaltungId, $von, $text, $artikelId, $kaufanfrage, $jetzt): int {
+            $id = $this->db->einfuegen('automat_chat_nachrichten', [
+                'unterhaltung_id' => $unterhaltungId,
+                'von' => $von,
+                'text' => $text,
+                'artikel_id' => $artikelId,
+                'ist_kaufanfrage' => $kaufanfrage ? 1 : 0,
+                'angelegt_am' => $jetzt,
+            ]);
+            $spalte = $von === self::KAEUFER ? 'kaeufer_gelesen_am' : 'anbieterin_gelesen_am';
+            $this->db->ausfuehren("UPDATE automat_unterhaltungen SET letzte_am = ?, {$spalte} = ? WHERE id = ?", [$jetzt, $jetzt, $unterhaltungId]);
+
+            return $id;
+        });
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function nachrichten(int $unterhaltungId): array
+    {
+        return $this->db->alle(
+            'SELECT n.*, r.titel AS artikel_titel, r.preis_cent AS artikel_preis, r.status AS artikel_status
+             FROM automat_chat_nachrichten n LEFT JOIN automat_artikel r ON r.id = n.artikel_id
+             WHERE n.unterhaltung_id = ? ORDER BY n.id ASC',
+            [$unterhaltungId]
+        );
+    }
+
+    public function gelesen(int $unterhaltungId, string $seite): void
+    {
+        $spalte = $seite === self::KAEUFER ? 'kaeufer_gelesen_am' : 'anbieterin_gelesen_am';
+        $this->db->ausfuehren("UPDATE automat_unterhaltungen SET {$spalte} = ? WHERE id = ?", [Zeit::jetzt(), $unterhaltungId]);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function fuerKaeufer(int $kaeuferId): array
+    {
+        return $this->liste('u.kaeufer_id = ?', $kaeuferId, self::KAEUFER);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function fuerAnbieterin(int $anbieterinId): array
+    {
+        return $this->liste('u.anbieterin_id = ?', $anbieterinId, self::ANBIETERIN);
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function liste(string $bedingung, int $id, string $seite): array
+    {
+        $gelesen = $seite === self::KAEUFER ? 'u.kaeufer_gelesen_am' : 'u.anbieterin_gelesen_am';
+        $andere = $seite === self::KAEUFER ? self::ANBIETERIN : self::KAEUFER;
+        $liste = $this->db->alle(
+            "SELECT u.*, a.pseudonym, a.shop_slug, k.name AS kaeufer_name,
+                    (SELECT COUNT(*) FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id AND n.von = ?
+                       AND ({$gelesen} IS NULL OR n.angelegt_am > {$gelesen})) AS ungelesen,
+                    (SELECT n.text FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id ORDER BY n.id DESC LIMIT 1) AS letzte_text
+             FROM automat_unterhaltungen u
+             JOIN automat_anbieterinnen a ON a.id = u.anbieterin_id
+             JOIN automat_kaeufer k ON k.id = u.kaeufer_id
+             WHERE {$bedingung} AND EXISTS (SELECT 1 FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id)
+             ORDER BY u.letzte_am DESC",
+            [$andere, $id]
+        );
+
+        return $liste;
+    }
+
+    public function ungelesen(string $seite, int $id): int
+    {
+        return array_sum(array_map(
+            static fn (array $u): int => (int) $u['ungelesen'],
+            $seite === self::KAEUFER ? $this->fuerKaeufer($id) : $this->fuerAnbieterin($id)
+        ));
+    }
+
+    public function sperren(int $unterhaltungId, bool $gesperrt): void
+    {
+        $this->db->ausfuehren('UPDATE automat_unterhaltungen SET gesperrt_am = ? WHERE id = ?', [$gesperrt ? Zeit::jetzt() : null, $unterhaltungId]);
+    }
+
+    /** Fuer den Adminbereich: Zahl der Unterhaltungen und Nachrichten. @return array{unterhaltungen:int,nachrichten:int} */
+    public function zahlen(): array
+    {
+        return [
+            'unterhaltungen' => (int) $this->db->wert('SELECT COUNT(*) FROM automat_unterhaltungen'),
+            'nachrichten' => (int) $this->db->wert('SELECT COUNT(*) FROM automat_chat_nachrichten'),
+        ];
+    }
+}

@@ -17,6 +17,13 @@ $imAutomat = count(array_filter($stuecke, static fn (array $s): bool => $s['stat
 <?php endif; ?>
 
 <section class="karte">
+  <div class="zeile-knoepfe">
+    <a class="knopf klein" href="/mein-bereich/shop"><?= te('automatshop.mein_shop') ?></a>
+    <a class="knopf klein zweit" href="/mein-bereich/nachrichten"><?= te('automatshop.nachrichten') ?><?= ($ungelesen ?? 0) > 0 ? ' (' . (int) $ungelesen . ')' : '' ?></a>
+  </div>
+</section>
+
+<section class="karte">
   <div class="zahlen-reihe">
     <div><strong><?= count($stuecke) ?></strong><span><?= te('automatbereich.stuecke_gesamt') ?></span></div>
     <div><strong><?= $imAutomat ?></strong><span><?= te('automatbereich.im_automaten') ?></span></div>

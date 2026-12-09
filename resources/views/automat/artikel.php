@@ -1,0 +1,50 @@
+<?php
+use MeinSlip\Http\Formularschutz;
+/** @var array $artikel @var array $bilder @var ?array $meldung @var ?array $konto */
+$slug = (string) $artikel['shop_slug'];
+$hier = '/shop/' . $slug . '/' . (int) $artikel['id'];
+$name = (string) $artikel['pseudonym'];
+?>
+<p><a href="<?= e('/shop/' . $slug) ?>">← <?= te('automatshop.zurueck_zum_shop') ?></a></p>
+<?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
+
+<div class="artikel-seite">
+  <div class="artikel-fotos">
+    <?php if ($bilder !== []): ?>
+    <div class="galerie">
+      <?php foreach ($bilder as $b): ?><a href="/shop/bild/<?= (int) $b['id'] ?>" target="_blank" rel="noopener"><img src="/shop/bild/<?= (int) $b['id'] ?>" alt=""></a><?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($konto === null && $bilder !== []): ?><p class="leise"><?= te('automatshop.fotos_nur_mit_konto') ?></p><?php endif; ?>
+  </div>
+
+  <div class="artikel-text">
+    <section class="karte">
+      <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a></p>
+      <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
+      <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>
+        <?php if ($artikel['status'] !== 'online'): ?><span class="marke-klein <?= $artikel['status'] === 'verkauft' ? 'schlecht' : 'warn' ?>"><?= te('automatshop.status_' . $artikel['status']) ?></span><?php endif; ?>
+      </p>
+      <?php if (trim((string) $artikel['beschreibung']) !== ''): ?><p class="mehrzeilig"><?= e((string) $artikel['beschreibung']) ?></p><?php endif; ?>
+      <?php if (trim((string) ($artikel['versand'] ?? '')) !== ''): ?><p class="leise"><?= te('automatshop.versand') ?>: <?= e((string) $artikel['versand']) ?></p><?php endif; ?>
+    </section>
+
+    <?php if ($konto === null): ?>
+    <section class="karte">
+      <p><?= te('automatshop.fotos_nur_mit_konto') ?></p>
+      <div class="zeile-knoepfe"><a class="knopf klein" href="<?= e('/konto/registrieren?weiter=' . $hier) ?>"><?= te('automatshop.konto_anlegen') ?></a><a class="knopf klein zweit" href="<?= e('/konto/anmelden?weiter=' . $hier) ?>"><?= te('automatshop.anmelden') ?></a></div>
+    </section>
+    <?php elseif ($artikel['status'] === 'online'): ?>
+    <form method="post" action="<?= e($hier . '/anfrage') ?>" class="karte">
+      <?= Formularschutz::feld() ?>
+      <label for="text"><?= te('automatshop.nachricht_an', ['name' => $name]) ?></label>
+      <textarea id="text" name="text" maxlength="4000" placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
+      <div class="knoepfe">
+        <button class="knopf" type="submit" name="kaufen" value="1"><?= te('automatshop.kaufen_anfragen') ?></button>
+        <button class="knopf zweit" type="submit" name="kaufen" value="0"><?= te('automatshop.frage_zum_artikel') ?></button>
+      </div>
+      <p class="leise"><?= te('automatshop.kaufen_hinweis', ['name' => $name]) ?></p>
+    </form>
+    <?php endif; ?>
+  </div>
+</div>

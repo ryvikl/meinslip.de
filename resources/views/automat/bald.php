@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
 <title><?= te('automat.bald_meinslip_bald_verfuegbar') ?></title>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=2">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=3">
 </head>
 <body>
 <main class="bald">

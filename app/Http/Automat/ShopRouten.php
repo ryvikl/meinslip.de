@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Http\Automat;
+
+use MeinSlip\Core\Request;
+use MeinSlip\Core\Response;
+use MeinSlip\Core\Router;
+use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Chat;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Http\Formularschutz;
+
+/**
+ * Shops der Anbieterinnen und die Nachrichten der Kaeufer.
+ *
+ * Gaeste sehen Shops, Artikel und Preise, aber nur unscharfe Fotos.
+ * Scharfe Fotos und Schreiben gibt es nur mit Konto (ab 18 bestaetigt).
+ */
+final class ShopRouten
+{
+    public function __construct(private readonly Kontext $k)
+    {
+    }
+
+    public function registrieren(Router $router): void
+    {
+        $router->get('/shops', fn (Request $a): Response => $this->sichtbar(fn () => $this->shops()));
+        $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
+        $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'])));
+        $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
+        $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
+        $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
+
+        $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach()));
+        $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'])));
+        $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
+        $router->post('/konto/name', fn (Request $a): Response => $this->sichtbar(fn () => $this->nameSetzen($a)));
+    }
+
+    private function sichtbar(callable $seite): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return Response::weiterleitung('/');
+        }
+
+        return $seite();
+    }
+
+    private function shopDb(): Shop
+    {
+        return new Shop($this->k->db());
+    }
+
+    private function meldungUndZurueck(string $pfad, string $text, string $art = 'ok'): Response
+    {
+        Kontext::meldung($text, $art, '/');
+
+        return Response::weiterleitung($pfad, 303);
+    }
+
+    // --- Shops ------------------------------------------------------------------------
+
+    private function shops(): Response
+    {
+        return $this->k->seite('automat.shops', [
+            'titel' => t('automatshop.shops') . ' · MeinSlip',
+            'weit' => true,
+            'shops' => $this->shopDb()->shops($this->k->istVorschau()),
+            'neueste' => $this->shopDb()->neueste($this->k->istVorschau(), 8),
+        ]);
+    }
+
+    private function shop(string $slug): Response
+    {
+        $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null) {
+            return $this->k->seite('automat.text', ['titel' => 'MeinSlip', 'ueberschrift' => t('automatshop.shop_nicht_gefunden'), 'text' => ''], 404);
+        }
+
+        return $this->k->seite('automat.shop', [
+            'titel' => $shop['pseudonym'] . ' · MeinSlip',
+            'weit' => true,
+            'shop' => $shop,
+            'artikel' => $this->shopDb()->shopArtikel((int) $shop['id'], $this->k->istVorschau()),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    private function artikel(string $slug, int $id): Response
+    {
+        $artikel = $this->shopDb()->oeffentlicherArtikel($id, $this->k->istVorschau());
+        if ($artikel === null || $artikel['shop_slug'] !== $slug) {
+            return $this->k->seite('automat.text', ['titel' => 'MeinSlip', 'ueberschrift' => t('automatshop.artikel_nicht_gefunden'), 'text' => ''], 404);
+        }
+
+        return $this->k->seite('automat.artikel', [
+            'titel' => $artikel['titel'] . ' · ' . $artikel['pseudonym'] . ' · MeinSlip',
+            'artikel' => $artikel,
+            'bilder' => $this->shopDb()->bilder($id),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    /**
+     * Foto eines oeffentlichen Artikels. Ohne Konto nur die unscharfe
+     * Vorschau, mit Konto das Foto.
+     */
+    private function bild(int $id): Response
+    {
+        $bild = $this->shopDb()->bild($id);
+        $artikel = $bild === null ? null : $this->shopDb()->oeffentlicherArtikel((int) $bild['artikel_id'], $this->k->istVorschau());
+        if ($artikel === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $scharf = $this->k->kaeufer() !== null;
+        $pfad = Medien::pfad((string) ($scharf ? $bild['datei'] : $bild['vorschau']));
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+    }
+
+    // --- Schreiben ---------------------------------------------------------------------
+
+    /** Nachricht an eine Anbieterin, optional zu einem Artikel oder als Kaufanfrage. */
+    private function schreiben(Request $a, string $slug, ?int $artikelId): Response
+    {
+        $ziel = '/shop/' . $slug . ($artikelId === null ? '' : '/' . $artikelId);
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode($ziel), 303);
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $kauf = false;
+        if ($artikelId !== null) {
+            $artikel = $this->shopDb()->oeffentlicherArtikel($artikelId, $this->k->istVorschau());
+            if ($artikel === null || (int) $artikel['anbieterin_id'] !== (int) $shop['id']) {
+                return Response::text('Nicht gefunden', 404);
+            }
+            $kauf = $a->eingabe('kaufen') === '1';
+            if ($kauf && $artikel['status'] !== Shop::ONLINE) {
+                return $this->meldungUndZurueck($ziel, t('automatshop.nicht_mehr_zu_haben'), 'fehler');
+            }
+        }
+        $text = (string) ($a->formular['text'] ?? '');
+        if ($kauf && trim($text) === '') {
+            $text = t('automatshop.kaufanfrage_standardtext');
+        }
+        $chat = new Chat($this->k->db());
+        try {
+            $uid = $chat->unterhaltung((int) $konto['id'], (int) $shop['id']);
+            $chat->senden($uid, Chat::KAEUFER, $text, $artikelId, $kauf);
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck($ziel, $f->getMessage(), 'fehler');
+        }
+        Kontext::meldung(t($kauf ? 'automatshop.kaufanfrage_gesendet' : 'automatshop.nachricht_gesendet'), 'ok', '/');
+
+        return Response::weiterleitung('/konto/nachrichten/' . $uid, 303);
+    }
+
+    // --- Nachrichten im Kaeuferkonto ----------------------------------------------------
+
+    private function postfach(): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/nachrichten'));
+        }
+
+        return $this->k->seite('automat.konto-nachrichten', [
+            'titel' => t('automatshop.nachrichten') . ' · MeinSlip',
+            'liste' => (new Chat($this->k->db()))->fuerKaeufer((int) $konto['id']),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    /** @return array<string,mixed>|null */
+    private function eigeneUnterhaltung(int $id): ?array
+    {
+        $konto = $this->k->kaeufer();
+        $u = $konto === null ? null : (new Chat($this->k->db()))->finden($id);
+
+        return $u !== null && (int) $u['kaeufer_id'] === (int) $konto['id'] ? $u : null;
+    }
+
+    private function unterhaltung(int $id): Response
+    {
+        if ($this->k->kaeufer() === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/nachrichten/' . $id));
+        }
+        $u = $this->eigeneUnterhaltung($id);
+        if ($u === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $chat = new Chat($this->k->db());
+        $nachrichten = $chat->nachrichten($id);
+        $chat->gelesen($id, Chat::KAEUFER);
+
+        return $this->k->seite('automat.chat', [
+            'titel' => $u['pseudonym'] . ' · ' . t('automatshop.nachrichten') . ' · MeinSlip',
+            'u' => $u,
+            'nachrichten' => $nachrichten,
+            'ich' => Chat::KAEUFER,
+            'gegenueber' => (string) $u['pseudonym'],
+            'aktion' => '/konto/nachrichten/' . $id,
+            'zurueck' => '/konto/nachrichten',
+            'shopLink' => $u['shop_slug'] ? '/shop/' . $u['shop_slug'] : null,
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    private function antworten(Request $a, int $id): Response
+    {
+        $u = $this->eigeneUnterhaltung($id);
+        if ($u === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto/nachrichten/' . $id, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            (new Chat($this->k->db()))->senden($id, Chat::KAEUFER, (string) ($a->formular['text'] ?? ''));
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto/nachrichten/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return Response::weiterleitung('/konto/nachrichten/' . $id . '#ende', 303);
+    }
+
+    private function nameSetzen(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            (new Kaeuferkonten($this->k->db()))->nameSetzen((int) $konto['id'], (string) $a->eingabe('name', ''));
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+
+        return $this->meldungUndZurueck('/konto', t('automatshop.name_gespeichert'));
+    }
+}

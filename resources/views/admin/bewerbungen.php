@@ -12,7 +12,7 @@ use MeinSlip\Http\Formularschutz;
 <tr<?= (int) $b['erledigt'] ? ' style="opacity:.6"' : '' ?>>
   <td><?= e(Zeit::anzeigen((string) $b['angelegt_am'])) ?></td>
   <td><?= e((string) $b['pseudonym']) ?></td>
-  <td><?= e((string) $b['kontakt']) ?></td>
+  <td><?= e((string) $b['kontakt']) ?><?php if (filter_var((string) $b['kontakt'], FILTER_VALIDATE_EMAIL)): ?><br><a href="<?= e('/admin/mail/neu?' . http_build_query(['an' => (string) $b['kontakt']])) ?>"><?= te('automatmail.mail_an') ?></a><?php endif; ?></td>
   <td><?= e((string) ($b['stadt'] ?? '')) ?></td>
   <td class="mehrzeilig"><?= e((string) $b['nachricht']) ?></td>
   <td><form method="post" action="/admin/bewerbungen/<?= (int) $b['id'] ?>" class="inline"><?= Formularschutz::feld() ?><input type="hidden" name="erledigt" value="<?= (int) $b['erledigt'] ? '0' : '1' ?>"><button class="knopf klein zweit" type="submit"><?= te((int) $b['erledigt'] ? 'automatadmin.wieder_oeffnen' : 'automatadmin.erledigt') ?></button></form></td>

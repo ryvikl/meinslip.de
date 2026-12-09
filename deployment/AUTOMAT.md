@@ -9,7 +9,10 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
 | Startseite | `https://meinslip.de/` |
 | Automat finden | `https://meinslip.de/automat` |
 | Landingpage für Anbieterinnen | `https://meinslip.de/anbieterin-werden` |
+| Alle Shops | `https://meinslip.de/shops` |
+| Shop einer Anbieterin | `https://meinslip.de/shop/<name>` |
 | Käuferkonto / Meine Stücke | `https://meinslip.de/konto` |
+| Nachrichten (Käufer) | `https://meinslip.de/konto/nachrichten` |
 | QR-Code eines Stücks | `https://meinslip.de/s/<code>` |
 | Bereich für Anbieterinnen | `https://meinslip.de/mein-bereich` |
 | **Adminbereich** | `https://meinslip.de/admin` |
@@ -98,6 +101,42 @@ Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeug
 - Passwort vergessen gibt es noch nicht, weil kein E-Mail-Versand eingerichtet ist. Bis dahin: Käufer melden sich bei dir, du hilfst von Hand.
 - Das Protokoll je Stück speichert nur Zeitpunkt und Art des Aufrufs, keine IP-Adressen.
 
+## Postfach
+
+Unter *Admin → Postfach* liest und schreibst du die Mails von hello@meinslip.de. Ordner, Gelesen-Status und Gesendet bleiben mit Thunderbird oder dem Handy synchron, weil alles direkt per IMAP auf dem All-Inkl-Server liegt.
+
+Einrichten, einmalig in der `.env` auf dem Server:
+
+```
+MAIL_HOST=w021dc27.kasserver.com
+MAIL_IMAP_PORT=993
+MAIL_PORT=465
+MAIL_BENUTZER=m084a619
+MAIL_PASSWORT=…            # Passwort des Postfachs aus dem KAS
+MAIL_ABSENDER=hello@meinslip.de
+MAIL_ABSENDER_NAME=MeinSlip
+```
+
+- Antworten, Allen antworten, Weiterleiten (mit den Originalanhängen), eigene Anhänge bis 15 MB.
+- Signaturen unter *Postfach → Signaturen*. Die Standardsignatur ist beim Schreiben vorausgewählt.
+- HTML-Mails laufen abgeschottet: keine Skripte, keine externen Bilder. Tracking-Pixel melden dem Absender also nicht, dass du gelesen hast. „Bilder laden“ hebt das für eine Mail auf.
+- Anhänge kommen immer als Download, nie als Vorschau im Browser.
+- Gesendet wird nur Text, kein HTML. Kommt in jedem Postfach an und landet seltener im Spam.
+- Einladungslinks für Anbieterinnen lassen sich direkt per Mail schicken (Knopf unter dem Link).
+
+## Shops und Nachrichten
+
+Jede geprüfte Anbieterin hat einen eigenen Shop unter `/shop/<name>`. Den Namen bildet die Seite aus dem Pseudonym, einmal vergeben bleibt er.
+
+- Anbieterinnen legen Artikel unter *Mein Bereich → Mein Shop* an: Titel, Preis, Beschreibung, Versandhinweis, bis zu 8 Fotos. Den Preis bestimmt sie selbst (1 bis 1.000 €). Auf der Website steht kein Festpreis mehr.
+- Status je Artikel: Entwurf, Zu haben, Reserviert, Verkauft. Öffentlich sind nur Artikel, die zu haben oder reserviert sind, und nur von Anbieterinnen mit geprüftem Alter.
+- Gäste sehen Fotos unscharf. Scharf erst mit Käuferkonto. Standortdaten (EXIF) fliegen beim Hochladen raus.
+- „Kaufen anfragen“ öffnet einen Chat zwischen Käufer und Anbieterin. **Es gibt keine Online-Zahlung.** Bezahlung und Versand klären beide direkt. So fließt kein Geld über MeinSlip.
+- Keine E-Mail-Adresse wird weitergegeben. Käufer erscheinen als „Käufer #…“ oder mit selbst gewähltem Chatnamen.
+- Anbieterinnen können eine Unterhaltung sperren. Pro Unterhaltung und Stunde gehen höchstens 40 Nachrichten raus.
+- Admin → *Shop-Artikel* zeigt alle Artikel. „Offline nehmen“ setzt einen Artikel zurück auf Entwurf.
+- Der Automatenpreis unter *Einstellungen* bleibt intern und erscheint nicht mehr auf der Website.
+
 ## DNS für meinslip.de
 
 Ich konnte die aktuellen DNS-Einträge aus dieser Umgebung nicht abfragen (ausgehende DNS-Abfragen sind gesperrt). Das Hosting steht aber fest: All-Inkl. Daraus folgt:
@@ -120,7 +159,7 @@ Prüfen: `https://meinslip.de/zustand` zeigt `{"anwendung":"ok","datenbank":"ok"
 
 Vorher erledigen:
 
-- [ ] Admin → *Einstellungen*: Preis (40 €), Standort, ggf. Öffnungszeiten, **Impressum** und **Datenschutzerklärung** eintragen. Ohne die beiden Texte lässt sich nicht veröffentlichen.
+- [ ] Admin → *Einstellungen*: Standort, ggf. Öffnungszeiten, **Impressum** und **Datenschutzerklärung** eintragen. Ohne die beiden Texte lässt sich nicht veröffentlichen.
 - [ ] Testdaten gelöscht.
 - [ ] Mindestens ein echtes Stück einmal komplett durchgespielt: Etikett drucken, mit dem Handy scannen, Seite sehen. **Nicht** „Nachricht öffnen“ tippen, sonst ist der Code verbraucht. Dafür lieber ein eigenes Probestück anlegen und danach archivieren.
 
@@ -128,4 +167,4 @@ Dann: **Admin → Übersicht → „Website jetzt veröffentlichen“** und best
 
 ## Rechtliches, kurz
 
-Kein Teil dieses Repositorys ist Rechtsberatung. Wichtig: Die Registrierung mit 18+-Häkchen ist **keine** Altersverifikation im Sinne des JMStV. Sie reicht nur für Inhalte, die nicht pornografisch sind; das steht so auch auf der Landingpage für Anbieterinnen. Vor dem Start klären lassen: Impressum und Datenschutzerklärung (inkl. der hier gespeicherten Daten: Bewerbungen, Anfragen mit freiwilligem Kontakt, technisch notwendige Cookies), Jugendschutz am Aufstellort des Automaten, steuerliche Behandlung der Anbieterinnen.
+Kein Teil dieses Repositorys ist Rechtsberatung. Wichtig: Die Registrierung mit 18+-Häkchen ist **keine** Altersverifikation im Sinne des JMStV. Sie reicht nur für Inhalte, die nicht pornografisch sind; das steht so auch auf der Landingpage für Anbieterinnen. Vor dem Start klären lassen: Impressum und Datenschutzerklärung (inkl. der hier gespeicherten Daten: Bewerbungen, Anfragen mit freiwilligem Kontakt, Shop-Artikel und Fotos, Chatnachrichten zwischen Käufern und Anbieterinnen, technisch notwendige Cookies), Jugendschutz am Aufstellort des Automaten, steuerliche Behandlung der Anbieterinnen.
