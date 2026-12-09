@@ -17,6 +17,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
     <button class="knopf klein<?= $folgt ? ' zweit' : '' ?>" type="submit"><?= te($folgt ? 'automatprofil.folge_ich' : 'automatprofil.folgen') ?></button>
   </form>
   <a class="knopf klein zweit" href="<?= $konto === null ? e('/konto/anmelden?weiter=/shop/' . $slug) : '#schreiben' ?>"><?= te('automatprofil.nachricht') ?></a>
+  <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
 <nav class="reiter" aria-label="<?= te('automatprofil.inhalte') ?>">

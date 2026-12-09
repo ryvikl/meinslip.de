@@ -20,6 +20,8 @@ return [
     'folgt' => 'folgt dir jetzt.',
     'herz' => 'mag deinen Beitrag.',
     'herz_viele' => 'mögen deinen Beitrag.',
+    'kommentar' => 'hat kommentiert:',
+    'kommentar_viele' => 'haben kommentiert:',
     'gemerkt' => 'hat deinen Artikel gemerkt:',
     'gemerkt_viele' => 'haben deinen Artikel gemerkt:',
     'beitrag' => 'hat etwas Neues gepostet.',

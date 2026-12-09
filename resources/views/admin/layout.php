@@ -12,6 +12,7 @@ $punkte = [
     ['/admin/standorte', te('automatbereich.standorte'), 0],
     ['/admin/anbieterinnen', te('automatadmin.anbieterinnen_anbieterinnen'), 0],
     ['/admin/verifizierung', te('automatprofil.verifizierung'), (int) ($offen['verifizierung'] ?? 0)],
+    ['/admin/meldungen', te('automatgemeinschaft.meldungen'), (int) ($offen['meldungen'] ?? 0)],
     ['/admin/artikel', te('automatshop.shop_artikel'), 0],
     ['/admin/mail', te('automatmail.postfach'), 0],
     ['/admin/anfragen', te('automatadmin.anfragen_anfragen'), (int) ($offen['anfragen'] ?? 0)],

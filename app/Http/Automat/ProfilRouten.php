@@ -7,7 +7,11 @@ namespace MeinSlip\Http\Automat;
 use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
+use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Blockaden;
+use MeinSlip\Domain\Automat\Kommentare;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Meldestelle;
 use MeinSlip\Domain\Automat\Glocke;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
@@ -36,6 +40,12 @@ final class ProfilRouten
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
         $router->get('/shop/bild/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragBild((int) $p['id'])));
         $router->post('/shop/{slug}/folgen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->folgen($a, (string) $p['slug'])));
+        $router->get('/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitrag((int) $p['id'])));
+        $router->post('/beitrag/{id}/kommentar', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentieren($a, (int) $p['id'])));
+        $router->post('/kommentar/{id}/loeschen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentarLoeschen($a, (int) $p['id'])));
+        $router->post('/melden', fn (Request $a): Response => $this->sichtbar(fn () => $this->melden($a)));
+        $router->post('/shop/{slug}/blockieren', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shopBlockieren($a, (string) $p['slug'])));
+        $router->post('/mein-bereich/blockieren/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kaeuferBlockieren($a, (int) $p['id'])));
         $router->post('/beitrag/{id}/herz', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->herz($a, (int) $p['id'])));
     }
 
@@ -69,7 +79,7 @@ final class ProfilRouten
     {
         $ziel = (string) $a->eingabe('zurueck', '/timeline');
 
-        return preg_match('#^/(timeline(\?nur=folge)?|shop/[a-z0-9-]{1,80})$#', $ziel) ? $ziel : '/timeline';
+        return preg_match('#^/(timeline(\?nur=folge)?|shop/[a-z0-9-]{1,80}(/\d{1,10})?|beitrag/\d{1,10}|konto(/nachrichten/\d{1,10})?|mein-bereich(/nachrichten/\d{1,10}|/einstellungen)?)$#', $ziel) ? $ziel : '/timeline';
     }
 
     // --- Glocke -----------------------------------------------------------------
@@ -154,10 +164,162 @@ final class ProfilRouten
         }
         $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop !== null && Formularschutz::gueltig($a)) {
-            $this->profil()->folgen((int) $konto['id'], (int) $shop['id']);
+            try {
+                $this->profil()->folgen((int) $konto['id'], (int) $shop['id']);
+            } catch (AutomatFehler $f) {
+                Kontext::meldung($f->getMessage(), 'fehler', '/');
+            }
         }
 
         return Response::weiterleitung($ziel, 303);
+    }
+
+    // --- Kommentare -------------------------------------------------------------
+
+    private function beitrag(int $id): Response
+    {
+        $konto = $this->k->kaeufer();
+        $ich = $this->k->anbieterin();
+        $b = $this->profil()->einBeitrag($id, $this->k->istVorschau(), $konto === null ? null : (int) $konto['id']);
+        if ($b === null) {
+            return $this->k->seite('automat.text', ['titel' => 'MeinSlip', 'ueberschrift' => t('automatgemeinschaft.beitrag_weg'), 'text' => ''], 404);
+        }
+        $eigen = $ich !== null && (int) $ich['id'] === (int) $b['anbieterin_id'];
+        $blockiert = $konto !== null && (new Blockaden($this->k->db()))->zwischen((int) $konto['id'], (int) $b['anbieterin_id']);
+
+        return $this->k->seite('automat.beitrag', [
+            'titel' => $b['pseudonym'] . ' · MeinSlip',
+            'b' => $b,
+            'eigen' => $eigen,
+            'kommentare' => (new Kommentare($this->k->db()))->zuBeitrag($id),
+            'darfSchreiben' => $eigen || ($konto !== null && !$blockiert),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    private function kommentieren(Request $a, int $id): Response
+    {
+        $ziel = '/beitrag/' . $id;
+        $konto = $this->k->kaeufer();
+        $ich = $this->k->anbieterin();
+        if ($konto === null && $ich === null) {
+            return $this->anmeldenNoetig($a, $ziel);
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return Response::weiterleitung($ziel, 303);
+        }
+        $b = $this->profil()->beitrag($id);
+        $alsAnbieterin = $ich !== null && $b !== null && (int) $b['anbieterin_id'] === (int) $ich['id'];
+        if (!$alsAnbieterin && $konto === null) {
+            Kontext::meldung(t('automatgemeinschaft.nur_eigene'), 'fehler', '/');
+
+            return Response::weiterleitung($ziel, 303);
+        }
+        if (!$alsAnbieterin && trim((string) ($konto['name'] ?? '')) === '') {
+            Kontext::meldung(t('automatprofil.erst_benutzername'), 'fehler', '/');
+
+            return Response::weiterleitung('/konto#profil', 303);
+        }
+        try {
+            $neu = (new Kommentare($this->k->db()))->schreiben(
+                $id,
+                $alsAnbieterin ? null : (int) $konto['id'],
+                $alsAnbieterin ? (int) $ich['id'] : null,
+                (string) $a->eingabe('text', '')
+            );
+        } catch (AutomatFehler $f) {
+            Kontext::meldung($f->getMessage(), 'fehler', '/');
+
+            return Response::weiterleitung($ziel . '#kommentare', 303);
+        }
+
+        return Response::weiterleitung($ziel . '#kommentar-' . $neu, 303);
+    }
+
+    private function kommentarLoeschen(Request $a, int $id): Response
+    {
+        $konto = $this->k->kaeufer();
+        $ich = $this->k->anbieterin();
+        $beitragId = (int) $this->k->db()->wert('SELECT beitrag_id FROM automat_kommentare WHERE id = ?', [$id]);
+        if (Formularschutz::gueltig($a) && ($konto !== null || $ich !== null)) {
+            (new Kommentare($this->k->db()))->loeschen($id, $konto === null ? null : (int) $konto['id'], $ich === null ? null : (int) $ich['id']);
+        }
+
+        return Response::weiterleitung($beitragId > 0 ? '/beitrag/' . $beitragId . '#kommentare' : '/timeline', 303);
+    }
+
+    // --- Melden und Blockieren --------------------------------------------------
+
+    /** Meldung in den richtigen Topf: der Bereich der Anbieterin liest seinen eigenen. */
+    private static function sagen(string $ziel, string $text, string $art = 'ok'): Response
+    {
+        Kontext::meldung($text, $art, str_starts_with($ziel, '/mein-bereich') ? '/mein-bereich' : '/');
+
+        return Response::weiterleitung($ziel, 303);
+    }
+
+    private function melden(Request $a): Response
+    {
+        $ziel = self::zurueck($a);
+        $konto = $this->k->kaeufer();
+        $ich = $this->k->anbieterin();
+        if ($konto === null && $ich === null) {
+            return $this->anmeldenNoetig($a, $ziel);
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return self::sagen($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            (new Meldestelle($this->k->db()))->melden(
+                $konto !== null ? Blockaden::KAEUFER : Blockaden::ANBIETERIN,
+                (int) ($konto !== null ? $konto['id'] : $ich['id']),
+                (string) $a->eingabe('art', ''),
+                (int) $a->eingabe('id', '0'),
+                (string) $a->eingabe('grund', ''),
+                (string) $a->eingabe('notiz', '')
+            );
+        } catch (AutomatFehler $f) {
+            return self::sagen($ziel, $f->getMessage(), 'fehler');
+        }
+
+        return self::sagen($ziel, t('automatgemeinschaft.gemeldet'));
+    }
+
+    private function shopBlockieren(Request $a, string $slug): Response
+    {
+        $ziel = self::zurueck($a);
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return $this->anmeldenNoetig($a, '/shop/' . $slug);
+        }
+        $shop = (new Shop($this->k->db()))->shopPerSlug($slug, true);
+        if ($shop === null || !Formularschutz::gueltig($a)) {
+            return Response::weiterleitung($ziel, 303);
+        }
+        $an = $a->eingabe('an') === '1';
+        $b = new Blockaden($this->k->db());
+        $an ? $b->setzen(Blockaden::KAEUFER, (int) $konto['id'], (int) $shop['id']) : $b->aufheben(Blockaden::KAEUFER, (int) $konto['id'], (int) $shop['id']);
+
+        return self::sagen($ziel, t($an ? 'automatgemeinschaft.blockiert' : 'automatgemeinschaft.freigegeben', ['name' => (string) $shop['pseudonym']]));
+    }
+
+    private function kaeuferBlockieren(Request $a, int $kaeuferId): Response
+    {
+        $ziel = self::zurueck($a);
+        $ich = $this->k->anbieterin();
+        if ($ich === null) {
+            return Response::weiterleitung('/konto/anmelden', 303);
+        }
+        $da = $this->k->db()->eine('SELECT id, name FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
+        if ($da === null || !Formularschutz::gueltig($a)) {
+            return Response::weiterleitung($ziel, 303);
+        }
+        $an = $a->eingabe('an') === '1';
+        $b = new Blockaden($this->k->db());
+        $an ? $b->setzen(Blockaden::ANBIETERIN, $kaeuferId, (int) $ich['id']) : $b->aufheben(Blockaden::ANBIETERIN, $kaeuferId, (int) $ich['id']);
+        $name = trim((string) ($da['name'] ?? '')) ?: t('automatshop.kaeufer_nr', ['nr' => (string) $kaeuferId]);
+
+        return self::sagen($ziel, t($an ? 'automatgemeinschaft.blockiert' : 'automatgemeinschaft.freigegeben', ['name' => $name]));
     }
 
     // --- Wischen ----------------------------------------------------------------
@@ -223,7 +385,7 @@ final class ProfilRouten
         if ($b === null || ((int) $b['ist_test'] === 1 && !$this->k->istVorschau())) {
             return Response::text('Nicht gefunden', 404);
         }
-        $pfad = Medien::pfad((string) ($this->k->kaeufer() !== null ? $b['bild'] : $b['vorschau']));
+        $pfad = Medien::pfad((string) ($this->k->kaeufer() !== null || $this->k->anbieterin() !== null ? $b['bild'] : $b['vorschau']));
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
         }

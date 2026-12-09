@@ -244,6 +244,7 @@ final class Kontext
             $offen = ['anfragen' => $anfragen->offen(), 'bewerbungen' => $anfragen->bewerbungenOffen()];
             try {
                 $offen['verifizierung'] = (new \MeinSlip\Domain\Automat\Verifizierung($this->db()))->offene();
+                $offen['meldungen'] = (new \MeinSlip\Domain\Automat\Meldestelle($this->db()))->offene();
             } catch (\Throwable) {
                 $offen['verifizierung'] = 0;
             }

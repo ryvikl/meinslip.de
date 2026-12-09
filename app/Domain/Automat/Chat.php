@@ -77,6 +77,9 @@ final class Chat
                 ? 'Diese Unterhaltung wurde beendet. Du kannst keine Nachrichten mehr schicken.'
                 : 'Du hast diese Unterhaltung gesperrt. Gib sie zuerst wieder frei.');
         }
+        if ((new Blockaden($this->db))->zwischen((int) $u['kaeufer_id'], (int) $u['anbieterin_id'])) {
+            throw new AutomatFehler('Zwischen euch ist eine Blockade gesetzt. Nachrichten gehen gerade nicht.');
+        }
         $text = trim(str_replace("\r\n", "\n", $text));
         if ($text === '') {
             throw new AutomatFehler('Die Nachricht ist leer.');

@@ -14,6 +14,10 @@ $slug = (string) ($u['shop_slug'] ?? '');
 <section class="nachricht-kopf">
   <h1 class="chat-kopf"><?php if ($ich === Chat::ANBIETERIN && !empty($u['kaeufer_bild'])): ?><span class="profil__bild profil__bild--klein"><img src="/kaeufer/bild/<?= (int) $u['kaeufer_id'] ?>" alt=""></span><?php endif; ?><?= e($gegenueber) ?><?= haken($ich === Chat::KAEUFER ? ($u['shop_verifiziert'] ?? null) : ($u['kaeufer_verifiziert'] ?? null)) ?></h1>
   <?php if ($shopLink !== null): ?><p><a href="<?= e($shopLink) ?>"><?= te('automatshop.zum_shop') ?></a></p><?php endif; ?>
+  <?php $mehr = $ich === Chat::KAEUFER
+      ? ['art' => 'shop', 'id' => (int) $u['anbieterin_id'], 'zurueck' => $aktion, 'block' => $slug !== '' ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]
+      : ['art' => 'kaeufer', 'id' => (int) $u['kaeufer_id'], 'zurueck' => $aktion, 'block' => ['aktion' => '/mein-bereich/blockieren/' . (int) $u['kaeufer_id'], 'an' => !empty($blockiert)]];
+  require __DIR__ . '/_mehr.php'; ?>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 

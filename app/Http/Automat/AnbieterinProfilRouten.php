@@ -40,7 +40,7 @@ final class AnbieterinProfilRouten
         $router->post($w . '/beitraege/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->beitragLoeschen($ich, (int) $p['id'])));
         $router->get($w . '/bild/profil', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->bild((string) ($ich['profilbild'] ?? ''))));
         $router->get($w . '/bild/beitrag/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->beitragBild($ich, (int) $p['id'])));
-        $router->get($w . '/einstellungen', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-einstellungen', ['ich' => $ich])));
+        $router->get($w . '/einstellungen', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-einstellungen', ['ich' => $ich, 'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->vonAnbieterin((int) $ich['id'])])));
     }
 
     private function geschuetzt(callable $ziel): callable
