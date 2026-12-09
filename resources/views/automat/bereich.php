@@ -1,80 +1,82 @@
 <?php
 use MeinSlip\Domain\Automat\Anbieterinnen;
+use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Http\Formularschutz;
-/** @var array $ich @var array $stuecke @var ?array $meldung */
-$verkauft = count(array_filter($stuecke, static fn (array $s): bool => $s['eingeloest_am'] !== null));
-$imAutomat = count(array_filter($stuecke, static fn (array $s): bool => $s['status'] === Stuecke::IM_AUTOMAT));
+/**
+ * @var array $ich @var array $stuecke @var ?array $meldung @var int $ungelesen @var string $slug
+ * @var array $artikel @var array $beitraege @var array $zahlen @var string $reiter
+ */
+$p = $ich;
+$bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) : null;
 ?>
-<section class="nachricht-kopf">
-  <div class="vorzeile"><?= te('automatbereich.mein_bereich') ?></div>
-  <h1><?= te('automatbereich.hallo', ['name' => (string) $ich['pseudonym']]) ?></h1>
-  <form method="post" action="/mein-bereich/abmelden" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatbereich.abmelden') ?></button></form>
-</section>
+<div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<?php if ($ich['alter_status'] !== Anbieterinnen::ALTER_GEPRUEFT): ?>
-<div class="hinweis" role="status"><?= te('automatbereich.noch_nicht_geprueft') ?></div>
-<?php endif; ?>
+<?php if ($ich['alter_status'] !== Anbieterinnen::ALTER_GEPRUEFT): ?><div class="hinweis" role="status"><?= te('automatbereich.noch_nicht_geprueft') ?></div><?php endif; ?>
+<?php require __DIR__ . '/_profil-kopf.php'; ?>
 
-<section class="karte">
-  <div class="zeile-knoepfe">
-    <a class="knopf klein" href="/mein-bereich/shop"><?= te('automatshop.mein_shop') ?></a>
-    <a class="knopf klein zweit" href="/mein-bereich/nachrichten"><?= te('automatshop.nachrichten') ?><?= ($ungelesen ?? 0) > 0 ? ' (' . (int) $ungelesen . ')' : '' ?></a>
+<div class="profil__knoepfe">
+  <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
+  <a class="knopf klein zweit" href="<?= e('/shop/' . $slug) ?>"><?= te('automatprofil.ansehen') ?></a>
+  <a class="knopf klein zweit" href="/mein-bereich/nachrichten"><?= te('automatshop.nachrichten') ?><?= $ungelesen > 0 ? ' (' . (int) $ungelesen . ')' : '' ?></a>
+  <a class="knopf klein zweit profil__zahnrad" href="/mein-bereich/einstellungen" aria-label="<?= te('automatprofil.einstellungen') ?>"><span aria-hidden="true">⚙</span></a>
+</div>
+
+<form method="post" action="/mein-bereich/status" class="status-zeile">
+  <?= Formularschutz::feld() ?>
+  <label for="status"><?= te('automatprofil.status') ?></label>
+  <input id="status" name="status" type="text" maxlength="140" value="<?= e((string) ($ich['status_text'] ?? '')) ?>" placeholder="<?= te('automatprofil.status_platzhalter') ?>">
+  <button class="knopf klein" type="submit"><?= te('automatprofil.setzen') ?></button>
+</form>
+
+<nav class="reiter" aria-label="<?= te('automatprofil.inhalte') ?>">
+  <a href="/mein-bereich"<?= $reiter === 'beitraege' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.beitraege') ?></a>
+  <a href="/mein-bereich?zeige=artikel"<?= $reiter === 'artikel' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.artikel') ?></a>
+  <a href="/mein-bereich?zeige=stuecke"<?= $reiter === 'stuecke' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.automat') ?></a>
+</nav>
+
+<?php if ($reiter === 'beitraege'): ?>
+<form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="karte neuer-beitrag">
+  <?= Formularschutz::feld() ?>
+  <label for="text"><?= te('automatprofil.neuer_beitrag') ?></label>
+  <textarea id="text" name="text" maxlength="1000" placeholder="<?= te('automatprofil.beitrag_platzhalter') ?>"></textarea>
+  <div class="neuer-beitrag__fuss">
+    <label class="datei-knopf"><input type="file" name="bild" accept="image/jpeg,image/png,image/webp"><span><?= te('automatprofil.foto_dazu') ?></span></label>
+    <button class="knopf klein" type="submit"><?= te('automatprofil.posten') ?></button>
   </div>
-</section>
+</form>
+<?php if ($beitraege === []): ?><p class="leer"><?= te('automatprofil.keine_beitraege_eigen') ?></p><?php endif; ?>
+<div class="strom">
+  <?php foreach ($beitraege as $b): $b += ['pseudonym' => $ich['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/mein-bereich/bild/beitrag/'; $profilbildUrl = $bildUrl; $zurueck = '/timeline'; $eigen = true; require __DIR__ . '/_beitrag.php'; endforeach; ?>
+</div>
 
-<section class="karte">
-  <div class="zahlen-reihe">
-    <div><strong><?= count($stuecke) ?></strong><span><?= te('automatbereich.stuecke_gesamt') ?></span></div>
-    <div><strong><?= $imAutomat ?></strong><span><?= te('automatbereich.im_automaten') ?></span></div>
-    <div><strong><?= $verkauft ?></strong><span><?= te('automatbereich.verkauft') ?></span></div>
-  </div>
-</section>
-
-<section class="abschnitt">
-  <h2><?= te('automatbereich.deine_stuecke') ?></h2>
-  <?php if ($stuecke === []): ?><p class="leise"><?= te('automatbereich.keine_stuecke') ?></p><?php endif; ?>
-  <ul class="liste-stuecke">
-  <?php foreach ($stuecke as $s): ?>
-    <li class="karte">
-      <a href="/mein-bereich/stuecke/<?= (int) $s['id'] ?>"><strong><?= e((string) $s['artikelnummer']) ?></strong></a>
-      <span class="leise"> · <?= e(Stuecke::STATUS[$s['status']] ?? $s['status']) ?><?= $s['standort_name'] ? ' · ' . e((string) $s['standort_name']) : '' ?></span>
-      <br>
-      <?php if ($s['eingeloest_am'] !== null): ?><span class="marke-klein gut"><?= te('automatbereich.nachricht_geoeffnet') ?></span>
-      <?php elseif ($s['status'] === Stuecke::ENTWURF && !Stuecke::hatInhalt($s)): ?><span class="marke-klein warn"><?= te('automatbereich.nachricht_fehlt') ?></span>
-      <?php elseif ($s['status'] === Stuecke::ENTWURF): ?><span class="marke-klein"><?= te('automatbereich.wartet_auf_pruefung') ?></span><?php endif; ?>
-      <?php if ((int) $s['anfragen'] > 0): ?><span class="marke-klein"><?= te('automatbereich.anfragen_anzahl', ['anzahl' => (string) (int) $s['anfragen']]) ?></span><?php endif; ?>
-    </li>
+<?php elseif ($reiter === 'artikel'): ?>
+<p class="profil__knoepfe"><a class="knopf klein" href="/mein-bereich/artikel/neu"><?= te('automatshop.neuer_artikel') ?></a><a class="knopf klein zweit" href="/mein-bereich/shop"><?= te('automatprofil.artikel_verwalten') ?></a></p>
+<?php if ($artikel === []): ?><p class="leer"><?= te('automatshop.keine_artikel') ?></p><?php endif; ?>
+<ul class="kacheln-drei">
+  <?php foreach ($artikel as $r): ?>
+  <li><a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>">
+    <?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
+    <?php if ($r['status'] !== Shop::ONLINE): ?><em><?= te('automatshop.status_' . $r['status']) ?></em><?php endif; ?>
+    <b><?= e(geld((int) $r['preis_cent'])) ?></b>
+  </a></li>
   <?php endforeach; ?>
-  </ul>
-</section>
+</ul>
 
-<section class="abschnitt">
-  <h2><?= te('automatbereich.dein_profil') ?></h2>
-  <form method="post" action="/mein-bereich/profil" class="karte">
-    <?= Formularschutz::feld() ?>
-    <label for="pseudonym"><?= te('automatbereich.pseudonym') ?></label>
-    <input id="pseudonym" type="text" value="<?= e((string) $ich['pseudonym']) ?>" disabled>
-    <p class="leise" style="margin-top:4px"><?= te('automatbereich.pseudonym_hinweis') ?></p>
-    <label for="vorstellung"><?= te('automatbereich.vorstellung') ?> <span class="leise"><?= te('automatbereich.vorstellung_hinweis') ?></span></label>
-    <textarea id="vorstellung" name="vorstellung" maxlength="2000"><?= e((string) $ich['vorstellung']) ?></textarea>
-    <label for="kontakt"><?= te('automatbereich.kontakt') ?> <span class="leise"><?= te('automatbereich.kontakt_hinweis') ?></span></label>
-    <textarea id="kontakt" name="kontakt" maxlength="2000" style="min-height:80px"><?= e((string) $ich['kontakt_intern']) ?></textarea>
-    <div class="knoepfe"><button class="knopf" type="submit"><?= te('automatbereich.speichern') ?></button></div>
-  </form>
-</section>
-
-<section class="abschnitt" id="passwort">
-  <h2><?= te('automatbereich.passwort_aendern') ?></h2>
-  <form method="post" action="/mein-bereich/passwort" class="karte">
-    <?= Formularschutz::feld() ?>
-    <input type="email" name="email" autocomplete="username" value="<?= e((string) $ich['email']) ?>" hidden>
-    <label for="alt"><?= te('automatbereich.passwort_bisher') ?></label>
-    <input id="alt" name="alt" type="password" autocomplete="current-password" required>
-    <label for="neu"><?= te('automatbereich.neues_passwort') ?> <span class="leise"><?= te('automatbereich.min_zeichen') ?></span></label>
-    <input id="neu" name="neu" type="password" autocomplete="new-password" minlength="10" required>
-    <label for="neu2"><?= te('automatbereich.wiederholen') ?></label>
-    <input id="neu2" name="neu2" type="password" autocomplete="new-password" minlength="10" required>
-    <div class="knoepfe"><button class="knopf zweit" type="submit"><?= te('automatbereich.passwort_aendern') ?></button></div>
-  </form>
-</section>
+<?php else: ?>
+<?php if ($stuecke === []): ?><p class="leer"><?= te('automatbereich.keine_stuecke') ?></p><?php endif; ?>
+<ul class="liste-stuecke">
+<?php foreach ($stuecke as $s): ?>
+  <li class="karte">
+    <a href="/mein-bereich/stuecke/<?= (int) $s['id'] ?>"><strong><?= e((string) $s['artikelnummer']) ?></strong></a>
+    <span class="leise"> · <?= e(Stuecke::STATUS[$s['status']] ?? $s['status']) ?><?= $s['standort_name'] ? ' · ' . e((string) $s['standort_name']) : '' ?></span>
+    <br>
+    <?php if ($s['eingeloest_am'] !== null): ?><span class="marke-klein gut"><?= te('automatbereich.nachricht_geoeffnet') ?></span>
+    <?php elseif ($s['status'] === Stuecke::ENTWURF && !Stuecke::hatInhalt($s)): ?><span class="marke-klein warn"><?= te('automatbereich.nachricht_fehlt') ?></span>
+    <?php elseif ($s['status'] === Stuecke::ENTWURF): ?><span class="marke-klein"><?= te('automatbereich.wartet_auf_pruefung') ?></span><?php endif; ?>
+    <?php if ((int) $s['anfragen'] > 0): ?><span class="marke-klein"><?= te('automatbereich.anfragen_anzahl', ['anzahl' => (string) (int) $s['anfragen']]) ?></span><?php endif; ?>
+  </li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+</div>

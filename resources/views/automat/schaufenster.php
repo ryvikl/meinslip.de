@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=5">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=6">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
@@ -31,6 +31,8 @@ use MeinSlip\Http\Formularschutz;
   <div class="leiste__innen">
     <a class="marke" href="/"><?= marke() ?></a>
     <nav aria-label="<?= te('automat.nav_hauptnavigation') ?>">
+      <a href="/timeline"><?= te('automatprofil.timeline') ?></a>
+      <a href="/entdecken"><?= te('automatprofil.entdecken') ?></a>
       <a href="/shops"><?= te('automatshop.nav_shops') ?></a>
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
@@ -71,6 +73,22 @@ use MeinSlip\Http\Formularschutz;
     <p class="fuss__marke"><?= marke() ?></p>
   </div>
 </footer>
+<?php
+$ort = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+$profilZiel = ($anbieterinKonto ?? null) !== null ? '/mein-bereich' : ((($konto ?? null) !== null) ? '/konto' : '/konto/anmelden');
+$tabs = [
+    ['/', te('automat.tab_start'), 'M3 11.5L12 4l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', $ort === '/'],
+    ['/timeline', te('automatprofil.timeline'), 'M4 5h16v14H4zM4 10h16M9 10v9', str_starts_with($ort, '/timeline')],
+    ['/entdecken', te('automatprofil.entdecken'), 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', str_starts_with($ort, '/entdecken')],
+    ['/shops', te('automatshop.nav_shops'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6', str_starts_with($ort, '/shop')],
+    [$profilZiel, te('automat.tab_profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', str_starts_with($ort, '/konto') || str_starts_with($ort, '/mein-bereich')],
+];
+?>
+<nav class="tabs" aria-label="<?= te('automat.tab_leiste') ?>">
+  <?php foreach ($tabs as $i => [$ziel, $name, $pfad, $an]): ?>
+  <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><span><?= $name ?></span></a>
+  <?php endforeach; ?>
+</nav>
 <aside class="einwilligung" data-einwilligung hidden aria-label="<?= te('automat.einwilligung_titel') ?>">
   <p><strong><?= te('automat.einwilligung_titel') ?></strong> <?= te('automat.einwilligung_text') ?> <a href="/datenschutz"><?= te('automat.einwilligung_mehr') ?></a></p>
   <div class="einwilligung__knoepfe">
@@ -78,6 +96,7 @@ use MeinSlip\Http\Formularschutz;
     <button type="button" class="pille pille--klein" data-einwilligung-antwort="ja"><?= te('automat.einwilligung_ja') ?></button>
   </div>
 </aside>
+<script src="/assets/js/sozial.js?v=1" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
 </html>

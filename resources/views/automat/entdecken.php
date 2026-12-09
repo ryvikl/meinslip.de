@@ -1,0 +1,39 @@
+<?php
+use MeinSlip\Http\Formularschutz;
+/** @var array $stapel @var ?array $konto */
+$angemeldet = ($konto ?? null) !== null;
+?>
+<section class="wisch" data-wisch data-angemeldet="<?= $angemeldet ? '1' : '0' ?>">
+  <header class="wisch__kopf">
+    <h1><?= te('automatprofil.entdecken') ?></h1>
+    <p><?= te('automatprofil.entdecken_unter') ?></p>
+  </header>
+  <div class="wisch__stapel">
+    <?php foreach (array_reverse($stapel) as $r): ?>
+    <article class="wisch__karte" data-karte data-id="<?= (int) $r['id'] ?>">
+      <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="" draggable="false"><?php endif; ?>
+      <span class="wisch__marke wisch__marke--ja" aria-hidden="true"><?= te('automatprofil.merken') ?></span>
+      <span class="wisch__marke wisch__marke--nein" aria-hidden="true"><?= te('automatprofil.weiter') ?></span>
+      <div class="wisch__text">
+        <h2><?= e((string) $r['titel']) ?></h2>
+        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= !empty($r['ort']) ? ' · ' . e((string) $r['ort']) : '' ?></p>
+        <a href="<?= e('/shop/' . $r['shop_slug'] . '/' . (int) $r['id']) ?>"><?= te('automatprofil.ansehen') ?></a>
+      </div>
+    </article>
+    <?php endforeach; ?>
+    <div class="wisch__ende">
+      <p><strong><?= te('automatprofil.stapel_leer') ?></strong><?= te('automatprofil.stapel_leer_text') ?></p>
+      <?php if ($angemeldet): ?>
+      <form method="post" action="/entdecken/neu"><?= Formularschutz::feld() ?><button class="knopf" type="submit"><?= te('automatprofil.nochmal') ?></button></form>
+      <a class="knopf zweit" href="/konto#merkliste"><?= te('automatprofil.merkliste') ?></a>
+      <?php else: ?>
+      <a class="knopf" href="/konto/registrieren"><?= te('automatshop.konto_anlegen') ?></a>
+      <?php endif; ?>
+    </div>
+  </div>
+  <form class="wisch__knoepfe" data-wisch-form><?= Formularschutz::feld() ?>
+    <button type="button" class="wisch__knopf wisch__knopf--nein" data-wisch-knopf="nein" aria-label="<?= te('automatprofil.weiter') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" class="wisch__knopf wisch__knopf--ja" data-wisch-knopf="ja" aria-label="<?= te('automatprofil.merken') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></button>
+  </form>
+  <?php if (!$angemeldet): ?><p class="wisch__hinweis"><?= te('automatprofil.wisch_gast') ?> <a href="/konto/anmelden?weiter=/konto"><?= te('automat.nav_anmelden') ?></a></p><?php endif; ?>
+</section>

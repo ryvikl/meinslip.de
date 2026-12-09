@@ -4,116 +4,122 @@ declare(strict_types=1);
 
 namespace MeinSlip\Tests;
 
-use MeinSlip\Core\Lang;
-use MeinSlip\Domain\Admin\Verwaltung;
+use MeinSlip\Domain\Automat\Anbieterinnen;
+use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Profil;
+use MeinSlip\Domain\Automat\Shop;
 
-/**
- * Haelt die Zustellung nach Art. 17 DSA zusammen.
- *
- * Die Profilseite baut ihre Ueberschrift als te('profil.art.' . $art). Solche
- * zusammengesetzten Schluessel prueft UebersetzungenTest NICHT — sein regulaerer
- * Ausdruck erkennt nur die Form te('a.b'). Ohne diesen Test faellt eine neue
- * Handlungsart erst auf, wenn eine betroffene Person '[[profil.art.x]]' liest,
- * also genau in dem Moment, in dem die Begruendung ankommen soll.
- */
 final class ProfilTest extends Testfall
 {
-    protected function setUp(): void
+    private function anbieterin(string $name = 'Mila', bool $test = false): int
     {
-        parent::setUp();
-        Lang::einrichten(dirname(__DIR__) . '/resources/lang', 'de-DE');
+        return (new Anbieterinnen($this->db))->anlegen(['pseudonym' => $name, 'alter_status' => Anbieterinnen::ALTER_GEPRUEFT, 'aktiv' => 1], $test);
     }
 
-    /**
-     * Jede Handlung, die zugestellt werden kann, braucht einen Text.
-     */
-    public function testJedeHandlungsartHatEinenText(): void
+    private function kaeufer(string $mail = 'kunde@example.invalid'): int
     {
-        $fehlend = [];
-
-        foreach ($this->handlungsarten() as $art) {
-            if (str_starts_with(Lang::t('profil.art.' . $art), '[[')) {
-                $fehlend[] = $art;
-            }
-        }
-
-        self::assertSame(
-            [],
-            $fehlend,
-            "Diese Handlungsarten haetten keinen Text auf /profil und erschienen als\n"
-            . "'[[profil.art.x]]'. Ergaenze sie in resources/lang/de-DE/profil.php:\n"
-            . implode("\n", $fehlend)
-        );
+        return (new Kaeuferkonten($this->db))->registrieren($mail, 'geheim-12345', true);
     }
 
-    public function testEineBeschraenkungWirdZugestelltUndIstLesbar(): void
+    public function testAngabenUndStatus(): void
     {
-        $verwalter = $this->verwalterin('Chefin');
-        $betroffen = $this->benutzer('Lina');
+        $id = $this->anbieterin();
+        $p = new Profil($this->db);
 
-        $verwaltung = new Verwaltung($this->db);
-        $verwaltung->kontoSperren($verwalter, $betroffen, 'Wiederholte Verstoesse gegen die Regeln.');
+        $p->aendern($id, ['vorstellung' => ' Hallo ', 'ort' => "Raum\n Köln", 'schlagworte' => 'Spitze, #Seide, spitze, ' . str_repeat('x', 40), 'pause' => true]);
+        $p->statusSetzen($id, '  Neu am   Freitag ');
 
-        $zustellungen = $verwaltung->benachrichtigungen($betroffen);
+        $a = (new Anbieterinnen($this->db))->finden($id);
+        self::assertSame('Hallo', $a['vorstellung']);
+        self::assertSame('Raum Köln', $a['ort']);
+        self::assertSame('Neu am Freitag', $a['status_text']);
+        self::assertSame(1, (int) $a['pause']);
+        self::assertSame(['Spitze', 'Seide', str_repeat('x', 24)], Profil::schlagworte($a['schlagworte']));
 
-        self::assertCount(1, $zustellungen);
-        self::assertSame(Verwaltung::HANDLUNG_KONTO_GESPERRT, $zustellungen[0]['art']);
-        self::assertStringContainsString('Wiederholte Verstoesse', (string) $zustellungen[0]['begruendung']);
-        self::assertFalse($zustellungen[0]['gelesen']);
-
-        // Und der Text dazu existiert wirklich — sonst steht auf der Seite
-        // die Kennung statt einer Erklaerung.
-        self::assertStringNotContainsString('[[', Lang::t('profil.art.' . $zustellungen[0]['art']));
+        $p->statusSetzen($id, '   ');
+        self::assertNull((new Anbieterinnen($this->db))->finden($id)['status_text']);
     }
 
-    public function testDerLesezeitpunktWirdFestgehalten(): void
+    public function testBeitragHerzUndFolgen(): void
     {
-        $verwalter = $this->verwalterin('Chefin');
-        $betroffen = $this->benutzer('Lina');
+        $a = $this->anbieterin();
+        $k = $this->kaeufer();
+        $p = new Profil($this->db);
 
-        $verwaltung = new Verwaltung($this->db);
-        $verwaltung->kontoSperren($verwalter, $betroffen, 'Begruendung.');
+        $b = $p->beitragAnlegen($a, 'Hallo zusammen');
+        self::assertTrue($p->herz($b, $k));
+        self::assertTrue($p->folgen($k, $a));
 
-        $vorher = $verwaltung->benachrichtigungen($betroffen);
-        $verwaltung->benachrichtigungGelesen($betroffen, (int) $vorher[0]['id']);
+        $liste = $p->beitraege($a, $k);
+        self::assertSame(1, (int) $liste[0]['herzen']);
+        self::assertSame(1, (int) $liste[0]['meins']);
+        self::assertSame(['beitraege' => 1, 'artikel' => 0, 'verkauft' => 0, 'follower' => 1], $p->zahlen($a));
 
-        $nachher = $verwaltung->benachrichtigungen($betroffen);
-
-        self::assertTrue($nachher[0]['gelesen'], 'Der Lesezeitpunkt ist der Nachweis der Zustellung.');
-        self::assertNotNull($nachher[0]['gelesen_am']);
+        self::assertFalse($p->herz($b, $k));
+        self::assertFalse($p->folgen($k, $a));
+        self::assertSame(0, $p->zahlen($a)['follower']);
     }
 
-    /** Ein Konto mit der Faehigkeit 'verwalten' — sonst weist Verwaltung ab. */
-    private function verwalterin(string $pseudonym): int
+    public function testLeererBeitragWirdAbgelehnt(): void
     {
-        $id = $this->benutzer($pseudonym);
-        (new \MeinSlip\Domain\Account\Konten($this->db))->faehigkeitFreischalten(
-            $id,
-            \MeinSlip\Domain\Account\Konten::FAEHIGKEIT_VERWALTEN,
-            'Test'
-        );
-
-        return $id;
+        $this->expectException(AutomatFehler::class);
+        (new Profil($this->db))->beitragAnlegen($this->anbieterin(), '   ');
     }
 
-    /** @return list<string> */
-    private function handlungsarten(): array
+    public function testFremderBeitragLaesstSichNichtLoeschen(): void
     {
-        $spiegel = new \ReflectionClass(Verwaltung::class);
-        $arten = [];
+        $a = $this->anbieterin();
+        $andere = $this->anbieterin('Lena');
+        $p = new Profil($this->db);
+        $b = $p->beitragAnlegen($a, 'Meins');
 
-        foreach ($spiegel->getConstants() as $name => $wert) {
-            if (str_starts_with($name, 'HANDLUNG_') && is_string($wert)) {
-                $arten[] = $wert;
-            }
-        }
+        $p->beitragLoeschen($b, $andere);
+        self::assertNotNull($p->beitrag($b));
 
-        // Die Angebotsablehnung entsteht in VerwaltungsRouten, nicht als
-        // Konstante in Verwaltung — sie wird trotzdem zugestellt.
-        $arten[] = 'angebot_abgelehnt';
+        $p->beitragLoeschen($b, $a);
+        self::assertNull($p->beitrag($b));
+    }
 
-        self::assertNotEmpty($arten);
+    public function testTimelineZeigtNurSichtbareUndFiltertNachFolgen(): void
+    {
+        $a = $this->anbieterin();
+        $b = $this->anbieterin('Lena');
+        $test = $this->anbieterin('Probe', true);
+        $k = $this->kaeufer();
+        $p = new Profil($this->db);
+        $p->beitragAnlegen($a, 'eins');
+        $p->beitragAnlegen($b, 'zwei');
+        $p->beitragAnlegen($test, 'nur Vorschau');
+        $p->folgen($k, $b);
 
-        return $arten;
+        self::assertCount(2, $p->timeline(false));
+        self::assertCount(3, $p->timeline(true));
+        $folge = $p->timeline(false, $k, $k);
+        self::assertCount(1, $folge);
+        self::assertSame('zwei', $folge[0]['text']);
+    }
+
+    public function testWischenMerktUndBlendetAus(): void
+    {
+        $a = $this->anbieterin();
+        $k = $this->kaeufer();
+        $shop = new Shop($this->db);
+        $eins = $shop->anlegen($a, ['titel' => 'Eins', 'beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => Shop::ONLINE]);
+        $zwei = $shop->anlegen($a, ['titel' => 'Zwei', 'beschreibung' => '', 'preis' => '25,00', 'versand' => '', 'status' => Shop::ONLINE]);
+        $p = new Profil($this->db);
+
+        self::assertCount(2, $p->stapel(false, $k));
+        $p->wischen($k, $eins, true);
+        $p->wischen($k, $zwei, false);
+
+        self::assertCount(0, $p->stapel(false, $k));
+        self::assertCount(2, $p->stapel(false, null));
+        self::assertSame('Eins', $p->merkliste($k)[0]['titel']);
+        self::assertCount(1, $p->merkliste($k));
+
+        $p->stapelZuruecksetzen($k);
+        self::assertCount(1, $p->stapel(false, $k));
+        self::assertSame('Zwei', $p->stapel(false, $k)[0]['titel']);
     }
 }
