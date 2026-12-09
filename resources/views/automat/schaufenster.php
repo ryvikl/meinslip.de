@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=14">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=15">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -53,6 +53,7 @@ use MeinSlip\Http\Formularschutz;
     <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null):
         $plus = ($anbieterinKonto ?? null) !== null
             ? [
+                ['/mein-bereich/story', te('automatplus.story'), 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M8 12h8'],
                 ['/mein-bereich#neu', te('automatplus.beitrag'), 'M4 5h16v14H4zM4 15l4.5-4.5 4 4 3-3L20 16'],
                 ['/mein-bereich/artikel/neu', te('automatplus.artikel'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M12 12v5M9.5 14.5h5'],
                 ['/mein-bereich#status-form', te('automatplus.status'), 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2'],
@@ -145,7 +146,7 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=5" defer></script>
+<script src="/assets/js/sozial.js?v=6" defer></script>
 <script src="/assets/js/pwa.js?v=1" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

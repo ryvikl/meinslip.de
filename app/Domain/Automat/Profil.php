@@ -108,7 +108,7 @@ final class Profil
     }
 
     /** @param array<string,mixed> $datei @return array{bild:string,vorschau:string} */
-    private function bildAnnehmen(array $datei): array
+    public function bildAnnehmen(array $datei): array
     {
         $verzeichnis = Medien::verzeichnis();
         if (!is_dir($verzeichnis) && !mkdir($verzeichnis, 0770, true) && !is_dir($verzeichnis)) {
@@ -126,7 +126,7 @@ final class Profil
         return ['bild' => basename($ergebnis['pfad']), 'vorschau' => basename($ergebnis['vorschau_pfad'])];
     }
 
-    private static function dateiWeg(?string $name): void
+    public static function dateiWeg(?string $name): void
     {
         $pfad = $name === null ? null : Medien::pfad($name);
         if ($pfad !== null) {

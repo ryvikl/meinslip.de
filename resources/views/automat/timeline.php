@@ -10,6 +10,16 @@ $letzte = $beitraege === [] ? 0 : (int) $beitraege[count($beitraege) - 1]['id'];
       <a href="<?= ($konto ?? null) === null ? '/konto/anmelden' : '/timeline?nur=folge' ?>"<?= $nurFolge ? ' aria-current="true"' : '' ?>><?= te('automatprofil.folge_ich') ?></a>
     </nav>
   </header>
+  <?php if (!empty($stories)): ?>
+  <ul class="story-leiste" aria-label="<?= te('automatstory.stories') ?>">
+    <?php foreach ($stories as $x): ?>
+    <li><a href="<?= e('/story/' . $x['shop_slug']) ?>"<?= $x['offen'] ? '' : ' class="gesehen"' ?>>
+      <span class="profil__bild"><?php if (!empty($x['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $x['id'] ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $x['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
+      <span class="story-leiste__name"><?= e((string) $x['pseudonym']) ?></span>
+    </a></li>
+    <?php endforeach; ?>
+  </ul>
+  <?php endif; ?>
   <?php if ($beitraege === []): ?>
   <p class="leer"><?= te($nurFolge ? 'automatprofil.timeline_leer_folge' : 'automatprofil.timeline_leer') ?> <a href="/shops"><?= te('automatprofil.shops_ansehen') ?></a></p>
   <?php endif; ?>
