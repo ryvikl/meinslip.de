@@ -66,7 +66,40 @@ final class Chat
         return $name !== '' ? $name : t('automatshop.kaeufer_nr', ['nr' => (string) (int) $u['kaeufer_id']]);
     }
 
-    public function senden(int $unterhaltungId, string $von, string $text, ?int $artikelId = null, bool $kaufanfrage = false): int
+    /**
+     * Foto oder Sprachnachricht fuer den Chat annehmen.
+     *
+     * @param array<string,mixed> $datei ein Eintrag aus $_FILES
+     * @param (callable(string):bool)|null $istHochgeladen nur fuer Tests
+     * @return array{art:string,datei:string,typ:string}
+     */
+    public function anhangAnnehmen(array $datei, ?callable $istHochgeladen = null): array
+    {
+        $fehler = (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($fehler === UPLOAD_ERR_INI_SIZE || $fehler === UPLOAD_ERR_FORM_SIZE) {
+            throw new AutomatFehler('Die Datei ist größer, als der Server annimmt.');
+        }
+        $quelle = (string) ($datei['tmp_name'] ?? '');
+        if ($fehler !== UPLOAD_ERR_OK || !($istHochgeladen ?? static fn (string $p): bool => is_uploaded_file($p))($quelle)) {
+            throw new AutomatFehler('Die Datei kam nicht vollständig an.');
+        }
+        $erkannt = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($quelle);
+        if (str_starts_with($erkannt, 'image/')) {
+            $bild = (new Profil($this->db, $istHochgeladen))->bildAnnehmen($datei);
+            Profil::dateiWeg($bild['vorschau']);
+
+            return ['art' => 'bild', 'datei' => $bild['bild'], 'typ' => 'image/jpeg'];
+        }
+        if ((int) filesize($quelle) > 5 * 1024 * 1024) {
+            throw new AutomatFehler('Sprachnachrichten dürfen höchstens 5 MB groß sein.');
+        }
+        [$name, $typ] = Audio::speichern($quelle, $istHochgeladen === null);
+
+        return ['art' => 'audio', 'datei' => $name, 'typ' => $typ];
+    }
+
+    /** @param array{art:string,datei:string,typ:string}|null $anhang aus anhangAnnehmen() */
+    public function senden(int $unterhaltungId, string $von, string $text, ?int $artikelId = null, bool $kaufanfrage = false, ?array $anhang = null): int
     {
         if (!in_array($von, [self::KAEUFER, self::ANBIETERIN], true)) {
             throw new AutomatFehler('Unbekannter Absender.');
@@ -81,7 +114,7 @@ final class Chat
             throw new AutomatFehler('Zwischen euch ist eine Blockade gesetzt. Nachrichten gehen gerade nicht.');
         }
         $text = trim(str_replace("\r\n", "\n", $text));
-        if ($text === '') {
+        if ($text === '' && $anhang === null) {
             throw new AutomatFehler('Die Nachricht ist leer.');
         }
         if (mb_strlen($text) > self::MAX_ZEICHEN) {
@@ -102,13 +135,16 @@ final class Chat
 
         $jetzt = Zeit::jetzt();
 
-        return $this->db->transaktion(function () use ($unterhaltungId, $von, $text, $artikelId, $kaufanfrage, $jetzt): int {
+        return $this->db->transaktion(function () use ($unterhaltungId, $von, $text, $artikelId, $kaufanfrage, $jetzt, $anhang): int {
             $id = $this->db->einfuegen('automat_chat_nachrichten', [
                 'unterhaltung_id' => $unterhaltungId,
                 'von' => $von,
                 'text' => $text,
                 'artikel_id' => $artikelId,
                 'ist_kaufanfrage' => $kaufanfrage ? 1 : 0,
+                'datei' => $anhang['datei'] ?? null,
+                'datei_art' => $anhang['art'] ?? null,
+                'datei_typ' => $anhang['typ'] ?? null,
                 'angelegt_am' => $jetzt,
             ]);
             $spalte = $von === self::KAEUFER ? 'kaeufer_gelesen_am' : 'anbieterin_gelesen_am';
@@ -116,6 +152,18 @@ final class Chat
 
             return $id;
         });
+    }
+
+    /** Anhang einer Nachricht dieser Unterhaltung. @return array{pfad:string,typ:string,art:string}|null */
+    public function anhang(int $unterhaltungId, int $nachrichtId): ?array
+    {
+        $n = $this->db->eine('SELECT datei, datei_art, datei_typ FROM automat_chat_nachrichten WHERE id = ? AND unterhaltung_id = ?', [$nachrichtId, $unterhaltungId]);
+        if ($n === null || $n['datei'] === null) {
+            return null;
+        }
+        $pfad = $n['datei_art'] === 'audio' ? Audio::pfad((string) $n['datei']) : Medien::pfad((string) $n['datei']);
+
+        return $pfad === null ? null : ['pfad' => $pfad, 'typ' => (string) $n['datei_typ'], 'art' => (string) $n['datei_art']];
     }
 
     /** @return list<array<string,mixed>> */

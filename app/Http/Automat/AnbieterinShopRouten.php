@@ -41,6 +41,12 @@ final class AnbieterinShopRouten
 
         $router->get($w . '/nachrichten', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->postfach($ich)));
         $router->get($w . '/nachrichten/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->unterhaltung($ich, (int) $p['id'])));
+        $router->get($w . '/nachrichten/{id}/datei/{n}', $this->geschuetzt(function (Request $a, array $ich, array $p): Response {
+            $anhang = $this->eigeneUnterhaltung($ich, (int) $p['id']) === null ? null : (new Chat($this->k->db()))->anhang((int) $p['id'], (int) $p['n']);
+
+            return $anhang === null ? Response::text('Nicht gefunden', 404)
+                : Response::dateiBereich($anhang['pfad'], $anhang['typ'], $a->kopfzeile('range'), ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+        }));
         $router->post($w . '/nachrichten/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->antworten($a, $ich, (int) $p['id'])));
         $router->post($w . '/nachrichten/{id}/sperren', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->sperren($a, $ich, (int) $p['id'])));
     }
@@ -281,7 +287,10 @@ final class AnbieterinShopRouten
             return Response::text('Nicht gefunden', 404);
         }
         try {
-            (new Chat($this->k->db()))->senden($id, Chat::ANBIETERIN, (string) ($a->formular['text'] ?? ''));
+            $chat = new Chat($this->k->db());
+            $datei = $_FILES['anhang'] ?? null;
+            $anhang = is_array($datei) && !is_array($datei['error'] ?? null) && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE ? $chat->anhangAnnehmen($datei) : null;
+            $chat->senden($id, Chat::ANBIETERIN, (string) ($a->formular['text'] ?? ''), null, false, $anhang);
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::W . '/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }

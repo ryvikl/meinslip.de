@@ -19,6 +19,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
   <a class="knopf klein zweit" href="<?= e('/shop/' . $slug) ?>"><?= te('automatprofil.ansehen') ?></a>
   <a class="knopf klein zweit" href="/mein-bereich/nachrichten"><?= te('automatshop.nachrichten') ?><?= $ungelesen > 0 ? ' (' . (int) $ungelesen . ')' : '' ?></a>
+  <a class="knopf klein zweit" href="/mein-bereich/wuensche"><?= te('automatwunsch.titel') ?><?= !empty($wuenscheOffen) ? ' (' . (int) $wuenscheOffen . ')' : '' ?></a>
   <a class="knopf klein zweit profil__zahnrad" href="/mein-bereich/einstellungen" aria-label="<?= te('automatprofil.einstellungen') ?>"><span aria-hidden="true">⚙</span></a>
 </div>
 
@@ -41,7 +42,8 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <label for="text"><?= te('automatprofil.neuer_beitrag') ?></label>
   <textarea id="text" name="text" maxlength="1000" placeholder="<?= te('automatprofil.beitrag_platzhalter') ?>"></textarea>
   <div class="neuer-beitrag__fuss">
-    <label class="datei-knopf"><input type="file" name="bild" accept="image/jpeg,image/png,image/webp"><span><?= te('automatprofil.foto_dazu') ?></span></label>
+    <label class="datei-knopf"><input type="file" name="bild" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"><span><?= te('automatmedien.foto_oder_video') ?></span></label>
+    <label class="haekchen"><input type="checkbox" name="nur_follower" value="1"> <?= te('automatmedien.nur_follower') ?></label>
     <button class="knopf klein" type="submit"><?= te('automatprofil.posten') ?></button>
   </div>
 </form>

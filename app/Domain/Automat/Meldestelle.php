@@ -12,7 +12,7 @@ use MeinSlip\Core\Database;
  */
 final class Meldestelle
 {
-    public const ZIELE = ['beitrag', 'kommentar', 'artikel', 'shop', 'kaeufer'];
+    public const ZIELE = ['beitrag', 'kommentar', 'artikel', 'bewertung', 'shop', 'kaeufer'];
     public const GRUENDE = ['spam', 'belaestigung', 'minderjaehrig', 'betrug', 'verboten', 'sonstiges'];
     public const MAX_JE_TAG = 20;
 
@@ -100,6 +100,9 @@ final class Meldestelle
                         (new Profil($this->db))->beitragLoeschen($zielId, (int) $b['anbieterin_id']);
                     }
                     break;
+                case 'bewertung':
+                    $this->db->ausfuehren('DELETE FROM automat_bewertungen WHERE id = ?', [$zielId]);
+                    break;
                 case 'artikel':
                     $this->db->ausfuehren("UPDATE automat_artikel SET status = 'entwurf' WHERE id = ?", [$zielId]);
                     break;
@@ -121,6 +124,7 @@ final class Meldestelle
             'beitrag' => $this->db->eine('SELECT b.text, a.pseudonym AS wer, a.id AS anb FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id WHERE b.id = ?', [$id]),
             'kommentar' => $this->db->eine('SELECT c.text, COALESCE(k.name, a.pseudonym) AS wer, c.beitrag_id FROM automat_kommentare c LEFT JOIN automat_kaeufer k ON k.id = c.kaeufer_id LEFT JOIN automat_anbieterinnen a ON a.id = c.anbieterin_id WHERE c.id = ?', [$id]),
             'artikel' => $this->db->eine('SELECT r.titel AS text, a.pseudonym AS wer, a.shop_slug FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id WHERE r.id = ?', [$id]),
+            'bewertung' => $this->db->eine('SELECT b.text, k.name AS wer, a.shop_slug FROM automat_bewertungen b JOIN automat_kaeufer k ON k.id = b.kaeufer_id JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id WHERE b.id = ?', [$id]),
             'shop' => $this->db->eine('SELECT vorstellung AS text, pseudonym AS wer, shop_slug FROM automat_anbieterinnen WHERE id = ?', [$id]),
             'kaeufer' => $this->db->eine('SELECT email AS text, name AS wer FROM automat_kaeufer WHERE id = ?', [$id]),
             default => null,
@@ -132,6 +136,7 @@ final class Meldestelle
             'beitrag' => '/beitrag/' . $id,
             'kommentar' => '/beitrag/' . (int) $z['beitrag_id'] . '#kommentar-' . $id,
             'artikel' => '/shop/' . $z['shop_slug'] . '/' . $id,
+            'bewertung' => '/shop/' . $z['shop_slug'] . '?zeige=bewertungen',
             'shop' => '/admin/anbieterinnen/' . $id,
             default => null,
         };
