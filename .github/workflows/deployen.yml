@@ -230,7 +230,7 @@ jobs:
           SSH_ZIEL: ${{ secrets.SSH_ZIEL }}
         run: |
           ssh "${SSH_BENUTZER}@${SSH_HOST}" \
-            "mkdir -p '${SSH_ZIEL}/storage/logs' '${SSH_ZIEL}/storage/uploads' && chmod -R 775 '${SSH_ZIEL}/storage'"
+            "mkdir -p '${SSH_ZIEL}/storage/logs' '${SSH_ZIEL}/storage/uploads' '${SSH_ZIEL}/storage/audio' '${SSH_ZIEL}/storage/automat-medien' && chmod -R 770 '${SSH_ZIEL}/storage'"
 
       - name: Konfiguration auf dem Server prüfen
         env:
@@ -299,7 +299,7 @@ jobs:
           for versuch in 1 2 3 4 5; do
             if antwort=$(curl -sS --fail-with-body --max-time 20 "${auth[@]}" "${SEITE}/zustand"); then
               echo "$antwort"
-              if echo "$antwort" | grep -q '"hauptbuch":"ausgeglichen"'; then
+              if echo "$antwort" | grep -q '"datenbank":"ok"'; then
                 echo "Betrieb in Ordnung."
                 exit 0
               fi

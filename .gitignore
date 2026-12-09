@@ -42,6 +42,9 @@ sftp-config.json
 # In der Git-Historie wäre dieses Löschdatum wirkungslos: Ein Bild aus der
 # Historie zu entfernen heißt, jede Kopie des Repositories neu zu schreiben.
 /storage/belege/
+# Sprachnachrichten der Anbieterinnen (Audio::verzeichnis()).
+/storage/audio/
+/storage/automat-medien/
 /public/uploads/
 
 # === Datenbank-Abzüge ===

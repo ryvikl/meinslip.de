@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Http\Automat;
+
+use MeinSlip\Core\Database;
+use MeinSlip\Core\Env;
+use MeinSlip\Core\Request;
+use MeinSlip\Core\Response;
+use MeinSlip\Core\View;
+use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\Einstellungen;
+use MeinSlip\Domain\Automat\Kaeuferkonten;
+
+/**
+ * Gemeinsames fuer oeffentliche Seiten und Adminbereich: Datenbank,
+ * Einstellungen, Anmeldung, Vorschau und Cookies.
+ *
+ * Vorschau heisst: Wer im Adminbereich angemeldet ist oder den geheimen
+ * Vorschau-Link geoeffnet hat, sieht die Website auch vor der
+ * Veroeffentlichung, und nur diese Personen sehen Testdaten.
+ */
+final class Kontext
+{
+    public const ADMIN_COOKIE = 'ms_admin';
+    public const VORSCHAU_COOKIE = 'ms_vorschau';
+    public const KONTO_COOKIE = 'ms_konto';
+
+    private ?Database $db = null;
+
+    /** @var array<string,mixed>|null|false false = noch nicht ermittelt */
+    private array|null|false $admin = false;
+
+    public function __construct(
+        public readonly string $wurzel,
+        public readonly View $ansicht,
+    ) {
+    }
+
+    public function db(): Database
+    {
+        return $this->db ??= Database::ausEnv();
+    }
+
+    /** Nur fuer Tests. */
+    public function dbSetzen(Database $db): void
+    {
+        $this->db = $db;
+    }
+
+    public function einstellungen(): Einstellungen
+    {
+        return new Einstellungen($this->db());
+    }
+
+    /** @return array<string,mixed>|null */
+    public function admin(): ?array
+    {
+        if ($this->admin === false) {
+            $token = $_COOKIE[self::ADMIN_COOKIE] ?? null;
+            $this->admin = is_string($token) ? (new AdminZugang($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->admin;
+    }
+
+    /** @var array<string,mixed>|null|false */
+    private array|null|false $kaeufer = false;
+
+    /** Angemeldetes Kaeuferkonto oder null. @return array<string,mixed>|null */
+    public function kaeufer(): ?array
+    {
+        if ($this->kaeufer === false) {
+            $token = $_COOKIE[self::KONTO_COOKIE] ?? null;
+            $this->kaeufer = is_string($token) ? (new Kaeuferkonten($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->kaeufer;
+    }
+
+    public function vorschauToken(): ?string
+    {
+        $schluessel = Env::get('APP_SCHLUESSEL', '') ?? '';
+        if (strlen($schluessel) < 32) {
+            return null;
+        }
+
+        return substr(hash_hmac('sha256', 'vorschau-v1', $schluessel), 0, 32);
+    }
+
+    public function istVorschau(): bool
+    {
+        if ($this->admin() !== null) {
+            return true;
+        }
+        $token = $this->vorschauToken();
+        $cookie = $_COOKIE[self::VORSCHAU_COOKIE] ?? '';
+
+        return $token !== null && is_string($cookie) && hash_equals($token, $cookie);
+    }
+
+    public function istSichtbar(): bool
+    {
+        return $this->einstellungen()->veroeffentlicht() || $this->istVorschau();
+    }
+
+    public static function verschluesselt(): bool
+    {
+        return ($_SERVER['HTTPS'] ?? '') === 'on'
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    }
+
+    /** @param array<string,mixed> $optionen */
+    public static function cookie(string $name, string $wert, int $sekunden, string $pfad = '/', string $samesite = 'Lax'): void
+    {
+        if (headers_sent()) {
+            return;
+        }
+        setcookie($name, $wert, [
+            'expires' => $sekunden > 0 ? time() + $sekunden : time() - 3600,
+            'path' => $pfad,
+            'secure' => self::verschluesselt(),
+            'httponly' => true,
+            'samesite' => $samesite,
+        ]);
+    }
+
+    public static function quelle(): string
+    {
+        return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unbekannt');
+    }
+
+    /** @param array<string,mixed> $daten */
+    public function seite(string $vorlage, array $daten = [], int $status = 200): Response
+    {
+        $einstellungen = $this->einstellungen()->alle();
+
+        $html = $this->ansicht->rendern($vorlage, $daten + [
+            '__layout' => 'automat.layout',
+            'titel' => 'MeinSlip',
+            'einstellungen' => $einstellungen,
+            'vorschau' => $this->istVorschau() && $einstellungen['veroeffentlicht'] !== '1',
+            'testmodus' => $this->istVorschau(),
+            'konto' => $this->kaeufer(),
+        ]);
+
+        return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    /** @param array<string,mixed> $daten */
+    public function adminSeite(string $vorlage, array $daten = [], int $status = 200): Response
+    {
+        $html = $this->ansicht->rendern($vorlage, $daten + [
+            '__layout' => 'admin.layout',
+            'titel' => 'Admin',
+            'admin' => $this->admin(),
+            'meldung' => self::meldungHolen(),
+        ]);
+
+        return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    /** Kurze Rueckmeldung ueber eine Weiterleitung hinweg. */
+    public static function meldung(string $text, string $art = 'ok'): void
+    {
+        self::cookie('ms_meldung', $art . '|' . $text, 60, '/admin');
+    }
+
+    /** @return array{art:string,text:string}|null */
+    private static function meldungHolen(): ?array
+    {
+        $wert = $_COOKIE['ms_meldung'] ?? null;
+        if (!is_string($wert) || !str_contains($wert, '|')) {
+            return null;
+        }
+        self::cookie('ms_meldung', '', -1, '/admin');
+        [$art, $text] = explode('|', $wert, 2);
+
+        return ['art' => $art === 'fehler' ? 'fehler' : 'ok', 'text' => mb_substr($text, 0, 300)];
+    }
+
+    public function basisUrl(): string
+    {
+        $url = rtrim((string) (Env::get('APP_URL', '') ?? ''), '/');
+        if ($url !== '') {
+            return $url;
+        }
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+
+        return (self::verschluesselt() ? 'https://' : 'http://') . $host;
+    }
+}

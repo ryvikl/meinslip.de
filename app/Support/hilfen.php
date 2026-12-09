@@ -64,3 +64,19 @@ if (!function_exists('prozent')) {
         return rtrim(rtrim(number_format($wert, 2, ',', '.'), '0'), ',') . ' %';
     }
 }
+
+if (!function_exists('geld_kurz')) {
+    /** Wie geld(), aber ohne ",00" bei glatten Betraegen: 4000 wird "40 €". */
+    function geld_kurz(int $cent): string
+    {
+        return $cent % 100 === 0 ? number_format($cent / 100, 0, ',', '.') . ' €' : geld($cent);
+    }
+}
+
+if (!function_exists('marke')) {
+    /** Der Schriftzug mit farbigem zweiten Teil. Produktname, wird nicht uebersetzt. */
+    function marke(): string
+    {
+        return 'Mein<span>Slip</span>';
+    }
+}

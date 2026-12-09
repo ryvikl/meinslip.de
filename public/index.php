@@ -9,8 +9,8 @@ declare(strict_types=1);
  * dieses Verzeichnis. Alles ausserhalb von public/ ist damit nicht ueber das
  * Web erreichbar — zusaetzlich abgesichert durch .htaccess.
  *
- * Diese Datei richtet nur ein und liefert aus. Die Routen stehen in
- * app/Http/Routen.php.
+ * Diese Datei richtet nur ein und liefert aus. Die Routen des Automaten
+ * stehen in app/Http/Automat/.
  */
 
 use MeinSlip\Core\Autoloader;
@@ -20,6 +20,9 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Core\View;
+use MeinSlip\Http\Automat\AdminRouten;
+use MeinSlip\Http\Automat\Kontext as AutomatKontext;
+use MeinSlip\Http\Automat\OeffentlicheRouten;
 use MeinSlip\Http\MarktRouten;
 use MeinSlip\Http\MedienRouten;
 use MeinSlip\Http\MeldeRouten;
@@ -49,33 +52,25 @@ error_reporting($debug ? E_ALL : E_ALL & ~E_DEPRECATED);
 $router = new Router();
 $ansicht = new View($wurzel . '/resources/views');
 
-// Acht Routenklassen statt einer: Grundseiten, Marktplatz, Nachrichten,
-// Termine, Medien, Verifizierung, Meldeweg, Verwaltung. Die Trennung ist keine
-// Kosmetik — sie haelt den Verwaltungsbereich in einer eigenen Datei mit
-// eigener Zugangspruefung, statt ihn zwischen oeffentliche Routen zu mischen,
-// wo eine vergessene Pruefung nicht auffiele.
-//
-// Der Meldeweg steht bewusst daneben und nicht darin: Er ist die einzige
-// Rechtfertigung dafuer, dass Angebote ohne Vorabpruefung erscheinen
-// (Art. 16 DSA). Wer ihn ausbaut, muss die Vorabpruefung zurueckbauen.
-//
-// EINE Reihenfolge ist tragend: Routen darf '/nachrichten' nicht mehr
-// registrieren, sonst verdeckt der alte Platzhalter den echten Chat — der
-// Router nimmt den ersten Treffer. Der Kommentar in Routen::seiten() haelt
-// das fest. Sonst teilen sich die Klassen keinen Pfad.
-(new Routen($wurzel, $ansicht))->registrieren($router);
-(new MarktRouten($wurzel, $ansicht))->registrieren($router);
-(new NachrichtenRouten($wurzel, $ansicht))->registrieren($router);
-// Termine haengen an einer Unterhaltung und stehen deshalb direkt hinter dem
-// Chat. Eigene Wurzel '/termine', keine Ueberschneidung mit einer anderen
-// Klasse — die Reihenfolge ist hier also frei und nur der Lesbarkeit geschuldet.
-(new TerminRouten($wurzel, $ansicht))->registrieren($router);
-(new MedienRouten($wurzel, $ansicht))->registrieren($router);
-// Verifizierung und Altersschranke. Sie steht vor der Verwaltung, weil sie die
-// nutzerseitige Haelfte ist — die Entscheidung darueber faellt drinnen.
-(new VerifizierungsRouten($wurzel, $ansicht))->registrieren($router);
-(new MeldeRouten($wurzel, $ansicht))->registrieren($router);
-(new VerwaltungsRouten($wurzel, $ansicht))->registrieren($router);
+// Zuerst der Verkaufsautomat: oeffentliche Seiten, QR-Codes und /admin.
+// Der Router nimmt den ersten Treffer, deshalb gehoert '/' damit dem
+// Automaten.
+$automat = new AutomatKontext($wurzel, $ansicht);
+(new OeffentlicheRouten($automat))->registrieren($router);
+(new AdminRouten($automat))->registrieren($router);
+
+// Der fruehere Marktplatz bleibt im Code, ist aber abgeschaltet. Erst mit
+// MARKTPLATZ_AKTIV=true in der .env werden seine Routen wieder erreichbar.
+if (Env::bool('MARKTPLATZ_AKTIV', false)) {
+    (new Routen($wurzel, $ansicht))->registrieren($router);
+    (new MarktRouten($wurzel, $ansicht))->registrieren($router);
+    (new NachrichtenRouten($wurzel, $ansicht))->registrieren($router);
+    (new TerminRouten($wurzel, $ansicht))->registrieren($router);
+    (new MedienRouten($wurzel, $ansicht))->registrieren($router);
+    (new VerifizierungsRouten($wurzel, $ansicht))->registrieren($router);
+    (new MeldeRouten($wurzel, $ansicht))->registrieren($router);
+    (new VerwaltungsRouten($wurzel, $ansicht))->registrieren($router);
+}
 
 try {
     $antwort = $router->behandeln(Request::ausGlobalen());

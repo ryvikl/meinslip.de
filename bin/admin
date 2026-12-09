@@ -1,0 +1,88 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Admin-Zugang fuer den Automaten verwalten.
+ *
+ *   php bin/admin anlegen deine@adresse.de      fragt das Passwort ab
+ *   php bin/admin passwort deine@adresse.de     setzt ein neues Passwort
+ *   php bin/admin liste
+ */
+
+use MeinSlip\Core\Database;
+use MeinSlip\Core\Env;
+use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\AutomatFehler;
+
+$wurzel = dirname(__DIR__);
+require $wurzel . '/app/Core/Autoloader.php';
+MeinSlip\Core\Autoloader::starten($wurzel);
+Env::laden($wurzel . '/.env');
+
+$befehl = $argv[1] ?? '';
+$email = strtolower(trim($argv[2] ?? ''));
+$db = Database::ausEnv();
+
+$passwortLesen = static function (): string {
+    $aus = getenv('ADMIN_PASSWORT');
+    if (is_string($aus) && $aus !== '') {
+        return $aus;
+    }
+    fwrite(STDOUT, 'Passwort (mind. 12 Zeichen): ');
+    if (DIRECTORY_SEPARATOR === '/') {
+        system('stty -echo');
+    }
+    $eins = trim((string) fgets(STDIN));
+    if (DIRECTORY_SEPARATOR === '/') {
+        system('stty echo');
+    }
+    fwrite(STDOUT, "\nWiederholen: ");
+    if (DIRECTORY_SEPARATOR === '/') {
+        system('stty -echo');
+    }
+    $zwei = trim((string) fgets(STDIN));
+    if (DIRECTORY_SEPARATOR === '/') {
+        system('stty echo');
+    }
+    fwrite(STDOUT, "\n");
+    if ($eins !== $zwei) {
+        fwrite(STDERR, "Die Passwörter stimmen nicht überein.\n");
+        exit(1);
+    }
+
+    return $eins;
+};
+
+try {
+    switch ($befehl) {
+        case 'anlegen':
+            (new AdminZugang($db))->anlegen($email, $passwortLesen());
+            echo "Zugang für {$email} angelegt. Anmelden unter /admin\n";
+            break;
+        case 'passwort':
+            $passwort = $passwortLesen();
+            if (strlen($passwort) < 12) {
+                throw new AutomatFehler('Das Passwort braucht mindestens 12 Zeichen.');
+            }
+            $n = $db->ausfuehren(
+                'UPDATE automat_admins SET passwort_hash = ? WHERE email = ?',
+                [password_hash($passwort, PASSWORD_DEFAULT), $email]
+            )->rowCount();
+            $db->ausfuehren('DELETE FROM automat_sitzungen WHERE admin_id IN (SELECT id FROM automat_admins WHERE email = ?)', [$email]);
+            echo $n === 1 ? "Passwort geändert.\n" : "Kein Zugang mit dieser Adresse.\n";
+            break;
+        case 'liste':
+            foreach ($db->alle('SELECT email, zuletzt_angemeldet_am FROM automat_admins') as $z) {
+                echo $z['email'] . '  (zuletzt: ' . ($z['zuletzt_angemeldet_am'] ?? 'nie') . ")\n";
+            }
+            break;
+        default:
+            echo "Aufruf: php bin/admin anlegen|passwort <email>  oder  php bin/admin liste\n";
+            exit(1);
+    }
+} catch (AutomatFehler $f) {
+    fwrite(STDERR, $f->getMessage() . "\n");
+    exit(1);
+}

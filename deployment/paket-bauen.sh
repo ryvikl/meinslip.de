@@ -56,7 +56,9 @@ mkdir -p \
     "$ZIEL/storage/logs" \
     "$ZIEL/storage/uploads" \
     "$ZIEL/storage/medien" \
-    "$ZIEL/storage/belege"
+    "$ZIEL/storage/belege" \
+    "$ZIEL/storage/audio" \
+    "$ZIEL/storage/automat-medien"
 touch "$ZIEL/storage/.htaccess"
 cat > "$ZIEL/storage/.htaccess" <<'HTACCESS'
 # storage/ enthält Protokolle und hochgeladene Dateien und darf niemals
