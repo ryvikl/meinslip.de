@@ -140,3 +140,59 @@
   setInterval(holen, 60000);
   document.addEventListener('visibilitychange', holen);
 })();
+
+// Postleitzahl und Ort: Vorschlaege beim Tippen. Im Artikelformular fuellt die
+// PLZ die Ortsauswahl, im Suchfeld schlaegt die Liste "PLZ Ort" vor.
+(function () {
+  if (!window.fetch) return;
+  function holen(q, land) {
+    return fetch('/orte?q=' + encodeURIComponent(q) + (land ? '&land=' + land : ''), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  }
+  function spaeter(f) { var t; return function () { clearTimeout(t); t = setTimeout(f, 180); }; }
+
+  var block = document.querySelector('[data-standort]');
+  if (block) {
+    var plz = block.querySelector('#plz'), land = block.querySelector('#land'), ort = block.querySelector('#ort'), liste = block.querySelector('#plz-liste');
+    var leer = ort.options.length && ort.options[0].value === '' ? ort.options[0].textContent : '';
+    var fuellen = function () {
+      var wert = plz.value.trim();
+      if (wert.length < 2) return;
+      holen(wert, land.value).then(function (orte) {
+        liste.innerHTML = '';
+        var plzs = {};
+        orte.forEach(function (o) {
+          if (plzs[o.plz]) return;
+          plzs[o.plz] = true;
+          var e = document.createElement('option'); e.value = o.plz; e.label = o.plz + ' ' + o.ort; liste.appendChild(e);
+        });
+        var genau = orte.filter(function (o) { return o.plz === wert; });
+        if (!genau.length) return;
+        var vorher = ort.value;
+        ort.innerHTML = '';
+        genau.forEach(function (o) {
+          var e = document.createElement('option'); e.textContent = o.ort; e.value = o.ort; if (o.ort === vorher) e.selected = true; ort.appendChild(e);
+        });
+      });
+    };
+    plz.addEventListener('input', spaeter(function () {
+      if (plz.value.trim() === '' && leer) { ort.innerHTML = ''; var e = document.createElement('option'); e.value = ''; e.textContent = leer; ort.appendChild(e); }
+      fuellen();
+    }));
+    land.addEventListener('change', fuellen);
+    if (plz.value.trim() !== '') fuellen();
+  }
+
+  document.querySelectorAll('[data-suchfeld]').forEach(function (form) {
+    var wo = form.querySelector('[name=wo]'), l = form.querySelector('datalist');
+    if (!wo || !l) return;
+    wo.addEventListener('input', spaeter(function () {
+      var wert = wo.value.trim();
+      if (wert.length < 2) return;
+      holen(wert, '').then(function (orte) {
+        l.innerHTML = '';
+        orte.forEach(function (o) { var e = document.createElement('option'); e.value = o.plz + ' ' + o.ort; l.appendChild(e); });
+      });
+    }));
+  });
+})();

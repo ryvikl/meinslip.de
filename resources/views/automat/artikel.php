@@ -26,6 +26,7 @@ $name = (string) $artikel['pseudonym'];
         <?php if ($artikel['status'] !== 'online'): ?><span class="marke-klein <?= $artikel['status'] === 'verkauft' ? 'schlecht' : 'warn' ?>"><?= te('automatshop.status_' . $artikel['status']) ?></span><?php endif; ?>
       </p>
       <?php if (trim((string) $artikel['beschreibung']) !== ''): ?><p class="mehrzeilig"><?= e((string) $artikel['beschreibung']) ?></p><?php endif; ?>
+      <?php if (($artikel['plz'] ?? null) !== null): ?><p class="standort-zeile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg><a href="<?= e('/suche?wo=' . rawurlencode($artikel['plz'] . ' ' . $artikel['ort'])) ?>"><?= e($artikel['plz'] . ' ' . $artikel['ort']) ?></a><?php if (!empty($artikel['uebergabe'])): ?> <span class="marke-klein gut"><?= te('automatsuche.uebergabe_moeglich') ?></span><?php endif; ?></p><?php endif; ?>
       <?php if (trim((string) ($artikel['versand'] ?? '')) !== ''): ?><p class="leise"><?= te('automatshop.versand') ?>: <?= e((string) $artikel['versand']) ?></p><?php endif; ?>
     </section>
 

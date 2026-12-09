@@ -211,6 +211,83 @@ final class Shop
         return ['titel' => $titel, 'beschreibung' => $beschreibung, 'preis_cent' => $preis, 'versand' => $versand, 'status' => $status];
     }
 
+    /**
+     * Standort aus dem Formular: Postleitzahl und Land muessen zusammenpassen,
+     * der Ort kommt aus den hinterlegten Daten. Persoenliche Uebergabe geht
+     * nur mit Standort — sonst wuesste niemand, wo.
+     *
+     * @param array<string,mixed> $daten
+     * @return array{land:?string,plz:?string,ort:?string,lat_e4:?int,lng_e4:?int,uebergabe:int}
+     */
+    public static function standort(array $daten, ?Postleitzahlen $plz = null): array
+    {
+        $uebergabe = !empty($daten['uebergabe']);
+        $eingabe = trim((string) ($daten['plz'] ?? ''));
+        if ($eingabe === '') {
+            if ($uebergabe) {
+                throw new AutomatFehler('Für die persönliche Übergabe brauchen wir eine Postleitzahl.');
+            }
+
+            return ['land' => null, 'plz' => null, 'ort' => null, 'lat_e4' => null, 'lng_e4' => null, 'uebergabe' => 0];
+        }
+        $land = strtoupper(trim((string) ($daten['land'] ?? 'DE')));
+        if (!in_array($land, Postleitzahlen::LAENDER, true)) {
+            $land = 'DE';
+        }
+        $orte = ($plz ?? new Postleitzahlen())->zuPlz($eingabe, $land);
+        if ($orte === []) {
+            throw new AutomatFehler('Diese Postleitzahl kennen wir für das gewählte Land nicht.');
+        }
+        $wahl = $orte[0];
+        foreach ($orte as $o) {
+            if ($o['ort'] === trim((string) ($daten['ort'] ?? ''))) {
+                $wahl = $o;
+            }
+        }
+
+        return [
+            'land' => $wahl['land'], 'plz' => $wahl['plz'], 'ort' => $wahl['ort'],
+            'lat_e4' => (int) round($wahl['lat'] * 10000), 'lng_e4' => (int) round($wahl['lng'] * 10000),
+            'uebergabe' => $uebergabe ? 1 : 0,
+        ];
+    }
+
+    /**
+     * Suche ueber alle Shops: Text, nur mit persoenlicher Uebergabe, im Umkreis
+     * eines Ortes. Mit Ort wird nach Entfernung sortiert, sonst nach Neuheit.
+     *
+     * @param array{lat:float,lng:float}|null $mitte
+     * @return list<array<string,mixed>>
+     */
+    public function suchen(bool $mitTest, string $text = '', bool $nurUebergabe = false, ?array $mitte = null, int $umkreisKm = 50, int $grenze = 60): array
+    {
+        $sql = "SELECT r.*, a.pseudonym, a.shop_slug FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+                WHERE r.status = 'online' AND " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0');
+        $werte = [];
+        foreach (array_slice(array_filter(preg_split('/\s+/u', mb_strtolower(trim($text))) ?: []), 0, 5) as $wort) {
+            $sql .= ' AND (LOWER(r.titel) LIKE ? OR LOWER(r.beschreibung) LIKE ? OR LOWER(a.pseudonym) LIKE ? OR LOWER(a.schlagworte) LIKE ? OR LOWER(r.ort) LIKE ?)';
+            $muster = '%' . str_replace(['%', '_', '\\'], '', ltrim($wort, '#')) . '%';
+            array_push($werte, $muster, $muster, $muster, $muster, $muster);
+        }
+        if ($nurUebergabe) {
+            $sql .= ' AND r.uebergabe = 1';
+        }
+        if ($mitte !== null) {
+            $sql .= ' AND r.lat_e4 IS NOT NULL';
+        }
+        $artikel = $this->db->alle($sql . ' ORDER BY r.id DESC LIMIT 500', $werte);
+        if ($mitte !== null) {
+            foreach ($artikel as &$r) {
+                $r['entfernung'] = Postleitzahlen::entfernung($mitte['lat'], $mitte['lng'], (int) $r['lat_e4'] / 10000, (int) $r['lng_e4'] / 10000);
+            }
+            unset($r);
+            $artikel = array_values(array_filter($artikel, static fn (array $r): bool => $r['entfernung'] <= $umkreisKm));
+            usort($artikel, static fn (array $x, array $y): int => $x['entfernung'] <=> $y['entfernung']);
+        }
+
+        return $this->mitTitelbild(array_slice($artikel, 0, max(1, $grenze)));
+    }
+
     /** "25", "25,50", "25.5 €" werden zu Cent. */
     public static function preisInCent(string $eingabe): int
     {
@@ -234,7 +311,7 @@ final class Shop
         $istTest = (int) $this->db->wert('SELECT ist_test FROM automat_anbieterinnen WHERE id = ?', [$anbieterinId]);
         $this->slugFuer($anbieterinId);
 
-        return $this->db->einfuegen('automat_artikel', $werte + [
+        return $this->db->einfuegen('automat_artikel', $werte + self::standort($daten) + [
             'anbieterin_id' => $anbieterinId,
             'ist_test' => $istTest,
             'angelegt_am' => Zeit::jetzt(),
@@ -245,9 +322,12 @@ final class Shop
     public function aendern(int $id, array $daten): void
     {
         $w = self::pruefen($daten);
+        $o = self::standort($daten);
         $this->db->ausfuehren(
-            'UPDATE automat_artikel SET titel = ?, beschreibung = ?, preis_cent = ?, versand = ?, status = ?, geaendert_am = ? WHERE id = ?',
-            [$w['titel'], $w['beschreibung'], $w['preis_cent'], $w['versand'], $w['status'], Zeit::jetzt(), $id]
+            'UPDATE automat_artikel SET titel = ?, beschreibung = ?, preis_cent = ?, versand = ?, status = ?,
+                    land = ?, plz = ?, ort = ?, lat_e4 = ?, lng_e4 = ?, uebergabe = ?, geaendert_am = ? WHERE id = ?',
+            [$w['titel'], $w['beschreibung'], $w['preis_cent'], $w['versand'], $w['status'],
+                $o['land'], $o['plz'], $o['ort'], $o['lat_e4'], $o['lng_e4'], $o['uebergabe'], Zeit::jetzt(), $id]
         );
     }
 

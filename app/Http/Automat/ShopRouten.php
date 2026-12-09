@@ -11,6 +11,7 @@ use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Postleitzahlen;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Http\Formularschutz;
 
@@ -22,12 +23,16 @@ use MeinSlip\Http\Formularschutz;
  */
 final class ShopRouten
 {
+    private const UMKREISE = [10, 25, 50, 100, 250];
+
     public function __construct(private readonly Kontext $k)
     {
     }
 
     public function registrieren(Router $router): void
     {
+        $router->get('/suche', fn (Request $a): Response => $this->sichtbar(fn () => $this->suche($a)));
+        $router->get('/orte', fn (Request $a): Response => $this->sichtbar(fn () => $this->orte($a)));
         $router->get('/shops', fn (Request $a): Response => $this->sichtbar(fn () => $this->shops()));
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
         $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
@@ -71,6 +76,48 @@ final class ShopRouten
             'weit' => true,
             'shops' => $this->shopDb()->shops($this->k->istVorschau()),
             'neueste' => $this->shopDb()->neueste($this->k->istVorschau(), 8),
+        ]);
+    }
+
+    /** Vorschlaege fuer das PLZ-Feld: [{land, plz, ort}]. */
+    private function orte(Request $a): Response
+    {
+        $land = strtoupper((string) $a->eingabe('land', ''));
+        $treffer = (new Postleitzahlen())->vorschlaege(
+            mb_substr((string) $a->eingabe('q', ''), 0, 60),
+            in_array($land, Postleitzahlen::LAENDER, true) ? $land : null,
+            10
+        );
+
+        return Response::json(array_map(
+            static fn (array $o): array => ['land' => $o['land'], 'plz' => $o['plz'], 'ort' => $o['ort']],
+            $treffer
+        ));
+    }
+
+    private function suche(Request $a): Response
+    {
+        $text = mb_substr(trim((string) $a->eingabe('q', '')), 0, 80);
+        $wo = mb_substr(trim((string) $a->eingabe('wo', '')), 0, 80);
+        $umkreis = (int) $a->eingabe('umkreis', '50');
+        $umkreis = in_array($umkreis, self::UMKREISE, true) ? $umkreis : 50;
+        $uebergabe = $a->eingabe('uebergabe') === '1';
+        $mitte = $wo === '' ? null : (new Postleitzahlen())->finden($wo);
+        $gesucht = $text !== '' || $wo !== '' || $uebergabe;
+
+        return $this->k->seite('automat.suche', [
+            'titel' => t('automatsuche.titel') . ' · MeinSlip',
+            'weit' => true,
+            'text' => $text,
+            'wo' => $wo,
+            'umkreis' => $umkreis,
+            'umkreise' => self::UMKREISE,
+            'uebergabe' => $uebergabe,
+            'mitte' => $mitte,
+            'gesucht' => $gesucht,
+            'treffer' => !$gesucht || ($wo !== '' && $mitte === null)
+                ? []
+                : $this->shopDb()->suchen($this->k->istVorschau(), $text, $uebergabe, $mitte, $umkreis),
         ]);
     }
 

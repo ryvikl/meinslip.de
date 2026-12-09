@@ -19,6 +19,26 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   <textarea id="beschreibung" name="beschreibung" maxlength="3000" placeholder="<?= te('automatshop.beschreibung_platzhalter') ?>"><?= $v('beschreibung') ?></textarea>
   <label for="versand"><?= te('automatshop.versand') ?> <span class="leise"><?= te('automatshop.versand_hinweis') ?></span></label>
   <input id="versand" name="versand" type="text" maxlength="200" value="<?= $v('versand') ?>">
+  <fieldset class="standort" data-standort>
+    <legend><?= te('automatsuche.standort') ?></legend>
+    <p class="leise standort__hinweis"><?= te('automatsuche.standort_hinweis') ?></p>
+    <div class="standort__zeile">
+      <div>
+        <label for="land"><?= te('automatsuche.land') ?></label>
+        <select id="land" name="land"><?php foreach (\MeinSlip\Domain\Automat\Postleitzahlen::LAENDER as $l): ?><option value="<?= $l ?>"<?= ($w['land'] ?? 'DE') === $l ? ' selected' : '' ?>><?= te('automatsuche.land_' . strtolower($l)) ?></option><?php endforeach; ?></select>
+      </div>
+      <div>
+        <label for="plz"><?= te('automatsuche.plz') ?></label>
+        <input id="plz" name="plz" type="text" inputmode="numeric" maxlength="5" autocomplete="off" list="plz-liste" value="<?= $v('plz') ?>" placeholder="80331">
+        <datalist id="plz-liste"></datalist>
+      </div>
+      <div class="standort__ort">
+        <label for="ort"><?= te('automatsuche.ort') ?></label>
+        <select id="ort" name="ort"><?php if (($w['ort'] ?? '') !== ''): ?><option selected><?= $v('ort') ?></option><?php else: ?><option value=""><?= te('automatsuche.ort_leer') ?></option><?php endif; ?></select>
+      </div>
+    </div>
+    <label class="haken"><input type="checkbox" name="uebergabe" value="1"<?= !empty($w['uebergabe']) ? ' checked' : '' ?>> <span><?= te('automatsuche.uebergabe_moeglich') ?></span></label>
+  </fieldset>
   <label for="status"><?= te('automatshop.status') ?></label>
   <select id="status" name="status">
     <?php foreach (Shop::STATUS as $s): ?><option value="<?= $s ?>"<?= ($w['status'] ?? '') === $s ? ' selected' : '' ?>><?= te('automatshop.status_' . $s) ?></option><?php endforeach; ?>
