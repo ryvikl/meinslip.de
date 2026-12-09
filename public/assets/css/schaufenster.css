@@ -1003,3 +1003,7 @@ html.als-app .plus__app { display: none !important; }
 .artikel-kauf .knoepfe { margin-top: 0; }
 .artikel-kauf .leise { margin-bottom: 0; }
 .schmal .artikel-kauf .knoepfe > .knopf:first-child { margin-top: 0; }
+/* --- Artikelseite: Anbieterin mit Profilbild ------------------------------ */
+.artikel-von { display: flex; align-items: center; gap: 6px; }
+.artikel-von a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.artikel-von a:hover { text-decoration: underline; }

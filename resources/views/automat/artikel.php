@@ -20,7 +20,7 @@ $name = (string) $artikel['pseudonym'];
 
   <div class="artikel-text">
     <section class="karte">
-      <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
+      <p class="vorzeile artikel-von"><a href="<?= e('/shop/' . $slug) ?>"><span class="profil__bild profil__bild--klein"><?php if (!empty($artikel['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $artikel['anbieterin_id'] ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
       <?php $mehr = ['art' => 'artikel', 'id' => (int) $artikel['id'], 'zurueck' => '/shop/' . $slug . '/' . (int) $artikel['id']]; require __DIR__ . '/_mehr.php'; ?>
       <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
       <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>

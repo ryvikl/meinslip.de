@@ -129,7 +129,7 @@ final class Shop
     public function oeffentlicherArtikel(int $id, bool $mitTest): ?array
     {
         return $this->db->eine(
-            "SELECT r.*, a.pseudonym, a.vorstellung, a.shop_slug, a.verifiziert_am FROM automat_artikel r
+            "SELECT r.*, a.pseudonym, a.vorstellung, a.shop_slug, a.verifiziert_am, a.profilbild FROM automat_artikel r
              JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
              WHERE r.id = ? AND r.status IN ('online', 'reserviert', 'verkauft') AND " . self::sichtbarBedingung($mitTest)
             . ($mitTest ? '' : ' AND r.ist_test = 0'),
