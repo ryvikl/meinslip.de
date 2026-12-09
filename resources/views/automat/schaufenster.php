@@ -4,7 +4,7 @@ use MeinSlip\Http\Formularschutz;
  * Layout fuer Startseite, Kaeuferseite und Anbieterinnenseite.
  * Eigener Stil, eigenes Stylesheet (schaufenster.css).
  *
- * @var string $inhalt @var string $titel @var bool $vorschau
+ * @var string $inhalt @var string $titel @var bool $vorschau @var bool $vollbreit
  */
 ?><!DOCTYPE html>
 <html lang="de">
@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=1">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=2">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
@@ -38,9 +38,15 @@ use MeinSlip\Http\Formularschutz;
     <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
   </div>
 </header>
+<?php if (!empty($vollbreit)): ?>
 <main>
 <?= $inhalt ?>
 </main>
+<?php else: ?>
+<main class="schmal"><div class="schmal__innen">
+<?= $inhalt ?>
+</div></main>
+<?php endif; ?>
 <footer class="fuss">
   <div class="fuss__innen">
     <p class="fuss__hinweis"><?= te('automat.layout_nur_fuer_volljaehrige') ?></p>
