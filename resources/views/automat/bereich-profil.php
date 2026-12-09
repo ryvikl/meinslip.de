@@ -33,6 +33,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <textarea id="kontakt" name="kontakt" maxlength="2000" style="min-height:80px"><?= e((string) $ich['kontakt_intern']) ?></textarea>
   <div class="knoepfe"><button class="knopf" type="submit"><?= te('automatbereich.speichern') ?></button></div>
 </form>
+<?php $v = ['am' => $ich['verifiziert_am'] ?? null, 'angefragt' => $ich['verifizierung_angefragt_am'] ?? null, 'aktion' => '/mein-bereich/verifizierung', 'text' => 'automatprofil.verifizierung_anbieterin']; require __DIR__ . '/_verifizierung.php'; ?>
 <?php if ($bildUrl !== null): ?>
 <form method="post" action="/mein-bereich/profilbild/loeschen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatprofil.bild_entfernen') ?></button></form>
 <?php endif; ?>

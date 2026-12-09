@@ -12,6 +12,8 @@ use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Postleitzahlen;
+use MeinSlip\Domain\Automat\Profil;
+use MeinSlip\Domain\Automat\Verifizierung;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Http\Formularschutz;
 
@@ -43,6 +45,10 @@ final class ShopRouten
         $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach()));
         $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'])));
         $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
+        $router->post('/konto/profil', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoProfil($a)));
+        $router->post('/konto/bild/loeschen', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBildLoeschen($a)));
+        $router->post('/konto/verifizierung', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoVerifizierung($a)));
+        $router->get('/kaeufer/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kaeuferBild((int) $p['id'])));
         $router->post('/konto/name', fn (Request $a): Response => $this->sichtbar(fn () => $this->nameSetzen($a)));
     }
 
@@ -290,6 +296,72 @@ final class ShopRouten
         }
 
         return Response::weiterleitung('/konto/nachrichten/' . $id . '#ende', 303);
+    }
+
+    /** Name und Profilbild in einem Formular. */
+    private function kontoProfil(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            (new Kaeuferkonten($this->k->db()))->nameSetzen((int) $konto['id'], (string) $a->eingabe('name', ''));
+            $datei = $_FILES['profilbild'] ?? null;
+            if (is_array($datei) && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                (new Profil($this->k->db()))->kaeuferBildSetzen((int) $konto['id'], $datei);
+            }
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+
+        return $this->meldungUndZurueck('/konto', t('automatprofil.profil_gespeichert'));
+    }
+
+    private function kontoBildLoeschen(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto !== null && Formularschutz::gueltig($a)) {
+            (new Profil($this->k->db()))->kaeuferBildEntfernen((int) $konto['id']);
+        }
+
+        return Response::weiterleitung('/konto', 303);
+    }
+
+    private function kontoVerifizierung(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            (new Verifizierung($this->k->db()))->anfragen(Verifizierung::KAEUFER, (int) $konto['id']);
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+
+        return $this->meldungUndZurueck('/konto', t('automatprofil.verifizierung_angefragt_meldung'));
+    }
+
+    /** Profilbild eines Kaeufers: nur fuer Angemeldete, nie fuer Gaeste. */
+    private function kaeuferBild(int $id): Response
+    {
+        if ($this->k->kaeufer() === null && $this->k->anbieterin() === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $bild = $this->k->db()->wert('SELECT profilbild FROM automat_kaeufer WHERE id = ?', [$id]);
+        $pfad = is_string($bild) ? Medien::pfad($bild) : null;
+        if ($pfad === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, max-age=300', 'Content-Disposition' => 'inline']);
     }
 
     private function nameSetzen(Request $a): Response

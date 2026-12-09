@@ -36,15 +36,15 @@ final class Glocke
         $liste = [];
 
         foreach ($this->db->alle(
-            'SELECT f.angelegt_am, k.name FROM automat_folgen f JOIN automat_kaeufer k ON k.id = f.kaeufer_id
+            'SELECT f.angelegt_am, k.name, k.verifiziert_am FROM automat_folgen f JOIN automat_kaeufer k ON k.id = f.kaeufer_id
              WHERE f.anbieterin_id = ? AND f.angelegt_am >= ? ORDER BY f.id DESC LIMIT 200',
             [$id, $ab]
         ) as $z) {
-            $liste[] = self::eintrag('folgt', (string) $z['angelegt_am'], [(string) ($z['name'] ?? '')], 1, '', null, null);
+            $liste[] = self::eintrag('folgt', (string) $z['angelegt_am'], [(string) ($z['name'] ?? '')], 1, '', null, null, $z['verifiziert_am'] !== null);
         }
 
         $herzen = $this->db->alle(
-            'SELECT h.angelegt_am, k.name, b.id AS beitrag_id, b.text, b.bild FROM automat_herzen h
+            'SELECT h.angelegt_am, k.name, k.verifiziert_am, b.id AS beitrag_id, b.text, b.bild FROM automat_herzen h
              JOIN automat_beitraege b ON b.id = h.beitrag_id JOIN automat_kaeufer k ON k.id = h.kaeufer_id
              WHERE b.anbieterin_id = ? AND h.angelegt_am >= ? ORDER BY h.id DESC LIMIT 500',
             [$id, $ab]
@@ -58,12 +58,13 @@ final class Glocke
                 count($gruppe),
                 self::kurz((string) ($erste['text'] ?? '')),
                 '/mein-bereich',
-                ($erste['bild'] ?? null) !== null ? '/mein-bereich/bild/beitrag/' . (int) $erste['beitrag_id'] : null
+                ($erste['bild'] ?? null) !== null ? '/mein-bereich/bild/beitrag/' . (int) $erste['beitrag_id'] : null,
+                $erste['verifiziert_am'] !== null
             );
         }
 
         $gemerkt = $this->db->alle(
-            'SELECT w.angelegt_am, k.name, r.id AS artikel_id, r.titel FROM automat_wischen w
+            'SELECT w.angelegt_am, k.name, k.verifiziert_am, r.id AS artikel_id, r.titel FROM automat_wischen w
              JOIN automat_artikel r ON r.id = w.artikel_id JOIN automat_kaeufer k ON k.id = w.kaeufer_id
              WHERE r.anbieterin_id = ? AND w.gemerkt = 1 AND w.angelegt_am >= ? ORDER BY w.id DESC LIMIT 500',
             [$id, $ab]
@@ -77,7 +78,8 @@ final class Glocke
                 count($gruppe),
                 (string) $erste['titel'],
                 '/mein-bereich/artikel/' . (int) $erste['artikel_id'],
-                null
+                null,
+                $erste['verifiziert_am'] !== null
             );
         }
 
@@ -95,18 +97,18 @@ final class Glocke
         $liste = [];
 
         foreach ($this->db->alle(
-            "SELECT b.id, b.text, b.bild, b.angelegt_am, a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild
+            "SELECT b.id, b.text, b.bild, b.angelegt_am, a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am
              FROM automat_beitraege b
              JOIN automat_folgen f ON f.anbieterin_id = b.anbieterin_id AND f.kaeufer_id = ?
              JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
              WHERE {$shop} AND b.angelegt_am >= f.angelegt_am AND b.angelegt_am >= ? ORDER BY b.id DESC LIMIT 100",
             [$id, Anbieterinnen::ALTER_GEPRUEFT, $ab]
         ) as $z) {
-            $liste[] = self::eintrag('beitrag', (string) $z['angelegt_am'], [(string) $z['pseudonym']], 1, self::kurz((string) ($z['text'] ?? '')), '/shop/' . $z['shop_slug'], self::profilbild($z));
+            $liste[] = self::eintrag('beitrag', (string) $z['angelegt_am'], [(string) $z['pseudonym']], 1, self::kurz((string) ($z['text'] ?? '')), '/shop/' . $z['shop_slug'], self::profilbild($z), $z['verifiziert_am'] !== null);
         }
 
         foreach ($this->db->alle(
-            "SELECT r.id, r.titel, r.angelegt_am, a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild
+            "SELECT r.id, r.titel, r.angelegt_am, a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am
              FROM automat_artikel r
              JOIN automat_folgen f ON f.anbieterin_id = r.anbieterin_id AND f.kaeufer_id = ?
              JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
@@ -114,18 +116,18 @@ final class Glocke
                AND r.angelegt_am >= f.angelegt_am AND r.angelegt_am >= ? ORDER BY r.id DESC LIMIT 100",
             [$id, Anbieterinnen::ALTER_GEPRUEFT, $ab]
         ) as $z) {
-            $liste[] = self::eintrag('artikel', (string) $z['angelegt_am'], [(string) $z['pseudonym']], 1, (string) $z['titel'], '/shop/' . $z['shop_slug'] . '/' . (int) $z['id'], self::profilbild($z));
+            $liste[] = self::eintrag('artikel', (string) $z['angelegt_am'], [(string) $z['pseudonym']], 1, (string) $z['titel'], '/shop/' . $z['shop_slug'] . '/' . (int) $z['id'], self::profilbild($z), $z['verifiziert_am'] !== null);
         }
 
         foreach ($this->db->alle(
-            "SELECT a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild, a.status_text, a.status_am
+            "SELECT a.id AS anbieterin_id, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am, a.status_text, a.status_am
              FROM automat_anbieterinnen a
              JOIN automat_folgen f ON f.anbieterin_id = a.id AND f.kaeufer_id = ?
              WHERE {$shop} AND a.status_text IS NOT NULL AND a.status_text <> ''
                AND a.status_am >= f.angelegt_am AND a.status_am >= ? LIMIT 100",
             [$id, Anbieterinnen::ALTER_GEPRUEFT, $ab]
         ) as $z) {
-            $liste[] = self::eintrag('status', (string) $z['status_am'], [(string) $z['pseudonym']], 1, self::kurz((string) $z['status_text']), '/shop/' . $z['shop_slug'], self::profilbild($z));
+            $liste[] = self::eintrag('status', (string) $z['status_am'], [(string) $z['pseudonym']], 1, self::kurz((string) $z['status_text']), '/shop/' . $z['shop_slug'], self::profilbild($z), $z['verifiziert_am'] !== null);
         }
 
         return self::fertig($liste, $gesehen);
@@ -186,9 +188,9 @@ final class Glocke
      * @param list<string> $wer
      * @return array{art:string,zeit:string,wer:list<string>,anzahl:int,titel:string,ziel:?string,bild:?string,neu:bool}
      */
-    private static function eintrag(string $art, string $zeit, array $wer, int $anzahl, string $titel, ?string $ziel, ?string $bild): array
+    private static function eintrag(string $art, string $zeit, array $wer, int $anzahl, string $titel, ?string $ziel, ?string $bild, bool $haken = false): array
     {
-        return ['art' => $art, 'zeit' => $zeit, 'wer' => array_values($wer), 'anzahl' => $anzahl, 'titel' => $titel, 'ziel' => $ziel, 'bild' => $bild, 'neu' => false];
+        return ['art' => $art, 'zeit' => $zeit, 'wer' => array_values($wer), 'anzahl' => $anzahl, 'titel' => $titel, 'ziel' => $ziel, 'bild' => $bild, 'neu' => false, 'haken' => $haken];
     }
 
     /**

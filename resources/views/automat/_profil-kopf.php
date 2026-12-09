@@ -19,7 +19,7 @@ $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
       <div><dt><?= te('automatprofil.follower') ?></dt><dd><?= (int) $zahlen['follower'] ?></dd></div>
     </dl>
   </div>
-  <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?php if (($p['alter_status'] ?? 'geprueft') === 'geprueft'): ?> <span class="profil__haken" title="<?= te('automatprofil.geprueft') ?>" aria-label="<?= te('automatprofil.geprueft') ?>"></span><?php endif; ?></h1>
+  <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
   <?php if (!empty($p['ort'])): ?><p class="profil__ort"><?= e((string) $p['ort']) ?><?php if ((int) $zahlen['verkauft'] > 0): ?> · <?= te('automatprofil.verkauft_zahl', ['anzahl' => (int) $zahlen['verkauft']]) ?><?php endif; ?></p><?php endif; ?>
   <?php if (!empty($p['pause'])): ?><p class="profil__pause"><?= te('automatprofil.pause_hinweis') ?></p><?php endif; ?>
   <?php if (!empty($p['status_text'])): ?><p class="profil__status"><?= e((string) $p['status_text']) ?></p><?php endif; ?>

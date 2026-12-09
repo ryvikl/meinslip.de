@@ -730,3 +730,12 @@ a.glocke-zeile:active { background: rgba(0,0,0,.04); }
 .suchfeld .suchfeld__feld input, .suchfeld .suchfeld__feld select { border: 0; background: var(--hell); border-radius: 12px; box-shadow: none; margin: 0; padding: 0 14px; min-height: 46px; }
 .suchfeld .suchfeld__feld { margin: 0; padding: 0; }
 .suchfeld .haken span { font-weight: 500; }
+
+/* --- Verifiziert ---------------------------------------------------------- */
+.haken-blau { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-left: .18em; fill: #0a84ff; flex: none; }
+.haken-blau__strich { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.verifizierung { margin-top: 18px; }
+.verifizierung h2 { margin: 0 0 8px; font-size: 21px; }
+.verifizierung__stand { font-weight: 600; margin-bottom: 0; }
+.konto-name { margin: 6px 0 0; font-size: 19px; }
+.chat-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
