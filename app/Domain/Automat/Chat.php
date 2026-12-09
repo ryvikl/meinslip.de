@@ -50,7 +50,7 @@ final class Chat
     public function finden(int $id): ?array
     {
         return $this->db->eine(
-            'SELECT u.*, a.pseudonym, a.shop_slug, k.name AS kaeufer_name
+            'SELECT u.*, a.pseudonym, a.shop_slug, a.verifiziert_am AS shop_verifiziert, k.name AS kaeufer_name, k.verifiziert_am AS kaeufer_verifiziert, k.profilbild AS kaeufer_bild
              FROM automat_unterhaltungen u
              JOIN automat_anbieterinnen a ON a.id = u.anbieterin_id
              JOIN automat_kaeufer k ON k.id = u.kaeufer_id
@@ -150,7 +150,7 @@ final class Chat
         $gelesen = $seite === self::KAEUFER ? 'u.kaeufer_gelesen_am' : 'u.anbieterin_gelesen_am';
         $andere = $seite === self::KAEUFER ? self::ANBIETERIN : self::KAEUFER;
         $liste = $this->db->alle(
-            "SELECT u.*, a.pseudonym, a.shop_slug, k.name AS kaeufer_name,
+            "SELECT u.*, a.pseudonym, a.shop_slug, a.verifiziert_am AS shop_verifiziert, k.name AS kaeufer_name, k.verifiziert_am AS kaeufer_verifiziert, k.profilbild AS kaeufer_bild,
                     (SELECT COUNT(*) FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id AND n.von = ?
                        AND ({$gelesen} IS NULL OR n.angelegt_am > {$gelesen})) AS ungelesen,
                     (SELECT n.text FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id ORDER BY n.id DESC LIMIT 1) AS letzte_text

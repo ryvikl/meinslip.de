@@ -18,7 +18,7 @@ $shop = '/shop/' . $b['shop_slug'];
   <header class="beitrag__kopf">
     <a class="beitrag__wer" href="<?= e($shop) ?>">
       <span class="profil__bild profil__bild--klein"><?php if ($profilbildUrl !== null): ?><img src="<?= e($profilbildUrl) ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $b['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
-      <strong><?= e((string) $b['pseudonym']) ?></strong>
+      <strong><?= e((string) $b['pseudonym']) ?><?= haken($b['verifiziert_am'] ?? null) ?></strong>
     </a>
     <time><?= $wann ?></time>
   </header>

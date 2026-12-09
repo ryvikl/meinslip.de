@@ -43,7 +43,7 @@ $gruppen = [
     <li<?= $e['neu'] ? ' class="ist-neu"' : '' ?>>
       <<?= $tag ?> class="glocke-zeile"<?= $e['ziel'] !== null ? ' href="' . e($e['ziel']) . '"' : '' ?>>
         <span class="glocke-bild glocke-bild--<?= e($e['art']) ?>"><?php if ($vonShop && $e['bild'] !== null): ?><img src="<?= e($e['bild']) ?>" alt="" loading="lazy"><?php elseif ($vonShop): ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($wer, 0, 1))) ?></b><?php else: ?><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $symbole[$e['art']] ?>"/></svg><?php endif; ?></span>
-        <span class="glocke-text"><strong><?= e($wer) ?></strong><?php if ($viele): ?> <?= $e['anzahl'] === 2 ? te('automatglocke.und_eine') : te('automatglocke.und_weitere', ['anzahl' => $e['anzahl'] - 1]) ?><?php endif; ?>
+        <span class="glocke-text"><strong><?= e($wer) ?><?= haken(!empty($e['haken'])) ?></strong><?php if ($viele): ?> <?= $e['anzahl'] === 2 ? te('automatglocke.und_eine') : te('automatglocke.und_weitere', ['anzahl' => $e['anzahl'] - 1]) ?><?php endif; ?>
           <?= te('automatglocke.' . $e['art'] . ($viele && in_array($e['art'], ['gemerkt', 'herz'], true) ? '_viele' : '')) ?>
           <?php if ($e['titel'] !== '' && $e['art'] !== 'beitrag'): ?><em><?= e($e['titel']) ?></em><?php endif; ?>
           <time><?= $wann($e['zeit']) ?></time></span>

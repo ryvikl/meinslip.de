@@ -20,7 +20,7 @@ $name = (string) $artikel['pseudonym'];
 
   <div class="artikel-text">
     <section class="karte">
-      <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a></p>
+      <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
       <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
       <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>
         <?php if ($artikel['status'] !== 'online'): ?><span class="marke-klein <?= $artikel['status'] === 'verkauft' ? 'schlecht' : 'warn' ?>"><?= te('automatshop.status_' . $artikel['status']) ?></span><?php endif; ?>

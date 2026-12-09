@@ -91,7 +91,7 @@ final class Kaeuferkonten
         }
 
         return $this->db->eine(
-            'SELECT k.id, k.email, k.name FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
+            'SELECT k.id, k.email, k.name, k.profilbild, k.verifiziert_am, k.verifizierung_angefragt_am FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
              WHERE s.token_hash = ? AND s.laeuft_ab_am > ?',
             [hash('sha256', $token), Zeit::jetzt()]
         );

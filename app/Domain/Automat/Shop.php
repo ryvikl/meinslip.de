@@ -79,12 +79,12 @@ final class Shop
     public function shops(bool $mitTest): array
     {
         $shops = $this->db->alle(
-            "SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text,
+            "SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.verifiziert_am,
                     SUM(CASE WHEN r.status = 'online' THEN 1 ELSE 0 END) AS online
              FROM automat_anbieterinnen a JOIN automat_artikel r ON r.anbieterin_id = a.id
              WHERE " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0') . "
                AND r.status IN ('online', 'reserviert')
-             GROUP BY a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text
+             GROUP BY a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.verifiziert_am
              ORDER BY online DESC, a.pseudonym ASC"
         );
         foreach ($shops as &$s) {
@@ -104,7 +104,7 @@ final class Shop
     public function shopPerSlug(string $slug, bool $mitTest): ?array
     {
         return $this->db->eine(
-            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.status_am, a.ort, a.schlagworte, a.pause FROM automat_anbieterinnen a
+            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.status_am, a.ort, a.schlagworte, a.pause, a.verifiziert_am FROM automat_anbieterinnen a
              WHERE a.shop_slug = ? AND ' . self::sichtbarBedingung($mitTest),
             [$slug]
         );
@@ -127,7 +127,7 @@ final class Shop
     public function oeffentlicherArtikel(int $id, bool $mitTest): ?array
     {
         return $this->db->eine(
-            "SELECT r.*, a.pseudonym, a.vorstellung, a.shop_slug FROM automat_artikel r
+            "SELECT r.*, a.pseudonym, a.vorstellung, a.shop_slug, a.verifiziert_am FROM automat_artikel r
              JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
              WHERE r.id = ? AND r.status IN ('online', 'reserviert', 'verkauft') AND " . self::sichtbarBedingung($mitTest)
             . ($mitTest ? '' : ' AND r.ist_test = 0'),
@@ -139,7 +139,7 @@ final class Shop
     public function neueste(bool $mitTest, int $anzahl = 6): array
     {
         $artikel = $this->db->alle(
-            "SELECT r.*, a.pseudonym, a.shop_slug FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+            "SELECT r.*, a.pseudonym, a.shop_slug, a.verifiziert_am FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
              WHERE r.status = 'online' AND " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0') . '
              ORDER BY r.id DESC LIMIT ' . max(1, min(24, $anzahl))
         );
@@ -261,7 +261,7 @@ final class Shop
      */
     public function suchen(bool $mitTest, string $text = '', bool $nurUebergabe = false, ?array $mitte = null, int $umkreisKm = 50, int $grenze = 60): array
     {
-        $sql = "SELECT r.*, a.pseudonym, a.shop_slug FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+        $sql = "SELECT r.*, a.pseudonym, a.shop_slug, a.verifiziert_am FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0');
         $werte = [];
         foreach (array_slice(array_filter(preg_split('/\s+/u', mb_strtolower(trim($text))) ?: []), 0, 5) as $wort) {

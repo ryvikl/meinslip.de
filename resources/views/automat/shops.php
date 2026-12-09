@@ -13,7 +13,7 @@
   <li><a class="shop-karte" href="<?= e('/shop/' . $s['shop_slug']) ?>">
     <span class="shop-karte__bild"><?php if ($s['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $s['titelbild'] ?>" alt="" loading="lazy"><?php endif; ?></span>
     <span class="shop-karte__text">
-      <strong><?= e((string) $s['pseudonym']) ?></strong>
+      <strong><?= e((string) $s['pseudonym']) ?><?= haken($s['verifiziert_am'] ?? null) ?></strong>
       <span class="leise"><?= te('automatshop.artikel_anzahl', ['anzahl' => (string) (int) $s['online']]) ?></span>
     </span>
   </a></li>

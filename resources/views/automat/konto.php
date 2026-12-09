@@ -5,6 +5,7 @@ use MeinSlip\Http\Formularschutz;
 ?>
 <section class="nachricht-kopf">
   <h1><?= te('automatshop.mein_konto') ?></h1>
+  <?php if (trim((string) ($konto['name'] ?? '')) !== ''): ?><p class="konto-name"><strong><?= e((string) $konto['name']) ?><?= haken($konto['verifiziert_am'] ?? null) ?></strong></p><?php endif; ?>
   <p class="leise"><?= te('automat.konto_angemeldet_als') ?> <?= e((string) $konto['email']) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
@@ -47,11 +48,24 @@ use MeinSlip\Http\Formularschutz;
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
-<form method="post" action="/konto/name" class="karte">
+<h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
+<form method="post" action="/konto/profil" enctype="multipart/form-data" class="karte">
   <?= Formularschutz::feld() ?>
+  <div class="bild-wahl">
+    <span class="profil__bild"><?php if (!empty($konto['profilbild'])): ?><img src="/kaeufer/bild/<?= (int) $konto['id'] ?>?v=<?= e(substr((string) $konto['profilbild'], 0, 8)) ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1))) ?></b><?php endif; ?></span>
+    <div>
+      <label for="profilbild"><?= te('automatprofil.profilbild') ?></label>
+      <input id="profilbild" name="profilbild" type="file" accept="image/jpeg,image/png,image/webp">
+      <p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p>
+    </div>
+  </div>
   <label for="name"><?= te('automatshop.dein_name') ?></label>
   <input id="name" name="name" type="text" maxlength="40" value="<?= e((string) ($konto['name'] ?? '')) ?>">
   <p class="leise"><?= te('automatshop.dein_name_hinweis') ?></p>
   <button class="knopf zweit" type="submit"><?= te('automatshop.speichern') ?></button>
 </form>
+<?php if (!empty($konto['profilbild'])): ?>
+<form method="post" action="/konto/bild/loeschen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatprofil.bild_entfernen') ?></button></form>
+<?php endif; ?>
+<?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?>
 <form method="post" action="/konto/abmelden" class="knoepfe"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automat.konto_abmelden') ?></button></form>

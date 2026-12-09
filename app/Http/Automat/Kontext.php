@@ -242,6 +242,11 @@ final class Kontext
         if ($admin !== null) {
             $anfragen = new Anfragen($this->db());
             $offen = ['anfragen' => $anfragen->offen(), 'bewerbungen' => $anfragen->bewerbungenOffen()];
+            try {
+                $offen['verifizierung'] = (new \MeinSlip\Domain\Automat\Verifizierung($this->db()))->offene();
+            } catch (\Throwable) {
+                $offen['verifizierung'] = 0;
+            }
         }
 
         $html = $this->ansicht->rendern($vorlage, $daten + [

@@ -28,6 +28,11 @@ final class AnbieterinProfilRouten
     {
         $w = self::W;
         $router->get($w . '/profil', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->formular($ich)));
+        $router->post($w . '/verifizierung', $this->schreibend(function (Request $a, array $ich): Response {
+            (new \MeinSlip\Domain\Automat\Verifizierung($this->k->db()))->anfragen(\MeinSlip\Domain\Automat\Verifizierung::ANBIETERIN, (int) $ich['id']);
+
+            return $this->zurueck(self::W . '/profil', t('automatprofil.verifizierung_angefragt_meldung'));
+        }));
         $router->post($w . '/profil', $this->schreibend(fn (Request $a, array $ich): Response => $this->speichern($a, $ich)));
         $router->post($w . '/profilbild/loeschen', $this->schreibend(fn (Request $a, array $ich): Response => $this->bildLoeschen($ich)));
         $router->post($w . '/status', $this->schreibend(fn (Request $a, array $ich): Response => $this->status($a, $ich)));

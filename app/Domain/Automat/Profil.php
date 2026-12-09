@@ -83,6 +83,23 @@ final class Profil
         self::dateiWeg(is_string($alt) ? $alt : null);
     }
 
+    /** Profilbild eines Kaeufers. Sichtbar fuer Shops, denen er schreibt oder folgt. */
+    public function kaeuferBildSetzen(int $kaeuferId, array $datei): void
+    {
+        $neu = $this->bildAnnehmen($datei);
+        $alt = $this->db->wert('SELECT profilbild FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
+        self::dateiWeg($neu['vorschau']);
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET profilbild = ? WHERE id = ?', [$neu['bild'], $kaeuferId]);
+        self::dateiWeg(is_string($alt) ? $alt : null);
+    }
+
+    public function kaeuferBildEntfernen(int $kaeuferId): void
+    {
+        $alt = $this->db->wert('SELECT profilbild FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET profilbild = NULL WHERE id = ?', [$kaeuferId]);
+        self::dateiWeg(is_string($alt) ? $alt : null);
+    }
+
     public function bildEntfernen(int $id): void
     {
         $alt = $this->db->wert('SELECT profilbild FROM automat_anbieterinnen WHERE id = ?', [$id]);
@@ -214,7 +231,7 @@ final class Profil
     public function gefolgt(int $kaeuferId): array
     {
         return $this->db->alle(
-            "SELECT a.id, a.pseudonym, a.shop_slug, a.profilbild, a.status_text FROM automat_folgen f
+            "SELECT a.id, a.pseudonym, a.shop_slug, a.profilbild, a.status_text, a.verifiziert_am FROM automat_folgen f
              JOIN automat_anbieterinnen a ON a.id = f.anbieterin_id
              WHERE f.kaeufer_id = ? AND a.aktiv = 1 AND a.alter_status = ? ORDER BY f.id DESC",
             [$kaeuferId, Anbieterinnen::ALTER_GEPRUEFT]
@@ -245,7 +262,7 @@ final class Profil
      */
     public function timeline(bool $mitTest, ?int $kaeuferId = null, ?int $nurGefolgt = null, int $vor = 0, int $grenze = 20): array
     {
-        $sql = 'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild,
+        $sql = 'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
                 FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
@@ -272,7 +289,7 @@ final class Profil
      */
     public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20): array
     {
-        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, a.pseudonym, a.shop_slug, a.profilbild, a.ort,
+        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, a.pseudonym, a.shop_slug, a.profilbild, a.ort, a.verifiziert_am,
                        (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
                 FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND a.aktiv = 1 AND a.alter_status = ?" . ($mitTest ? '' : ' AND a.ist_test = 0 AND r.ist_test = 0');

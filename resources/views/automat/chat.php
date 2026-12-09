@@ -12,7 +12,7 @@ $slug = (string) ($u['shop_slug'] ?? '');
 ?>
 <p><a href="<?= e($zurueck) ?>">← <?= te('automatshop.nachrichten') ?></a></p>
 <section class="nachricht-kopf">
-  <h1><?= e($gegenueber) ?></h1>
+  <h1 class="chat-kopf"><?php if ($ich === Chat::ANBIETERIN && !empty($u['kaeufer_bild'])): ?><span class="profil__bild profil__bild--klein"><img src="/kaeufer/bild/<?= (int) $u['kaeufer_id'] ?>" alt=""></span><?php endif; ?><?= e($gegenueber) ?><?= haken($ich === Chat::KAEUFER ? ($u['shop_verifiziert'] ?? null) : ($u['kaeufer_verifiziert'] ?? null)) ?></h1>
   <?php if ($shopLink !== null): ?><p><a href="<?= e($shopLink) ?>"><?= te('automatshop.zum_shop') ?></a></p><?php endif; ?>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>

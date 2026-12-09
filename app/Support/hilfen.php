@@ -73,6 +73,24 @@ if (!function_exists('geld_kurz')) {
     }
 }
 
+if (!function_exists('haken')) {
+    /**
+     * Der Haken fuer verifizierte Profile, als fertiges HTML. Leer, wenn das
+     * Profil nicht verifiziert ist — so reicht in Vorlagen ein einziger Aufruf.
+     */
+    function haken(mixed $verifiziertAm): string
+    {
+        if ($verifiziertAm === null || $verifiziertAm === '' || $verifiziertAm === false || $verifiziertAm === 0) {
+            return '';
+        }
+        $text = e(t('automatprofil.verifiziert'));
+
+        return ' <svg class="haken-blau" viewBox="0 0 24 24" role="img" aria-label="' . $text . '"><title>' . $text . '</title>'
+            . '<path d="M12 1.800l2.6 2.1 3.3-.300.9 3.2 2.9 1.7-1.3 3.1 1.3 3.1-2.9 1.7-.900 3.2-3.3-.300L12 21.400l-2.6-2.1-3.3.300-.900-3.2-2.9-1.7 1.3-3.1-1.3-3.1 2.9-1.7.900-3.2 3.3.300z"/>'
+            . '<path class="haken-blau__strich" d="M8 12.200l2.7 2.700L16 9.6"/></svg>';
+    }
+}
+
 if (!function_exists('marke')) {
     /** Der Schriftzug mit farbigem zweiten Teil. Produktname, wird nicht uebersetzt. */
     function marke(): string

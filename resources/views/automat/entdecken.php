@@ -16,7 +16,7 @@ $angemeldet = ($konto ?? null) !== null;
       <span class="wisch__marke wisch__marke--nein" aria-hidden="true"><?= te('automatprofil.weiter') ?></span>
       <div class="wisch__text">
         <h2><?= e((string) $r['titel']) ?></h2>
-        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= !empty($r['ort']) ? ' · ' . e((string) $r['ort']) : '' ?></p>
+        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= haken($r['verifiziert_am'] ?? null) ?><?= !empty($r['ort']) ? ' · ' . e((string) $r['ort']) : '' ?></p>
         <a href="<?= e('/shop/' . $r['shop_slug'] . '/' . (int) $r['id']) ?>"><?= te('automatprofil.ansehen') ?></a>
       </div>
     </article>

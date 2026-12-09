@@ -54,6 +54,19 @@ final class AdminRouten
         $router->post($w . '/einstellungen', $this->schreibend(fn (Request $a): Response => $this->einstellungenSpeichern($a)));
         $router->post($w . '/veroeffentlichen', $this->schreibend(fn (Request $a): Response => $this->veroeffentlichen($a)));
 
+        $router->get($w . '/verifizierung', $this->geschuetzt(fn (Request $a): Response => $this->k->adminSeite(
+            'admin.verifizierung',
+            (new \MeinSlip\Domain\Automat\Verifizierung($this->k->db()))->uebersicht()
+        )));
+        $router->post($w . '/verifizierung/{seite}/{id}', $this->schreibend(function (Request $a, array $p): Response {
+            try {
+                (new \MeinSlip\Domain\Automat\Verifizierung($this->k->db()))->setzen((string) $p['seite'], (int) $p['id'], $a->eingabe('aktion') === 'ja');
+            } catch (AutomatFehler $f) {
+                return $this->zurueck(self::WURZEL . '/verifizierung', $f->getMessage(), 'fehler');
+            }
+
+            return $this->zurueck(self::WURZEL . '/verifizierung', 'Gespeichert.');
+        }));
         $router->get($w . '/anbieterinnen', $this->geschuetzt(fn (Request $a): Response => $this->anbieterinnen()));
         $router->get($w . '/anbieterinnen/neu', $this->geschuetzt(fn (Request $a): Response => $this->anbieterinForm(null)));
         $router->post($w . '/anbieterinnen/neu', $this->schreibend(fn (Request $a): Response => $this->anbieterinSpeichern($a, null)));
