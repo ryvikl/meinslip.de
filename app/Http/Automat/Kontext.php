@@ -154,7 +154,10 @@ final class Kontext
         $einstellungen = $this->einstellungen()->alle();
 
         $html = $this->ansicht->rendern($vorlage, $daten + [
-            '__layout' => 'automat.layout',
+            // Alle oeffentlichen Seiten teilen sich das Schaufenster-Layout. Seiten mit
+            // eigenen, randlosen Abschnitten setzen 'vollbreit'.
+            '__layout' => 'automat.schaufenster',
+            'vollbreit' => false,
             'titel' => 'MeinSlip',
             'einstellungen' => $einstellungen,
             'vorschau' => $this->istVorschau() && $einstellungen['veroeffentlicht'] !== '1',

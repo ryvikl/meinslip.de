@@ -31,13 +31,13 @@ final class OeffentlicheRouten
     public function registrieren(Router $router): void
     {
         $router->get('/', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.start', [
-            '__layout' => 'automat.schaufenster',
+            'vollbreit' => true,
             'titel' => 'Getragene Wäsche aus dem Automaten · MeinSlip',
             'bestand' => (new Stuecke($this->k->db()))->imAutomaten($this->k->istVorschau()),
         ])));
         $router->get('/automat', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.finden', ['titel' => 'Automat finden · MeinSlip'])));
         $router->get('/kaufen', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.kaufen', [
-            '__layout' => 'automat.schaufenster',
+            'vollbreit' => true,
             'titel' => 'So kaufst du am Automaten · MeinSlip',
             'bestand' => (new Stuecke($this->k->db()))->imAutomaten($this->k->istVorschau()),
         ])));
@@ -123,7 +123,7 @@ final class OeffentlicheRouten
     private function bewerbungSeite(array $daten = [], int $status = 200): Response
     {
         return $this->k->seite('automat.anbieterin', $daten + [
-            '__layout' => 'automat.schaufenster',
+            'vollbreit' => true,
             'titel' => 'Anbieterin werden · MeinSlip',
             'fehler' => null,
             'gesendet' => false,
