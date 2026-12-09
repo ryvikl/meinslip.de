@@ -292,7 +292,7 @@ final class OeffentlicheRouten
     {
         $ziel = (string) $a->eingabe('weiter', '/konto');
 
-        return preg_match('#^/(s/[a-z2-9]{22}|konto(/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10})?)$#', $ziel) ? $ziel : '/konto';
+        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht)?)$#', $ziel) ? $ziel : '/konto';
     }
 
     private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response
@@ -508,7 +508,6 @@ final class OeffentlicheRouten
             'titel' => 'Mein Konto · MeinSlip',
             'konto' => $konto,
             'stuecke' => $stuecke,
-            'merkliste' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->merkliste((int) $konto['id']),
             'gefolgt' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->gefolgt((int) $konto['id']),
             'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::KAEUFER, (int) $konto['id']),
             'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->vonKaeufer((int) $konto['id']),

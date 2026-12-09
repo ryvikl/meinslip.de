@@ -34,32 +34,14 @@ use MeinSlip\Http\Formularschutz;
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
-<h2 id="merkliste"><?= te('automatprofil.merkliste') ?></h2>
-<?php if (($merkliste ?? []) === []): ?>
-<div class="karte"><p style="margin:0"><?= te('automatprofil.merkliste_leer') ?></p></div>
-<?php else: ?>
-<ul class="kacheln-drei">
-  <?php foreach ($merkliste as $r): ?>
-  <li<?= $r['status'] === 'verkauft' ? ' class="weg"' : '' ?>><a href="<?= e('/shop/' . $r['shop_slug'] . '/' . (int) $r['id']) ?>">
-    <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
-    <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
-    <b><?= e(geld((int) $r['preis_cent'])) ?></b>
-  </a></li>
-  <?php endforeach; ?>
-</ul>
-<?php endif; ?>
 <p><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
-<form method="post" action="/konto/profil" enctype="multipart/form-data" class="karte profil-form">
+<div class="bild-wahl">
+  <?php $bm = ['bild' => !empty($konto['profilbild']) ? '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr((string) $konto['profilbild'], 0, 8) : null, 'anfang' => mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1)), 'hoch' => '/konto/bild', 'weg' => '/konto/bild/loeschen']; require __DIR__ . '/_bild-menue.php'; ?>
+  <div><strong><?= te('automatprofil.profilbild') ?></strong><p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p></div>
+</div>
+<form method="post" action="/konto/profil" class="karte profil-form">
   <?= Formularschutz::feld() ?>
-  <div class="bild-wahl">
-    <span class="profil__bild"><?php if (!empty($konto['profilbild'])): ?><img src="/kaeufer/bild/<?= (int) $konto['id'] ?>?v=<?= e(substr((string) $konto['profilbild'], 0, 8)) ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1))) ?></b><?php endif; ?></span>
-    <div>
-      <label for="profilbild"><?= te('automatprofil.profilbild') ?></label>
-      <input id="profilbild" name="profilbild" type="file" accept="image/jpeg,image/png,image/webp">
-      <p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p>
-    </div>
-  </div>
   <label for="benutzername"><?= te('automatprofil.benutzername') ?></label>
   <input id="benutzername" name="benutzername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required value="<?= e((string) ($konto['name'] ?? '')) ?>">
   <p class="leise"><?= te('automatprofil.benutzername_hinweis') ?></p>
@@ -96,9 +78,6 @@ use MeinSlip\Http\Formularschutz;
   </fieldset>
   <button class="knopf" type="submit"><?= te('automatshop.speichern') ?></button>
 </form>
-<?php if (!empty($konto['profilbild'])): ?>
-<form method="post" action="/konto/bild/loeschen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatprofil.bild_entfernen') ?></button></form>
-<?php endif; ?>
 <?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?>
 <?php if (!empty($blockiert)): ?>
 <h2 id="blockiert"><?= te('automatgemeinschaft.blockiert_titel') ?></h2>

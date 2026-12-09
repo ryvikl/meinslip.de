@@ -38,6 +38,8 @@ final class ShopRouten
         $router->get('/shops', fn (Request $a): Response => $this->sichtbar(fn () => $this->shops()));
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
         $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
+        $router->get('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'])));
+        $router->get('/konto/merkliste', fn (Request $a): Response => $this->sichtbar(fn () => $this->merkliste()));
         $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
         $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
         $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
@@ -52,6 +54,7 @@ final class ShopRouten
         }));
         $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
         $router->post('/konto/profil', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoProfil($a)));
+        $router->post('/konto/bild', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBild($a)));
         $router->post('/konto/bild/loeschen', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBildLoeschen($a)));
         $router->post('/konto/verifizierung', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoVerifizierung($a)));
         $router->get('/kaeufer/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kaeuferBild((int) $p['id'])));
@@ -130,7 +133,8 @@ final class ShopRouten
         $umkreis = in_array($umkreis, self::UMKREISE, true) ? $umkreis : 50;
         $uebergabe = $a->eingabe('uebergabe') === '1';
         $mitte = $wo === '' ? null : (new Postleitzahlen())->finden($wo);
-        $gesucht = $text !== '' || $wo !== '' || $uebergabe;
+        $kategorie = in_array($a->eingabe('kategorie'), Shop::KATEGORIEN, true) ? (string) $a->eingabe('kategorie') : '';
+        $gesucht = $text !== '' || $wo !== '' || $uebergabe || $kategorie !== '';
 
         return $this->k->seite('automat.suche', [
             'titel' => t('automatsuche.titel') . ' · MeinSlip',
@@ -140,11 +144,12 @@ final class ShopRouten
             'umkreis' => $umkreis,
             'umkreise' => self::UMKREISE,
             'uebergabe' => $uebergabe,
+            'kategorie' => $kategorie,
             'mitte' => $mitte,
             'gesucht' => $gesucht,
             'treffer' => !$gesucht || ($wo !== '' && $mitte === null)
                 ? []
-                : $this->shopDb()->suchen($this->k->istVorschau(), $text, $uebergabe, $mitte, $umkreis),
+                : $this->shopDb()->suchen($this->k->istVorschau(), $text, $uebergabe, $mitte, $umkreis, 60, $kategorie),
         ]);
     }
 
@@ -214,6 +219,42 @@ final class ShopRouten
     // --- Schreiben ---------------------------------------------------------------------
 
     /** Nachricht an eine Anbieterin, optional zu einem Artikel oder als Kaufanfrage. */
+    /**
+     * "Nachricht" im Profil fuehrt direkt in die Unterhaltung mit diesem Shop.
+     * Sie wird hier angelegt, taucht aber in beiden Postfaechern erst auf,
+     * wenn die erste Nachricht drin ist.
+     */
+    private function zumChat(string $slug): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/shop/' . $slug . '/nachricht'), 303);
+        }
+        if (($ohne = $this->ohneBenutzername($konto)) !== null) {
+            return $ohne;
+        }
+        $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::weiterleitung('/konto/nachrichten/' . (new Chat($this->k->db()))->unterhaltung((int) $konto['id'], (int) $shop['id']), 303);
+    }
+
+    private function merkliste(): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/merkliste'), 303);
+        }
+
+        return $this->k->seite('automat.konto-merkliste', [
+            'titel' => t('automatprofil.merkliste') . ' · MeinSlip',
+            'weit' => true,
+            'merkliste' => (new Profil($this->k->db()))->merkliste((int) $konto['id']),
+        ]);
+    }
+
     private function schreiben(Request $a, string $slug, ?int $artikelId): Response
     {
         $ziel = '/shop/' . $slug . ($artikelId === null ? '' : '/' . $artikelId);
@@ -366,6 +407,28 @@ final class ShopRouten
         }
 
         return $this->meldungUndZurueck('/konto', t('automatprofil.profil_gespeichert'));
+    }
+
+    private function kontoBild(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        $datei = $_FILES['profilbild'] ?? null;
+        if (!is_array($datei) || is_array($datei['error'] ?? null) || (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return $this->meldungUndZurueck('/konto', t('automatprofil.bild_fehlt'), 'fehler');
+        }
+        try {
+            (new Profil($this->k->db()))->kaeuferBildSetzen((int) $konto['id'], $datei);
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+
+        return $this->meldungUndZurueck('/konto', t('automatprofil.bild_gespeichert'));
     }
 
     private function kontoBildLoeschen(Request $a): Response

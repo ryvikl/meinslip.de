@@ -26,6 +26,8 @@ final class Shop
     public const STATUS = [self::ENTWURF, self::ONLINE, self::RESERVIERT, self::VERKAUFT];
     /** Was im Shop erscheint. */
     public const OEFFENTLICH = [self::ONLINE, self::RESERVIERT, self::VERKAUFT];
+    /** Kategorien zum Filtern. Die Namen stehen in den Sprachdateien (automatshop.kat_*). */
+    public const KATEGORIEN = ['slips', 'strings', 'bhs', 'sets', 'dessous', 'struempfe', 'socken', 'sport', 'bademode', 'schuhe', 'sonstiges'];
     public const MAX_BILDER = 8;
     public const MAX_PREIS_CENT = 100000;
 
@@ -208,7 +210,12 @@ final class Shop
             throw new AutomatFehler('Unbekannter Status.');
         }
 
-        return ['titel' => $titel, 'beschreibung' => $beschreibung, 'preis_cent' => $preis, 'versand' => $versand, 'status' => $status];
+        $kategorie = trim((string) ($daten['kategorie'] ?? ''));
+        if ($kategorie !== '' && !in_array($kategorie, self::KATEGORIEN, true)) {
+            throw new AutomatFehler('Diese Kategorie gibt es nicht.');
+        }
+
+        return ['titel' => $titel, 'beschreibung' => $beschreibung, 'preis_cent' => $preis, 'versand' => $versand, 'status' => $status, 'kategorie' => $kategorie === '' ? null : $kategorie];
     }
 
     /**
@@ -259,7 +266,7 @@ final class Shop
      * @param array{lat:float,lng:float}|null $mitte
      * @return list<array<string,mixed>>
      */
-    public function suchen(bool $mitTest, string $text = '', bool $nurUebergabe = false, ?array $mitte = null, int $umkreisKm = 50, int $grenze = 60): array
+    public function suchen(bool $mitTest, string $text = '', bool $nurUebergabe = false, ?array $mitte = null, int $umkreisKm = 50, int $grenze = 60, string $kategorie = ''): array
     {
         $sql = "SELECT r.*, a.pseudonym, a.shop_slug, a.verifiziert_am FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0');
@@ -271,6 +278,10 @@ final class Shop
         }
         if ($nurUebergabe) {
             $sql .= ' AND r.uebergabe = 1';
+        }
+        if (in_array($kategorie, self::KATEGORIEN, true)) {
+            $sql .= ' AND r.kategorie = ?';
+            $werte[] = $kategorie;
         }
         if ($mitte !== null) {
             $sql .= ' AND r.lat_e4 IS NOT NULL';
@@ -324,9 +335,9 @@ final class Shop
         $w = self::pruefen($daten);
         $o = self::standort($daten);
         $this->db->ausfuehren(
-            'UPDATE automat_artikel SET titel = ?, beschreibung = ?, preis_cent = ?, versand = ?, status = ?,
+            'UPDATE automat_artikel SET titel = ?, beschreibung = ?, preis_cent = ?, versand = ?, status = ?, kategorie = ?,
                     land = ?, plz = ?, ort = ?, lat_e4 = ?, lng_e4 = ?, uebergabe = ?, geaendert_am = ? WHERE id = ?',
-            [$w['titel'], $w['beschreibung'], $w['preis_cent'], $w['versand'], $w['status'],
+            [$w['titel'], $w['beschreibung'], $w['preis_cent'], $w['versand'], $w['status'], $w['kategorie'],
                 $o['land'], $o['plz'], $o['ort'], $o['lat_e4'], $o['lng_e4'], $o['uebergabe'], Zeit::jetzt(), $id]
         );
     }

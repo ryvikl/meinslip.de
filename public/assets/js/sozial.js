@@ -199,11 +199,46 @@
 
 // Plus im Kopf: schliesst bei Klick daneben und mit Escape.
 (function () {
-  var plus = document.querySelector('[data-plus]');
-  if (!plus) return;
-  document.addEventListener('click', function (e) { if (plus.open && !plus.contains(e.target)) plus.open = false; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && plus.open) { plus.open = false; plus.querySelector('summary').focus(); } });
+  var menues = document.querySelectorAll('[data-plus], [data-menue]');
+  if (!menues.length) return;
+  document.addEventListener('click', function (e) { menues.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; }); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; menues.forEach(function (m) { if (m.open) { m.open = false; m.querySelector('summary').focus(); } }); });
+  // Profilbild: Datei gewaehlt heisst hochladen, ohne weiteren Knopf.
+  document.querySelectorAll('[data-sofort] input[type=file]').forEach(function (f) { f.addEventListener('change', function () { if (f.files.length) f.form.submit(); }); });
 })();
+
+// Schlagworte: Jedes Wort wird mit Enter oder Komma zu einem eigenen Schild.
+document.querySelectorAll('[data-worte]').forEach(function (feld) {
+  var eingabe = feld.querySelector('input'), liste = feld.querySelector('ul'), max = parseInt(feld.dataset.max, 10) || 8, worte = [];
+  var wert = document.createElement('input'); wert.type = 'hidden'; wert.name = eingabe.name; feld.appendChild(wert);
+  var roh = eingabe.value; eingabe.removeAttribute('name'); eingabe.value = ''; eingabe.maxLength = 24;
+  function zeichnen() {
+    liste.innerHTML = ''; liste.hidden = !worte.length;
+    worte.forEach(function (w, i) {
+      var li = document.createElement('li'), s = document.createElement('span'), x = document.createElement('button');
+      s.textContent = w; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', w + ' ' + (feld.dataset.weg || ''));
+      x.addEventListener('click', function () { worte.splice(i, 1); zeichnen(); eingabe.focus(); });
+      li.appendChild(s); li.appendChild(x); liste.appendChild(li);
+    });
+    wert.value = worte.join(', '); eingabe.disabled = worte.length >= max;
+  }
+  function dazu(text) {
+    text.split(/[,#\n]+/).forEach(function (w) {
+      w = w.replace(/\s+/g, ' ').trim().slice(0, 24);
+      if (w && worte.length < max && !worte.some(function (v) { return v.toLowerCase() === w.toLowerCase(); })) worte.push(w);
+    });
+    zeichnen();
+  }
+  function nehmen() { if (eingabe.value.trim()) { dazu(eingabe.value); } eingabe.value = ''; }
+  eingabe.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); nehmen(); }
+    else if (e.key === 'Backspace' && !eingabe.value && worte.length) { worte.pop(); zeichnen(); }
+  });
+  eingabe.addEventListener('input', function () { if (/[,#]/.test(eingabe.value)) nehmen(); });
+  eingabe.addEventListener('blur', nehmen);
+  if (eingabe.form) eingabe.form.addEventListener('submit', nehmen);
+  dazu(roh);
+});
 
 // Drei-Punkte-Menüs: immer nur eines offen, Klick daneben schliesst.
 document.addEventListener('click', function (e) {

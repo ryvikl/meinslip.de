@@ -125,7 +125,7 @@ final class AnbieterinShopRouten
             return Response::text('Nicht gefunden', 404);
         }
         $w = $eingabe ?? ($artikel === null
-            ? ['titel' => '', 'beschreibung' => '', 'preis' => '', 'versand' => '', 'status' => Shop::ONLINE, 'land' => 'DE', 'plz' => '', 'ort' => '', 'uebergabe' => false]
+            ? ['titel' => '', 'beschreibung' => '', 'preis' => '', 'versand' => '', 'status' => Shop::ONLINE, 'kategorie' => '', 'land' => 'DE', 'plz' => '', 'ort' => '', 'uebergabe' => false]
             : $artikel + ['preis' => number_format((int) $artikel['preis_cent'] / 100, 2, ',', '')]);
 
         return $this->seite('automat.bereich-artikel', [
@@ -148,6 +148,7 @@ final class AnbieterinShopRouten
             'preis' => (string) $a->eingabe('preis', ''),
             'versand' => (string) $a->eingabe('versand', ''),
             'status' => (string) $a->eingabe('status', Shop::ENTWURF),
+            'kategorie' => (string) $a->eingabe('kategorie', ''),
             'land' => (string) $a->eingabe('land', 'DE'),
             'plz' => (string) $a->eingabe('plz', ''),
             'ort' => (string) $a->eingabe('ort', ''),

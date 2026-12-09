@@ -12,6 +12,7 @@ return [
     'umkreis' => 'Umkreis',
     'km' => ':anzahl km',
     'suchen' => 'Suchen',
+    'filter' => 'Filter',
     'uebergabe_moeglich' => 'Persönliche Übergabe möglich',
     'uebergabe_kurz' => 'Übergabe',
     'keine_treffer' => 'Dazu haben wir gerade nichts.',

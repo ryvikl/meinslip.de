@@ -15,6 +15,11 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   <input id="titel" name="titel" type="text" maxlength="120" required value="<?= $v('titel') ?>" placeholder="<?= te('automatshop.titel_platzhalter') ?>">
   <label for="preis"><?= te('automatshop.preis') ?> <span class="leise"><?= te('automatshop.preis_hinweis') ?></span></label>
   <input id="preis" name="preis" type="text" inputmode="decimal" required value="<?= $v('preis') ?>" placeholder="35,00">
+  <label for="kategorie"><?= te('automatshop.kategorie') ?></label>
+  <select id="kategorie" name="kategorie" required>
+    <option value=""><?= te('automatshop.kat_waehlen') ?></option>
+    <?php foreach (Shop::KATEGORIEN as $k): ?><option value="<?= $k ?>"<?= ($w['kategorie'] ?? '') === $k ? ' selected' : '' ?>><?= te('automatshop.kat_' . $k) ?></option><?php endforeach; ?>
+  </select>
   <label for="beschreibung"><?= te('automatshop.beschreibung') ?></label>
   <textarea id="beschreibung" name="beschreibung" maxlength="3000" placeholder="<?= te('automatshop.beschreibung_platzhalter') ?>"><?= $v('beschreibung') ?></textarea>
   <label for="versand"><?= te('automatshop.versand') ?> <span class="leise"><?= te('automatshop.versand_hinweis') ?></span></label>

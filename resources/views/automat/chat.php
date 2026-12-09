@@ -21,6 +21,7 @@ $slug = (string) ($u['shop_slug'] ?? '');
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 
+<?php if ($nachrichten === []): ?><p class="leer"><?= te('automatshop.chat_leer', ['name' => $gegenueber]) ?></p><?php endif; ?>
 <ol class="chat">
   <?php foreach ($nachrichten as $n): $eigen = $n['von'] === $ich; ?>
   <li class="chat__zeile<?= $eigen ? ' chat__zeile--eigen' : '' ?>">

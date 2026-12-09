@@ -25,7 +25,7 @@ $angemeldet = ($konto ?? null) !== null;
       <p><strong><?= te('automatprofil.stapel_leer') ?></strong><?= te('automatprofil.stapel_leer_text') ?></p>
       <?php if ($angemeldet): ?>
       <form method="post" action="/entdecken/neu"><?= Formularschutz::feld() ?><button class="knopf" type="submit"><?= te('automatprofil.nochmal') ?></button></form>
-      <a class="knopf zweit" href="/konto#merkliste"><?= te('automatprofil.merkliste') ?></a>
+      <a class="knopf zweit" href="/konto/merkliste"><?= te('automatprofil.merkliste') ?></a>
       <?php else: ?>
       <a class="knopf" href="/konto/registrieren"><?= te('automatshop.konto_anlegen') ?></a>
       <?php endif; ?>

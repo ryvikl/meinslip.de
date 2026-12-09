@@ -16,7 +16,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
   <form method="post" action="<?= e('/shop/' . $slug . '/folgen') ?>"><?= Formularschutz::feld() ?>
     <button class="knopf klein<?= $folgt ? ' zweit' : '' ?>" type="submit"><?= te($folgt ? 'automatprofil.folge_ich' : 'automatprofil.folgen') ?></button>
   </form>
-  <a class="knopf klein zweit" href="<?= $konto === null ? e('/konto/anmelden?weiter=/shop/' . $slug) : '#schreiben' ?>"><?= te('automatprofil.nachricht') ?></a>
+  <a class="knopf klein zweit" href="<?= e('/shop/' . $slug . '/nachricht') ?>"><?= te('automatprofil.nachricht') ?></a>
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
@@ -96,12 +96,4 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 </details>
 <?php endif; ?>
 
-<?php if ($konto !== null): ?>
-<form method="post" action="<?= e('/shop/' . $slug . '/nachricht') ?>" class="karte" id="schreiben">
-  <?= Formularschutz::feld() ?>
-  <label for="text"><?= te('automatshop.nachricht_an', ['name' => (string) $shop['pseudonym']]) ?></label>
-  <textarea id="text" name="text" maxlength="4000" required placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
-  <button class="knopf" type="submit"><?= te('automatshop.senden') ?></button>
-</form>
-<?php endif; ?>
 </div>

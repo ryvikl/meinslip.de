@@ -14,6 +14,8 @@
   var hinweis = document.querySelector('[data-einbau]');
   var knoepfe = document.querySelectorAll('[data-installieren]');
   var laeuft = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  // iOS kennt display-mode nicht ueberall: Klasse setzen, damit CSS den App-Hinweis ausblendet.
+  if (laeuft) document.documentElement.classList.add('als-app');
   var ua = navigator.userAgent;
   var apple = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   var android = /android/i.test(ua);
