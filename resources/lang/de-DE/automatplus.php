@@ -15,4 +15,6 @@ return [
     'verkaufen' => 'Selbst verkaufen',
     'verwalten' => 'Artikel verwalten',
     'abmelden' => 'Abmelden',
+    'merkliste' => 'Merkliste',
+    'app' => 'Als App installieren',
 ];

@@ -109,6 +109,7 @@ return [
     'stapel_leer_text' => ' Schau später wieder rein, es kommt laufend Neues dazu.',
     'nochmal' => 'Übersprungene nochmal zeigen',
     'merkliste' => 'Meine Merkliste',
+    'merkliste_einleitung' => 'Alles, was du dir unter „Entdecken“ gemerkt hast.',
     'merkliste_leer' => 'Noch nichts gemerkt. Wisch unter „Entdecken“ nach rechts.',
     'wisch_gast' => 'Mit Konto bleibt gemerkt, was dir gefällt, und die Fotos sind scharf.',
     'folge_liste' => 'Folge ich',

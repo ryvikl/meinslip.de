@@ -984,3 +984,10 @@ div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .schmal .plus__blatt .plus__punkt--rot { color: #d70015; }
 .schmal .bildmenue__zahn, .schmal .bildmenue__zahn:hover { color: #1d1d1f; }
 .bild-wahl > .bildmenue-feld { flex: none; }
+
+/* --- Shop-Karten mit Profilbild, App-Eintrag nur im Browser ---------------- */
+.shop-karte__text--bild { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+.shop-karte__text--bild .profil__bild { grid-row: span 2; width: 40px; height: 40px; }
+.shop-karte__text--bild strong, .shop-karte__text--bild .leise { min-width: 0; overflow-wrap: anywhere; }
+@media (display-mode: standalone) { .plus__app { display: none !important; } }
+html.als-app .plus__app { display: none !important; }

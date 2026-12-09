@@ -38,6 +38,8 @@ final class ShopRouten
         $router->get('/shops', fn (Request $a): Response => $this->sichtbar(fn () => $this->shops()));
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
         $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
+        $router->get('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'])));
+        $router->get('/konto/merkliste', fn (Request $a): Response => $this->sichtbar(fn () => $this->merkliste()));
         $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
         $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
         $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
@@ -217,6 +219,42 @@ final class ShopRouten
     // --- Schreiben ---------------------------------------------------------------------
 
     /** Nachricht an eine Anbieterin, optional zu einem Artikel oder als Kaufanfrage. */
+    /**
+     * "Nachricht" im Profil fuehrt direkt in die Unterhaltung mit diesem Shop.
+     * Sie wird hier angelegt, taucht aber in beiden Postfaechern erst auf,
+     * wenn die erste Nachricht drin ist.
+     */
+    private function zumChat(string $slug): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/shop/' . $slug . '/nachricht'), 303);
+        }
+        if (($ohne = $this->ohneBenutzername($konto)) !== null) {
+            return $ohne;
+        }
+        $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+
+        return Response::weiterleitung('/konto/nachrichten/' . (new Chat($this->k->db()))->unterhaltung((int) $konto['id'], (int) $shop['id']), 303);
+    }
+
+    private function merkliste(): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/merkliste'), 303);
+        }
+
+        return $this->k->seite('automat.konto-merkliste', [
+            'titel' => t('automatprofil.merkliste') . ' · MeinSlip',
+            'weit' => true,
+            'merkliste' => (new Profil($this->k->db()))->merkliste((int) $konto['id']),
+        ]);
+    }
+
     private function schreiben(Request $a, string $slug, ?int $artikelId): Response
     {
         $ziel = '/shop/' . $slug . ($artikelId === null ? '' : '/' . $artikelId);

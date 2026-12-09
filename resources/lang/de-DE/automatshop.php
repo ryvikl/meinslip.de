@@ -74,6 +74,7 @@ return [
     'preis_hinweis' => 'Du bestimmst den Preis.',
     'versand_hinweis' => 'z. B. „Versand 5 €, diskret verpackt“',
     'status' => 'Status',
+    'chat_leer' => 'Noch keine Nachricht. Schreib :name einfach an.',
     'kategorie' => 'Kategorie',
     'kat_waehlen' => 'Bitte wählen',
     'kat_alle' => 'Alle',
