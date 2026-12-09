@@ -67,9 +67,9 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 <ul class="bewertungen">
   <?php foreach ($bewertungen as $w): ?>
   <li class="karte">
-    <p class="bewertungen__kopf"><span class="sterne" style="--wert:<?= (int) $w['sterne'] ?>" role="img" aria-label="<?= te('automatwunsch.sterne_zahl', ['anzahl' => (int) $w['sterne']]) ?>"></span> <strong><?= e((string) ($w['name'] ?? '')) ?><?= haken($w['verifiziert_am'] ?? null) ?></strong>
+    <div class="bewertungen__kopf"><span class="sterne" style="--wert:<?= (int) $w['sterne'] ?>" role="img" aria-label="<?= te('automatwunsch.sterne_zahl', ['anzahl' => (int) $w['sterne']]) ?>"></span> <strong><?= e((string) ($w['name'] ?? '')) ?><?= haken($w['verifiziert_am'] ?? null) ?></strong>
       <span class="marke-klein gut"><?= te($w['wunsch_id'] !== null ? 'automatwunsch.nach_wunsch' : 'automatwunsch.nach_kauf') ?></span>
-      <?php $mehr = ['art' => 'bewertung', 'id' => (int) $w['id'], 'zurueck' => '/shop/' . $slug]; require __DIR__ . '/_mehr.php'; ?></p>
+      <?php $mehr = ['art' => 'bewertung', 'id' => (int) $w['id'], 'zurueck' => '/shop/' . $slug]; require __DIR__ . '/_mehr.php'; ?></div>
     <?php if (!empty($w['text'])): ?><p><?= e((string) $w['text']) ?></p><?php endif; ?>
     <p class="leise"><?= e(gmdate('d.m.Y', (int) strtotime((string) $w['angelegt_am'] . ' UTC'))) ?></p>
   </li>

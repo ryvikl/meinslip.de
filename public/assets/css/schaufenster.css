@@ -889,3 +889,4 @@ div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .stand.stand--wunsch-angenommen { background: #e3f7e8; color: #0b5a23; }
 .stand.stand--wunsch-erledigt { background: #1d1d1f; color: #fff; }
 .stand.stand--wunsch-abgelehnt, .stand.stand--wunsch-zurueckgezogen { background: #e8e8ed; color: #424245; }
+.bewertungen__kopf { margin-bottom: 6px; }
