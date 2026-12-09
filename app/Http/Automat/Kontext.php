@@ -12,6 +12,8 @@ use MeinSlip\Core\View;
 use MeinSlip\Domain\Automat\AdminZugang;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\AnbieterinZugang;
+use MeinSlip\Domain\Automat\Chat;
+use MeinSlip\Domain\Automat\Glocke;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Standorte;
@@ -145,6 +147,46 @@ final class Kontext
         ]);
     }
 
+    /**
+     * Setzt oder loescht die Sitzung der Anbieterin. Der Cookie gilt fuer die
+     * ganze Seite, damit Leiste und Glocke sie ueberall erkennen. Frueher galt
+     * er nur unter /mein-bereich — der alte wird dabei weggeraeumt.
+     */
+    public static function anbieterinSitzung(string $token): void
+    {
+        self::cookie(self::ANBIETERIN_COOKIE, '', -1, '/mein-bereich', 'Strict');
+        self::cookie(self::ANBIETERIN_COOKIE, $token, $token === '' ? -1 : AnbieterinZugang::SITZUNG_TAGE * 86400, '/', 'Strict');
+    }
+
+    /**
+     * Die roten Zahlen in der Leiste. Ein Fehler hier darf nie eine Seite kosten.
+     *
+     * @return array{nachrichten:int,glocke:int}
+     */
+    public function zaehler(): array
+    {
+        $k = $this->kaeufer();
+        $a = $this->anbieterin();
+        if ($k === null && $a === null) {
+            return ['nachrichten' => 0, 'glocke' => 0];
+        }
+        try {
+            $chat = new Chat($this->db());
+
+            return [
+                'nachrichten' => ($k === null ? 0 : $chat->ungelesen(Chat::KAEUFER, (int) $k['id']))
+                    + ($a === null ? 0 : $chat->ungelesen(Chat::ANBIETERIN, (int) $a['id'])),
+                'glocke' => (new Glocke($this->db()))->neu(
+                    $k === null ? null : (int) $k['id'],
+                    $a === null ? null : (int) $a['id'],
+                    $this->istVorschau()
+                ),
+            ];
+        } catch (\Throwable) {
+            return ['nachrichten' => 0, 'glocke' => 0];
+        }
+    }
+
     public static function quelle(): string
     {
         return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unbekannt');
@@ -166,6 +208,7 @@ final class Kontext
             'testmodus' => $this->istVorschau(),
             'konto' => $this->kaeufer(),
             'anbieterinKonto' => $this->anbieterin(),
+            'zaehler' => $this->zaehler(),
             'standorte' => (new Standorte($this->db()))->sichtbare($this->istVorschau()),
         ]);
 

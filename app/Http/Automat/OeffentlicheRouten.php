@@ -323,13 +323,7 @@ final class OeffentlicheRouten
             Kontext::cookie(Kontext::KONTO_COOKIE, (new Kaeuferkonten($this->k->db()))->sitzungStarten($kaeuferId), Kaeuferkonten::SITZUNG_TAGE * 86400);
         }
         if ($anbieterinId !== null) {
-            Kontext::cookie(
-                Kontext::ANBIETERIN_COOKIE,
-                (new AnbieterinZugang($this->k->db()))->sitzungStarten($anbieterinId),
-                AnbieterinZugang::SITZUNG_TAGE * 86400,
-                '/mein-bereich',
-                'Strict'
-            );
+            Kontext::anbieterinSitzung((new AnbieterinZugang($this->k->db()))->sitzungStarten($anbieterinId));
         }
 
         return Response::weiterleitung($kaeuferId === null ? '/mein-bereich' : self::weiter($a), 303);
@@ -483,6 +477,13 @@ final class OeffentlicheRouten
             $token = $_COOKIE[Kontext::KONTO_COOKIE] ?? null;
             (new Kaeuferkonten($this->k->db()))->abmelden(is_string($token) ? $token : null);
             Kontext::cookie(Kontext::KONTO_COOKIE, '', -1);
+            // Eine Anmeldung, eine Abmeldung: Gehoert auch ein Shop dazu, endet
+            // dessen Sitzung mit.
+            $shop = $_COOKIE[Kontext::ANBIETERIN_COOKIE] ?? null;
+            if (is_string($shop) && $shop !== '') {
+                (new AnbieterinZugang($this->k->db()))->abmelden($shop);
+                Kontext::anbieterinSitzung('');
+            }
         }
 
         return Response::weiterleitung('/', 303);

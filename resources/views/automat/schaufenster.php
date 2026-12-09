@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=7">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=8">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -27,7 +27,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
-<body>
+<body<?= (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null) ? ' data-angemeldet' : '' ?>>
 <?php if ($vorschau): ?>
 <div class="vorschau"><?= te('automat.layout_vorschau_noch_nicht_veroeffentlicht') ?>
   <form method="post" action="/vorschau-beenden"><?= Formularschutz::feld() ?><button type="submit"><?= te('automat.layout_vorschau_beenden') ?></button></form>
@@ -44,8 +44,9 @@ use MeinSlip\Http\Formularschutz;
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
       <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automatshop.mein_konto') ?></a><a href="/konto/nachrichten"><?= te('automatshop.nachrichten') ?></a><?php endif; ?>
     </nav>
-    <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): ?>
-    <a class="leiste__konto" href="<?= ($konto ?? null) !== null ? '/konto' : '/mein-bereich' ?>"><?= te('automat.nav_konto') ?></a>
+    <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): $glockeNeu = (int) (($zaehler ?? [])['glocke'] ?? 0); ?>
+    <a class="leiste__glocke" href="/aktivitaet" aria-label="<?= te('automatglocke.glocke') ?>"<?= str_starts_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/aktivitaet') ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.6 2.4H4.4zM10 20.5a2.2 2.2 0 004 0"/></svg><b class="zahl" data-zahl="glocke"<?= $glockeNeu > 0 ? '' : ' hidden' ?>><?= $glockeNeu > 99 ? '99+' : $glockeNeu ?></b></a>
+    <a class="leiste__konto leiste__konto--drin" href="<?= ($konto ?? null) !== null ? '/konto' : '/mein-bereich' ?>"><?= te('automat.nav_konto') ?></a>
     <?php else: ?>
     <a class="leiste__konto" href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
     <?php endif; ?>
@@ -83,17 +84,25 @@ use MeinSlip\Http\Formularschutz;
 <?php
 $ort = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $profilZiel = ($anbieterinKonto ?? null) !== null ? '/mein-bereich' : ((($konto ?? null) !== null) ? '/konto' : '/konto/anmelden');
+$drin = ($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null;
+$postfach = ($anbieterinKonto ?? null) !== null ? '/mein-bereich/nachrichten' : '/konto/nachrichten';
+$imPostfach = str_contains($ort, '/nachrichten');
+$ungelesen = (int) (($zaehler ?? [])['nachrichten'] ?? 0);
+// Angemeldet braucht niemand den Weg zur Startseite, dafuer das Postfach.
+$erster = $drin
+    ? [$postfach, te('automatshop.nachrichten'), 'M4 5h16v11H9l-5 4z', $imPostfach, $ungelesen]
+    : ['/', te('automat.tab_start'), 'M3 11.5L12 4l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', $ort === '/', 0];
 $tabs = [
-    ['/', te('automat.tab_start'), 'M3 11.5L12 4l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', $ort === '/'],
-    ['/timeline', te('automatprofil.timeline'), 'M4 5h16v14H4zM4 10h16M9 10v9', str_starts_with($ort, '/timeline')],
-    ['/entdecken', te('automatprofil.entdecken'), 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', str_starts_with($ort, '/entdecken')],
-    ['/shops', te('automatshop.nav_shops'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6', str_starts_with($ort, '/shop')],
-    [$profilZiel, te('automat.tab_profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', str_starts_with($ort, '/konto') || str_starts_with($ort, '/mein-bereich')],
+    $erster,
+    ['/timeline', te('automatprofil.timeline'), 'M4 5h16v14H4zM4 10h16M9 10v9', str_starts_with($ort, '/timeline'), 0],
+    ['/entdecken', te('automatprofil.entdecken'), 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', str_starts_with($ort, '/entdecken'), 0],
+    ['/shops', te('automatshop.nav_shops'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6', str_starts_with($ort, '/shop'), 0],
+    [$profilZiel, te('automat.tab_profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', !$imPostfach && (str_starts_with($ort, '/konto') || str_starts_with($ort, '/mein-bereich')), 0],
 ];
 ?>
 <nav class="tabs" aria-label="<?= te('automat.tab_leiste') ?>">
-  <?php foreach ($tabs as $i => [$ziel, $name, $pfad, $an]): ?>
-  <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><span><?= $name ?></span></a>
+  <?php foreach ($tabs as $i => [$ziel, $name, $pfad, $an, $zahl]): ?>
+  <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><?php if ($i === 0 && $drin): ?><b class="zahl" data-zahl="nachrichten"<?= $zahl > 0 ? '' : ' hidden' ?>><?= $zahl > 99 ? '99+' : $zahl ?></b><?php endif; ?></i><span><?= $name ?></span></a>
   <?php endforeach; ?>
 </nav>
 <aside class="einwilligung" data-einwilligung hidden aria-label="<?= te('automat.einwilligung_titel') ?>">
@@ -110,7 +119,7 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=1" defer></script>
+<script src="/assets/js/sozial.js?v=2" defer></script>
 <script src="/assets/js/pwa.js?v=1" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
