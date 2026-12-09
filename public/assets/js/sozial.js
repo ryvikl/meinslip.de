@@ -110,3 +110,33 @@
   buehne.addEventListener('pointercancel', los);
   fertig();
 })();
+
+// Rote Zahlen an Glocke und Nachrichten: einmal je Minute nachfragen, solange
+// die Seite im Vordergrund ist. Angemeldet erkennt man am Merkmal am <body>.
+(function () {
+  if (!document.body.hasAttribute('data-angemeldet') || !window.fetch) return;
+  var hier = location.pathname;
+  function setzen(name, zahl) {
+    document.querySelectorAll('[data-zahl="' + name + '"]').forEach(function (e) {
+      e.textContent = zahl > 99 ? '99+' : String(zahl);
+      e.hidden = !(zahl > 0);
+    });
+  }
+  function holen() {
+    if (document.hidden) return;
+    fetch('/aktivitaet/stand', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        if (hier.indexOf('/aktivitaet') !== 0) setzen('glocke', Number(d.glocke) || 0);
+        setzen('nachrichten', Number(d.nachrichten) || 0);
+        if (navigator.setAppBadge) {
+          var summe = (Number(d.glocke) || 0) + (Number(d.nachrichten) || 0);
+          (summe > 0 ? navigator.setAppBadge(summe) : navigator.clearAppBadge()).catch(function () {});
+        }
+      })
+      .catch(function () {});
+  }
+  setInterval(holen, 60000);
+  document.addEventListener('visibilitychange', holen);
+})();

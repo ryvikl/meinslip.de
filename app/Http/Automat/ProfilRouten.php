@@ -8,6 +8,7 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Glocke;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Http\Formularschutz;
@@ -26,6 +27,8 @@ final class ProfilRouten
 
     public function registrieren(Router $router): void
     {
+        $router->get('/aktivitaet', fn (Request $a): Response => $this->sichtbar(fn () => $this->aktivitaet()));
+        $router->get('/aktivitaet/stand', fn (Request $a): Response => Response::json($this->k->zaehler()));
         $router->get('/timeline', fn (Request $a): Response => $this->sichtbar(fn () => $this->timeline($a)));
         $router->get('/entdecken', fn (Request $a): Response => $this->sichtbar(fn () => $this->entdecken()));
         $router->post('/entdecken/neu', fn (Request $a): Response => $this->sichtbar(fn () => $this->stapelNeu($a)));
@@ -67,6 +70,33 @@ final class ProfilRouten
         $ziel = (string) $a->eingabe('zurueck', '/timeline');
 
         return preg_match('#^/(timeline(\?nur=folge)?|shop/[a-z0-9-]{1,80})$#', $ziel) ? $ziel : '/timeline';
+    }
+
+    // --- Glocke -----------------------------------------------------------------
+
+    /** Was seit dem letzten Blick passiert ist. Der Aufruf selbst gilt als Blick. */
+    private function aktivitaet(): Response
+    {
+        $k = $this->k->kaeufer();
+        $a = $this->k->anbieterin();
+        if ($k === null && $a === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/aktivitaet'), 303);
+        }
+        $glocke = new Glocke($this->k->db());
+        $liste = array_merge(
+            $k === null ? [] : $glocke->fuerKaeufer((int) $k['id'], $this->k->istVorschau()),
+            $a === null ? [] : $glocke->fuerAnbieterin((int) $a['id'])
+        );
+        usort($liste, static fn (array $x, array $y): int => strcmp($y['zeit'], $x['zeit']));
+        $glocke->gesehen($k === null ? null : (int) $k['id'], $a === null ? null : (int) $a['id']);
+
+        $antwort = $this->k->seite('automat.aktivitaet', [
+            'titel' => t('automatglocke.titel') . ' · MeinSlip',
+            'eintraege' => $liste,
+            'istAnbieterin' => $a !== null,
+        ]);
+
+        return $antwort;
     }
 
     // --- Timeline ---------------------------------------------------------------

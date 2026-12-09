@@ -41,7 +41,16 @@ final class AnbieterinRouten
         $router->post($w . '/einladung/{token}', fn (Request $a, array $p): Response => $this->einladungAnnehmen($a, (string) $p['token']));
 
         $router->post($w . '/abmelden', $this->schreibend(fn (Request $a, array $ich): Response => $this->abmelden()));
-        $router->get($w, $this->geschuetzt(fn (Request $a, array $ich): Response => $this->uebersicht($ich, (string) $a->eingabe('zeige', ''))));
+        $router->get($w, $this->geschuetzt(function (Request $a, array $ich): Response {
+            // Sitzungen von frueher galten nur unter /mein-bereich. Beim Besuch
+            // hier werden sie auf die ganze Seite gehoben.
+            $token = $_COOKIE[Kontext::ANBIETERIN_COOKIE] ?? null;
+            if (is_string($token) && $token !== '') {
+                Kontext::anbieterinSitzung($token);
+            }
+
+            return $this->uebersicht($ich, (string) $a->eingabe('zeige', ''));
+        }));
         $router->post($w . '/passwort', $this->schreibend(fn (Request $a, array $ich): Response => $this->passwort($a, $ich)));
         $router->get($w . '/stuecke/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->stueckSeite($ich, (int) $p['id'])));
         $router->post($w . '/stuecke/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->stueckSpeichern($a, $ich, (int) $p['id'])));
@@ -120,7 +129,7 @@ final class AnbieterinRouten
 
     private function sitzungSetzen(string $token): void
     {
-        Kontext::cookie(Kontext::ANBIETERIN_COOKIE, $token, AnbieterinZugang::SITZUNG_TAGE * 86400, self::WURZEL, 'Strict');
+        Kontext::anbieterinSitzung($token);
     }
 
     private function einladungSeite(string $token, ?string $fehler = null, int $status = 200): Response
@@ -154,7 +163,7 @@ final class AnbieterinRouten
     {
         $token = $_COOKIE[Kontext::ANBIETERIN_COOKIE] ?? null;
         (new AnbieterinZugang($this->k->db()))->abmelden(is_string($token) ? $token : null);
-        Kontext::cookie(Kontext::ANBIETERIN_COOKIE, '', -1, self::WURZEL, 'Strict');
+        Kontext::anbieterinSitzung('');
 
         return Response::weiterleitung(self::WURZEL . '/anmelden', 303);
     }
@@ -189,7 +198,7 @@ final class AnbieterinRouten
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::WURZEL . '#passwort', $f->getMessage(), 'fehler');
         }
-        Kontext::cookie(Kontext::ANBIETERIN_COOKIE, '', -1, self::WURZEL, 'Strict');
+        Kontext::anbieterinSitzung('');
 
         return Response::weiterleitung(self::WURZEL . '/anmelden', 303);
     }
