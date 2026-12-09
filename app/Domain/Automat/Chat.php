@@ -50,13 +50,33 @@ final class Chat
     public function finden(int $id): ?array
     {
         return $this->db->eine(
-            'SELECT u.*, a.pseudonym, a.shop_slug, a.verifiziert_am AS shop_verifiziert, k.name AS kaeufer_name, k.verifiziert_am AS kaeufer_verifiziert, k.profilbild AS kaeufer_bild
+            'SELECT u.*, a.pseudonym, a.shop_slug, a.verifiziert_am AS shop_verifiziert, k.name AS kaeufer_name, k.verifiziert_am AS kaeufer_verifiziert, k.profilbild AS kaeufer_bild,
+                    CASE WHEN a.aktiv = 1 AND a.alter_status = \'geprueft\' THEN a.profilbild ELSE NULL END AS shop_bild
              FROM automat_unterhaltungen u
              JOIN automat_anbieterinnen a ON a.id = u.anbieterin_id
              JOIN automat_kaeufer k ON k.id = u.kaeufer_id
              WHERE u.id = ?',
             [$id]
         );
+    }
+
+    /**
+     * Profilbild des Gegenuebers: Adresse des Bilds oder null, dazu der Anfangsbuchstabe als Ersatz.
+     *
+     * @param array<string,mixed> $u
+     * @return array{url:?string,buchstabe:string}
+     */
+    public static function gegenueberBild(array $u, string $ich): array
+    {
+        if ($ich === self::KAEUFER) {
+            $url = empty($u['shop_bild']) ? null : '/shop/bild/profil/' . (int) $u['anbieterin_id'];
+            $name = (string) ($u['pseudonym'] ?? '');
+        } else {
+            $url = empty($u['kaeufer_bild']) ? null : '/kaeufer/bild/' . (int) $u['kaeufer_id'];
+            $name = self::kaeuferName($u);
+        }
+
+        return ['url' => $url, 'buchstabe' => mb_strtoupper(mb_substr($name, 0, 1))];
     }
 
     public static function kaeuferName(array $u): string
@@ -202,6 +222,7 @@ final class Chat
         $andere = $seite === self::KAEUFER ? self::ANBIETERIN : self::KAEUFER;
         $liste = $this->db->alle(
             "SELECT u.*, a.pseudonym, a.shop_slug, a.verifiziert_am AS shop_verifiziert, k.name AS kaeufer_name, k.verifiziert_am AS kaeufer_verifiziert, k.profilbild AS kaeufer_bild,
+                    CASE WHEN a.aktiv = 1 AND a.alter_status = 'geprueft' THEN a.profilbild ELSE NULL END AS shop_bild,
                     (SELECT COUNT(*) FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id AND n.von = ?
                        AND ({$gelesen} IS NULL OR n.angelegt_am > {$gelesen})) AS ungelesen,
                     (SELECT n.text FROM automat_chat_nachrichten n WHERE n.unterhaltung_id = u.id ORDER BY n.id DESC LIMIT 1) AS letzte_text

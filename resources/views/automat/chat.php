@@ -9,10 +9,12 @@ use MeinSlip\Http\Formularschutz;
  */
 $gesperrt = $u['gesperrt_am'] !== null;
 $slug = (string) ($u['shop_slug'] ?? '');
+$gb = Chat::gegenueberBild($u, $ich);
+$gbMarke = '<span class="profil__bild profil__bild--klein">' . ($gb['url'] !== null ? '<img src="' . e($gb['url']) . '" alt="">' : '<b aria-hidden="true">' . e($gb['buchstabe']) . '</b>') . '</span>';
 ?>
 <p><a href="<?= e($zurueck) ?>">← <?= te('automatshop.nachrichten') ?></a></p>
 <section class="nachricht-kopf">
-  <h1 class="chat-kopf"><?php if ($ich === Chat::ANBIETERIN && !empty($u['kaeufer_bild'])): ?><span class="profil__bild profil__bild--klein"><img src="/kaeufer/bild/<?= (int) $u['kaeufer_id'] ?>" alt=""></span><?php endif; ?><?= e($gegenueber) ?><?= haken($ich === Chat::KAEUFER ? ($u['shop_verifiziert'] ?? null) : ($u['kaeufer_verifiziert'] ?? null)) ?></h1>
+  <h1 class="chat-kopf"><?= $gbMarke ?><?= e($gegenueber) ?><?= haken($ich === Chat::KAEUFER ? ($u['shop_verifiziert'] ?? null) : ($u['kaeufer_verifiziert'] ?? null)) ?></h1>
   <?php if ($shopLink !== null): ?><p><a href="<?= e($shopLink) ?>"><?= te('automatshop.zum_shop') ?></a></p><?php endif; ?>
   <?php $mehr = $ich === Chat::KAEUFER
       ? ['art' => 'shop', 'id' => (int) $u['anbieterin_id'], 'zurueck' => $aktion, 'block' => $slug !== '' ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]
@@ -25,6 +27,7 @@ $slug = (string) ($u['shop_slug'] ?? '');
 <ol class="chat">
   <?php foreach ($nachrichten as $n): $eigen = $n['von'] === $ich; ?>
   <li class="chat__zeile<?= $eigen ? ' chat__zeile--eigen' : '' ?>">
+    <?php if (!$eigen): ?><?= $gbMarke ?><?php endif; ?>
     <div class="chat__blase">
       <?php if ($n['artikel_titel'] !== null): ?>
       <p class="chat__bezug"><?php if ((int) $n['ist_kaufanfrage']): ?><span class="marke-klein gut"><?= te('automatshop.kaufanfrage') ?></span> <?php endif; ?>

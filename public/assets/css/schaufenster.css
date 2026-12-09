@@ -1007,3 +1007,14 @@ html.als-app .plus__app { display: none !important; }
 .artikel-von { display: flex; align-items: center; gap: 6px; }
 .artikel-von a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .artikel-von a:hover { text-decoration: underline; }
+
+/* --- Nachrichten: Profilbild in der Liste und im Verlauf ------------------ */
+.unterhaltung { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: start; }
+.unterhaltung > * { grid-column: 2; min-width: 0; }
+.unterhaltung > .unterhaltung__bild { grid-column: 1; grid-row: 1 / span 3; width: 44px; height: 44px; }
+.unterhaltung > .unterhaltung__bild b { font-size: 18px; }
+.unterhaltung > .marke-klein { justify-self: start; }
+.chat__zeile { align-items: flex-end; gap: 8px; }
+.chat__zeile > .profil__bild { width: 30px; height: 30px; }
+.chat__zeile > .profil__bild b { font-size: 13px; }
+.chat__zeile:not(.chat__zeile--eigen) .chat__blase { max-width: calc(82% - 38px); }
