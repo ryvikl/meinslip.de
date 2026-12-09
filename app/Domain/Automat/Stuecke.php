@@ -57,16 +57,21 @@ final class Stuecke
     }
 
     /** @return list<array<string,mixed>> */
-    public function alle(?string $status = null): array
+    public function alle(?string $status = null, ?int $standortId = null): array
     {
-        $sql = 'SELECT s.*, a.pseudonym, a.alter_status, (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
+        $sql = 'SELECT s.*, a.pseudonym, a.alter_status, o.name AS standort_name, (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id) AS anfragen,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id AND q.erledigt = 0) AS anfragen_offen
-                FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id';
+                FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
+                LEFT JOIN automat_standorte o ON o.id = s.standort_id WHERE 1 = 1';
         $werte = [];
         if ($status !== null && array_key_exists($status, self::STATUS)) {
-            $sql .= ' WHERE s.status = ?';
+            $sql .= ' AND s.status = ?';
             $werte[] = $status;
+        }
+        if ($standortId !== null) {
+            $sql .= ' AND s.standort_id = ?';
+            $werte[] = $standortId;
         }
 
         return $this->db->alle($sql . ' ORDER BY s.id DESC', $werte);
@@ -76,9 +81,10 @@ final class Stuecke
     public function finden(int $id): ?array
     {
         return $this->db->eine(
-            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv,
+            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv, o.name AS standort_name,
              (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
-             FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id WHERE s.id = ?',
+             FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
+             LEFT JOIN automat_standorte o ON o.id = s.standort_id WHERE s.id = ?',
             [$id]
         );
     }
@@ -91,9 +97,10 @@ final class Stuecke
         }
 
         return $this->db->eine(
-            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv,
+            'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv, o.name AS standort_name,
              (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
-             FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id WHERE s.code = ?',
+             FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
+             LEFT JOIN automat_standorte o ON o.id = s.standort_id WHERE s.code = ?',
             [$code]
         );
     }
@@ -130,11 +137,48 @@ final class Stuecke
         $werte = $this->pruefen($daten, $bisher);
 
         $this->db->ausfuehren(
-            'UPDATE automat_stuecke SET anbieterin_id = :anbieterin_id, artikelnummer = :artikelnummer,
+            'UPDATE automat_stuecke SET anbieterin_id = :anbieterin_id, standort_id = :standort_id, artikelnummer = :artikelnummer,
              preis_cent = :preis_cent, nachricht_text = :nachricht_text, fach = :fach, notiz_intern = :notiz_intern
              WHERE id = :id',
             $werte + ['id' => $id]
         );
+    }
+
+    /** Stuecke einer Anbieterin fuer ihren eigenen Bereich. @return list<array<string,mixed>> */
+    public function vonAnbieterin(int $anbieterinId): array
+    {
+        return $this->db->alle(
+            'SELECT s.id, s.artikelnummer, s.status, s.eingeloest_am, s.im_automat_am, s.nachricht_text, s.audio_datei, s.ist_test,
+             o.name AS standort_name,
+             (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
+             (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id) AS anfragen
+             FROM automat_stuecke s LEFT JOIN automat_standorte o ON o.id = s.standort_id
+             WHERE s.anbieterin_id = ? ORDER BY s.id DESC',
+            [$anbieterinId]
+        );
+    }
+
+    /**
+     * Die Anbieterin bearbeitet ihre Nachricht selbst, aber nur solange das
+     * Stueck ein Entwurf ist. Danach prueft der Admin und legt es in den
+     * Automaten; ab da bleibt der Inhalt so, wie er geprueft wurde.
+     *
+     * @param array<string,mixed> $stueck
+     */
+    public static function anbieterinDarfBearbeiten(array $stueck, int $anbieterinId): bool
+    {
+        return (int) $stueck['anbieterin_id'] === $anbieterinId
+            && $stueck['status'] === self::ENTWURF
+            && $stueck['eingeloest_am'] === null;
+    }
+
+    public function nachrichtSetzen(int $id, string $text): void
+    {
+        $text = trim(str_replace("\r\n", "\n", $text));
+        if (mb_strlen($text) > 5000) {
+            throw new AutomatFehler('Die Nachricht darf höchstens 5000 Zeichen lang sein.');
+        }
+        $this->db->ausfuehren('UPDATE automat_stuecke SET nachricht_text = ? WHERE id = ?', [$text, $id]);
     }
 
     public function audioSetzen(int $id, ?string $datei, ?string $typ): void
@@ -299,6 +343,11 @@ final class Stuecke
             throw new AutomatFehler('Bitte eine Anbieterin auswählen.');
         }
 
+        $standortId = (int) ($daten['standort_id'] ?? 0);
+        if ($standortId > 0 && $this->db->wert('SELECT COUNT(*) FROM automat_standorte WHERE id = ?', [$standortId]) == 0) {
+            throw new AutomatFehler('Unbekannter Standort.');
+        }
+
         $artikelnummer = strtoupper(trim((string) ($daten['artikelnummer'] ?? '')));
         if ($artikelnummer === '') {
             $artikelnummer = $bisher['artikelnummer'] ?? $this->naechsteArtikelnummer();
@@ -326,6 +375,7 @@ final class Stuecke
 
         return [
             'anbieterin_id' => $anbieterinId,
+            'standort_id' => $standortId > 0 ? $standortId : null,
             'artikelnummer' => $artikelnummer,
             'preis_cent' => $preis,
             'nachricht_text' => $text,

@@ -3,7 +3,7 @@ use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
-/** @var array $medien @var ?string $kaeufer @var ?array $stueck @var array $w @var array $anbieterinnen @var ?string $fehler @var array $ereignisse @var array $anfragen @var ?string $url */
+/** @var array $medien @var ?string $kaeufer @var ?array $stueck @var array $w @var array $anbieterinnen @var array $standorte @var ?string $fehler @var array $ereignisse @var array $anfragen @var ?string $url */
 $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 $preis = isset($w['preis']) ? (string) $w['preis'] : (isset($w['preis_cent']) && is_numeric($w['preis_cent']) ? number_format(((int) $w['preis_cent']) / 100, 2, ',', '') : '');
 $ereignisText = ['aufgerufen' => t('automatadmin.ev_aufgerufen'), 'eingeloest' => t('automatadmin.ev_eingeloest'), 'erneut_geoeffnet' => t('automatadmin.ev_erneut'), 'bereits_eingeloest' => t('automatadmin.ev_abgewiesen')];
@@ -19,6 +19,7 @@ $ereignisText = ['aufgerufen' => t('automatadmin.ev_aufgerufen'), 'eingeloest' =
       <strong><?= te('automatadmin.stueck_status') ?> <?= e(Stuecke::STATUS[$stueck['status']] ?? $stueck['status']) ?></strong>
       <p class="leise" style="margin:4px 0 0">
         <?= $stueck['eingeloest_am'] ? te('automatadmin.eingeloest_am', ['zeit' => Zeit::anzeigen((string) $stueck['eingeloest_am'])]) . ($kaeufer ? te('automatadmin.eingeloest_von', ['konto' => (string) $kaeufer]) : '') : te('automatadmin.nicht_eingeloest') ?>
+        <?= $stueck['standort_name'] ? ' · ' . e((string) $stueck['standort_name']) : '' ?>
         <?= $stueck['im_automat_am'] ? te('automatadmin.im_automat_seit', ['zeit' => Zeit::anzeigen((string) $stueck['im_automat_am'])]) : '' ?>
       </p>
     </div>
@@ -57,6 +58,13 @@ $ereignisText = ['aufgerufen' => t('automatadmin.ev_aufgerufen'), 'eingeloest' =
         <?php endforeach; ?>
       </select>
       <?php if ($anbieterinnen === []): ?><p class="leise"><?= te('automatadmin.stueck_lege_zuerst_eine') ?> <a href="/admin/anbieterinnen/neu"><?= te('automatadmin.anfragen_anbieterin') ?></a> <?= te('automatadmin.stueck_an') ?></p><?php endif; ?>
+      <label for="standort_id"><?= te('automatbereich.automat_label') ?></label>
+      <select id="standort_id" name="standort_id">
+        <option value="0"><?= te('automatbereich.noch_offen') ?></option>
+        <?php foreach ($standorte as $o): ?>
+        <option value="<?= (int) $o['id'] ?>" <?= (int) ($w['standort_id'] ?? 0) === (int) $o['id'] ? 'selected' : '' ?>><?= e((string) $o['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
       <label for="artikelnummer"><?= te('automatadmin.stueck_artikelnummer') ?></label>
       <input id="artikelnummer" name="artikelnummer" type="text" maxlength="30" value="<?= $v('artikelnummer') ?>">
       <label for="preis"><?= te('automatadmin.stueck_preis') ?></label>

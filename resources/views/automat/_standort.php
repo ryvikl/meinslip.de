@@ -1,16 +1,18 @@
-<?php /** @var array $einstellungen */
-$e = $einstellungen; ?>
+<?php /** @var array $standorte */ ?>
+<?php if ($standorte === []): ?>
 <ul class="fakten">
-  <?php if (trim($e['standort_name']) !== '' || trim($e['standort_adresse']) !== ''): ?>
-  <li><span class="zeichen" aria-hidden="true">◉</span><div>
-    <strong><?= e($e['standort_name'] !== '' ? $e['standort_name'] : 'Standort') ?></strong>
-    <?php if ($e['standort_adresse'] !== ''): ?><small class="mehrzeilig"><?= e($e['standort_adresse']) ?></small><?php endif; ?>
-    <?php if ($e['standort_hinweis'] !== ''): ?><small class="mehrzeilig"><?= e($e['standort_hinweis']) ?></small><?php endif; ?>
-  </div></li>
-  <?php else: ?>
-  <li><span class="zeichen" aria-hidden="true">◉</span><div><strong><?= te('automat.standort_standort') ?></strong><small><?= te('automat.standort_wird_in_kuerze_bekanntgegeben') ?></small></div></li>
-  <?php endif; ?>
-  <?php if (trim($e['oeffnungszeiten']) !== ''): ?>
-  <li><span class="zeichen" aria-hidden="true">◷</span><div><strong><?= te('automat.standort_oeffnungszeiten') ?></strong><small class="mehrzeilig"><?= e($e['oeffnungszeiten']) ?></small></div></li>
-  <?php endif; ?>
+  <li><span class="zeichen" aria-hidden="true">◉</span><div><strong><?= te('automatbereich.standort') ?></strong><small><?= te('automatbereich.bald_bekannt') ?></small></div></li>
 </ul>
+<?php else: ?>
+<ul class="fakten">
+  <?php foreach ($standorte as $o): ?>
+  <li><span class="zeichen" aria-hidden="true">◉</span><div>
+    <strong><?= e((string) $o['name']) ?></strong>
+    <?php if (trim((string) $o['adresse']) !== ''): ?><small class="mehrzeilig"><?= e((string) $o['adresse']) ?></small><?php endif; ?>
+    <?php if (!empty($mitDetails) && trim((string) $o['hinweis']) !== ''): ?><small class="mehrzeilig"><?= e((string) $o['hinweis']) ?></small><?php endif; ?>
+    <?php if (trim((string) $o['oeffnungszeiten']) !== ''): ?><small class="mehrzeilig">◷ <?= e((string) $o['oeffnungszeiten']) ?></small><?php endif; ?>
+    <?php if (!empty($mitDetails) && !empty($o['karten_link'])): ?><small><a href="<?= e((string) $o['karten_link']) ?>" rel="noopener noreferrer" target="_blank"><?= te('automatbereich.karte') ?></a></small><?php endif; ?>
+  </div></li>
+  <?php endforeach; ?>
+</ul>
+<?php endif; ?>

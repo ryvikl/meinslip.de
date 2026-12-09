@@ -11,6 +11,7 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
 | Landingpage für Anbieterinnen | `https://meinslip.de/anbieterin-werden` |
 | Käuferkonto / Meine Stücke | `https://meinslip.de/konto` |
 | QR-Code eines Stücks | `https://meinslip.de/s/<code>` |
+| Bereich für Anbieterinnen | `https://meinslip.de/mein-bereich` |
 | **Adminbereich** | `https://meinslip.de/admin` |
 | Vorschau-Link | steht im Adminbereich auf der Übersicht |
 | Betriebsprüfung | `https://meinslip.de/zustand` |
@@ -66,12 +67,25 @@ Testprofile und Testnachrichten tragen in der Datenbank `ist_test = 1`.
 
 ## Täglicher Ablauf
 
+0. **Standorte anlegen** unter *Standorte*: ein Eintrag je Automat mit Adresse, Öffnungszeiten und Kartenlink. Aktive Standorte stehen auf der Startseite und unter „Automat finden“, sortiert nach dem Feld „Reihenfolge“. Ein Standort mit Stücken lässt sich nicht löschen, nur deaktivieren.
 1. **Anbieterin anlegen.** Pseudonym, kurze Vorstellung, interner Kontakt. Volljährigkeit persönlich prüfen (Ausweis ansehen, nicht kopieren) und Status auf „Volljährigkeit geprüft“ setzen. Vorher lässt sich kein Stück in den Automaten stellen, und kein Code ist einlösbar.
-2. **Stück anlegen.** Anbieterin, Preis (Vorgabe aus den Einstellungen), Text, Sprachnachricht, Fotos und/oder Video. Fotos werden neu kodiert, dabei fallen Standort- und Kameradaten weg. Bei Videos geht das nicht: Die Anbieterin soll die Ortung in der Kamera-App ausschalten. HEIC-Fotos vom iPhone werden abgelehnt (als JPEG exportieren). Artikelnummer wird vorgeschlagen (MS-0001 …). Jedes Stück bekommt automatisch einen zufälligen Code mit 22 Zeichen.
+2. **Stück anlegen.** Anbieterin, Automat (Standort), Preis (Vorgabe aus den Einstellungen), Text, Sprachnachricht, Fotos und/oder Video. Fotos werden neu kodiert, dabei fallen Standort- und Kameradaten weg. Bei Videos geht das nicht: Die Anbieterin soll die Ortung in der Kamera-App ausschalten. HEIC-Fotos vom iPhone werden abgelehnt (als JPEG exportieren). Artikelnummer wird vorgeschlagen (MS-0001 …). Jedes Stück bekommt automatisch einen zufälligen Code mit 22 Zeichen.
 3. **Etikett drucken.** Einzeln über „Etikett drucken“ oder mehrere in der Stückliste markieren. 60 × 74 mm, beim Drucken 100 % wählen.
 4. **In den Automaten** → Status „Im Automaten“.
 5. Der Käufer scannt, registriert sich kostenlos (E-Mail, Passwort, 18+-Bestätigung) und tippt „Nachricht öffnen“. Dann ist der Code für sein Konto eingelöst und das Stück automatisch „Verkauft“. Du kannst es auch von Hand auf verkauft setzen.
 6. Anfragen („Mehr von …“, „Persönliche Antwort“) erscheinen unter *Anfragen* und am Stück. Antworten laufen über dich; es gibt keinen Chat und keine Onlinezahlung.
+
+### Zugang für Anbieterinnen
+
+Auf der Seite der Anbieterin unter „Zugang zu ‚Mein Bereich‘“ ihre E-Mail eintragen und „Einladungslink erzeugen“. Den Link schickst du ihr selbst, per Messenger oder E-Mail. Er gilt 7 Tage und funktioniert einmal. Darüber setzt sie ihr Passwort (mindestens 10 Zeichen). Danach meldet sie sich unter `/mein-bereich/anmelden` an.
+
+Im Bereich kann sie:
+
+- Vorstellung und Kontakt pflegen. Das Pseudonym ändert nur der Admin.
+- Ihre Stücke mit Status und Standort sehen, auch ob die Nachricht geöffnet wurde.
+- Bei Stücken im Status *Entwurf* Text, Sprachnachricht, Fotos und Video bearbeiten.
+
+Sobald du ein Stück auf „Im Automaten“ setzt, ist der Inhalt für sie gesperrt. Er bleibt dann so, wie du ihn geprüft hast. „Zugang sperren“ meldet sie sofort ab und löscht ihr Passwort. Ein neuer Einladungslink gibt den Zugang wieder frei. Abgelehnte Anbieterinnen bekommen keinen Zugang.
 
 Geht ein Etikett verloren, bevor der Code eingelöst wurde: „Neuen Code erzeugen“ und neu drucken. Das alte Etikett ist danach wertlos.
 
