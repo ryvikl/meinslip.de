@@ -61,6 +61,21 @@ final class ShopRouten
         return $seite();
     }
 
+    /**
+     * Schreiben darf nur, wer sich einen Benutzernamen gegeben hat. Sonst
+     * wuesste die Anbieterin nicht, mit wem sie es zu tun hat.
+     *
+     * @param array<string,mixed> $konto
+     */
+    private function ohneBenutzername(array $konto): ?Response
+    {
+        if (trim((string) ($konto['name'] ?? '')) !== '') {
+            return null;
+        }
+
+        return $this->meldungUndZurueck('/konto#profil', t('automatprofil.erst_benutzername'), 'fehler');
+    }
+
     private function shopDb(): Shop
     {
         return new Shop($this->k->db());
@@ -198,6 +213,9 @@ final class ShopRouten
         if (!Formularschutz::gueltig($a)) {
             return $this->meldungUndZurueck($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
         }
+        if (($ohne = $this->ohneBenutzername($konto)) !== null) {
+            return $ohne;
+        }
         $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop === null) {
             return Response::text('Nicht gefunden', 404);
@@ -289,6 +307,9 @@ final class ShopRouten
         if (!Formularschutz::gueltig($a)) {
             return $this->meldungUndZurueck('/konto/nachrichten/' . $id, t('automatshop.formular_abgelaufen'), 'fehler');
         }
+        if (($ohne = $this->ohneBenutzername((array) $this->k->kaeufer())) !== null) {
+            return $ohne;
+        }
         try {
             (new Chat($this->k->db()))->senden($id, Chat::KAEUFER, (string) ($a->formular['text'] ?? ''));
         } catch (AutomatFehler $f) {
@@ -309,7 +330,15 @@ final class ShopRouten
             return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
         }
         try {
-            (new Kaeuferkonten($this->k->db()))->nameSetzen((int) $konto['id'], (string) $a->eingabe('name', ''));
+            (new Kaeuferkonten($this->k->db()))->profilAendern((int) $konto['id'], [
+                'benutzername' => (string) $a->eingabe('benutzername', ''),
+                'vorname' => (string) $a->eingabe('vorname', ''),
+                'nachname' => (string) $a->eingabe('nachname', ''),
+                'geburtstag' => (string) $a->eingabe('geburtstag', ''),
+                'land' => (string) $a->eingabe('land', 'DE'),
+                'plz' => (string) $a->eingabe('plz', ''),
+                'ort' => (string) $a->eingabe('ort', ''),
+            ]);
             $datei = $_FILES['profilbild'] ?? null;
             if (is_array($datei) && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
                 (new Profil($this->k->db()))->kaeuferBildSetzen((int) $konto['id'], $datei);

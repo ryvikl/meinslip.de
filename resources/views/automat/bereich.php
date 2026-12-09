@@ -22,7 +22,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <a class="knopf klein zweit profil__zahnrad" href="/mein-bereich/einstellungen" aria-label="<?= te('automatprofil.einstellungen') ?>"><span aria-hidden="true">⚙</span></a>
 </div>
 
-<form method="post" action="/mein-bereich/status" class="status-zeile">
+<form method="post" action="/mein-bereich/status" id="status-form" class="status-zeile">
   <?= Formularschutz::feld() ?>
   <label for="status"><?= te('automatprofil.status') ?></label>
   <input id="status" name="status" type="text" maxlength="140" value="<?= e((string) ($ich['status_text'] ?? '')) ?>" placeholder="<?= te('automatprofil.status_platzhalter') ?>">
@@ -36,7 +36,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 </nav>
 
 <?php if ($reiter === 'beitraege'): ?>
-<form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="karte neuer-beitrag">
+<form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="karte neuer-beitrag" id="neu">
   <?= Formularschutz::feld() ?>
   <label for="text"><?= te('automatprofil.neuer_beitrag') ?></label>
   <textarea id="text" name="text" maxlength="1000" placeholder="<?= te('automatprofil.beitrag_platzhalter') ?>"></textarea>
@@ -57,7 +57,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <?php foreach ($artikel as $r): ?>
   <li><a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>">
     <?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
-    <?php if ($r['status'] !== Shop::ONLINE): ?><em><?= te('automatshop.status_' . $r['status']) ?></em><?php endif; ?>
+    <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
     <b><?= e(geld((int) $r['preis_cent'])) ?></b>
   </a></li>
   <?php endforeach; ?>

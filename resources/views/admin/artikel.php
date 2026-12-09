@@ -14,7 +14,7 @@ use MeinSlip\Http\Formularschutz;
   <td><?= e((string) $r['titel']) ?><?php if ((int) $r['ist_test']): ?> <span class="marke-klein test"><?= te('automatadmin.anbieterin_test') ?></span><?php endif; ?></td>
   <td><a href="/admin/anbieterinnen/<?= (int) $r['anbieterin_id'] ?>"><?= e((string) $r['pseudonym']) ?></a></td>
   <td><?= e(geld((int) $r['preis_cent'])) ?></td>
-  <td><span class="marke-klein <?= $r['status'] === Shop::ONLINE ? 'gut' : '' ?>"><?= te('automatshop.status_' . $r['status']) ?></span></td>
+  <td><span class="marke-klein stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></span></td>
   <td><?= e(Zeit::anzeigen((string) $r['angelegt_am'])) ?></td>
   <td><?php if ($r['status'] !== Shop::ENTWURF): ?>
     <form method="post" action="/admin/artikel/<?= (int) $r['id'] ?>/status" class="inline"><?= Formularschutz::feld() ?><input type="hidden" name="status" value="<?= Shop::ENTWURF ?>"><button class="knopf klein zweit" type="submit"><?= te('automatshop.offline_nehmen') ?></button></form>

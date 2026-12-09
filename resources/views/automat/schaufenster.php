@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=10">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=12">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -50,7 +50,33 @@ use MeinSlip\Http\Formularschutz;
     <?php else: ?>
     <a class="leiste__konto" href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
     <?php endif; ?>
+    <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null):
+        $plus = ($anbieterinKonto ?? null) !== null
+            ? [
+                ['/mein-bereich#neu', te('automatplus.beitrag'), 'M4 5h16v14H4zM4 15l4.5-4.5 4 4 3-3L20 16'],
+                ['/mein-bereich/artikel/neu', te('automatplus.artikel'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M12 12v5M9.5 14.5h5'],
+                ['/mein-bereich#status-form', te('automatplus.status'), 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2'],
+                ['/automat', te('automatplus.automat'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4'],
+            ]
+            : [
+                ['/automat', te('automatplus.automat'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4'],
+                ['/suche', te('automatplus.suche'), 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'],
+                ['/konto#profil', te('automatplus.profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'],
+                ['/anbieterin-werden', te('automatplus.verkaufen'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6'],
+            ];
+    ?>
+    <details class="plus" data-plus>
+      <summary aria-label="<?= te('automatplus.titel') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+      <div class="plus__blatt" role="menu">
+        <p class="plus__titel"><?= te('automatplus.titel') ?></p>
+        <?php foreach ($plus as [$ziel, $name, $pfad]): ?>
+        <a role="menuitem" href="<?= e($ziel) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><span><?= $name ?></span></a>
+        <?php endforeach; ?>
+      </div>
+    </details>
+    <?php else: ?>
     <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+    <?php endif; ?>
   </div>
 </header>
 <?php if (!empty($vollbreit)): ?>
@@ -119,7 +145,7 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=3" defer></script>
+<script src="/assets/js/sozial.js?v=4" defer></script>
 <script src="/assets/js/pwa.js?v=1" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

@@ -42,14 +42,14 @@ use MeinSlip\Http\Formularschutz;
   <?php foreach ($merkliste as $r): ?>
   <li<?= $r['status'] === 'verkauft' ? ' class="weg"' : '' ?>><a href="<?= e('/shop/' . $r['shop_slug'] . '/' . (int) $r['id']) ?>">
     <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
-    <?php if ($r['status'] !== 'online'): ?><em><?= te('automatshop.status_' . $r['status']) ?></em><?php endif; ?>
+    <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
     <b><?= e(geld((int) $r['preis_cent'])) ?></b>
   </a></li>
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
-<form method="post" action="/konto/profil" enctype="multipart/form-data" class="karte">
+<form method="post" action="/konto/profil" enctype="multipart/form-data" class="karte profil-form">
   <?= Formularschutz::feld() ?>
   <div class="bild-wahl">
     <span class="profil__bild"><?php if (!empty($konto['profilbild'])): ?><img src="/kaeufer/bild/<?= (int) $konto['id'] ?>?v=<?= e(substr((string) $konto['profilbild'], 0, 8)) ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1))) ?></b><?php endif; ?></span>
@@ -59,10 +59,41 @@ use MeinSlip\Http\Formularschutz;
       <p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p>
     </div>
   </div>
-  <label for="name"><?= te('automatshop.dein_name') ?></label>
-  <input id="name" name="name" type="text" maxlength="40" value="<?= e((string) ($konto['name'] ?? '')) ?>">
-  <p class="leise"><?= te('automatshop.dein_name_hinweis') ?></p>
-  <button class="knopf zweit" type="submit"><?= te('automatshop.speichern') ?></button>
+  <label for="benutzername"><?= te('automatprofil.benutzername') ?></label>
+  <input id="benutzername" name="benutzername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required value="<?= e((string) ($konto['name'] ?? '')) ?>">
+  <p class="leise"><?= te('automatprofil.benutzername_hinweis') ?></p>
+
+  <fieldset class="standort">
+    <legend><?= te('automatprofil.privat') ?></legend>
+    <p class="leise standort__hinweis"><?= te('automatprofil.privat_hinweis') ?></p>
+    <div class="standort__zeile standort__zeile--zwei">
+      <div><label for="vorname"><?= te('automatprofil.vorname') ?></label><input id="vorname" name="vorname" type="text" autocomplete="given-name" maxlength="60" value="<?= e((string) ($konto['vorname'] ?? '')) ?>"></div>
+      <div><label for="nachname"><?= te('automatprofil.nachname') ?></label><input id="nachname" name="nachname" type="text" autocomplete="family-name" maxlength="60" value="<?= e((string) ($konto['nachname'] ?? '')) ?>"></div>
+    </div>
+    <label for="geburtstag"><?= te('automatprofil.geburtstag') ?></label>
+    <input id="geburtstag" name="geburtstag" type="date" autocomplete="bday" max="<?= e(gmdate('Y-m-d', strtotime('-18 years'))) ?>" value="<?= e((string) ($konto['geburtstag'] ?? '')) ?>">
+  </fieldset>
+
+  <fieldset class="standort" data-standort>
+    <legend><?= te('automatprofil.wohnort') ?></legend>
+    <p class="leise standort__hinweis"><?= te('automatprofil.wohnort_hinweis') ?></p>
+    <div class="standort__zeile">
+      <div>
+        <label for="land"><?= te('automatsuche.land') ?></label>
+        <select id="land" name="land"><?php foreach (\MeinSlip\Domain\Automat\Postleitzahlen::LAENDER as $l): ?><option value="<?= $l ?>"<?= (($konto['land'] ?? 'DE') ?: 'DE') === $l ? ' selected' : '' ?>><?= te('automatsuche.land_' . strtolower($l)) ?></option><?php endforeach; ?></select>
+      </div>
+      <div>
+        <label for="plz"><?= te('automatsuche.plz') ?></label>
+        <input id="plz" name="plz" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" list="plz-liste" value="<?= e((string) ($konto['plz'] ?? '')) ?>">
+        <datalist id="plz-liste"></datalist>
+      </div>
+      <div class="standort__ort">
+        <label for="ort"><?= te('automatsuche.ort') ?></label>
+        <select id="ort" name="ort"><?php if (($konto['ort'] ?? '') !== '' && $konto['ort'] !== null): ?><option selected><?= e((string) $konto['ort']) ?></option><?php else: ?><option value=""><?= te('automatsuche.ort_leer') ?></option><?php endif; ?></select>
+      </div>
+    </div>
+  </fieldset>
+  <button class="knopf" type="submit"><?= te('automatshop.speichern') ?></button>
 </form>
 <?php if (!empty($konto['profilbild'])): ?>
 <form method="post" action="/konto/bild/loeschen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatprofil.bild_entfernen') ?></button></form>

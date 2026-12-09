@@ -33,7 +33,7 @@ $adresse = '/shop/' . $slug;
     <div>
       <a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>"><strong><?= e((string) $r['titel']) ?></strong></a>
       <div class="leise"><?= e(geld((int) $r['preis_cent'])) ?></div>
-      <span class="marke-klein <?= $r['status'] === Shop::ONLINE ? 'gut' : ($r['status'] === Shop::ENTWURF ? '' : 'warn') ?>"><?= te('automatshop.status_' . $r['status']) ?></span>
+      <span class="marke-klein stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></span>
       <form method="post" action="/mein-bereich/artikel/<?= (int) $r['id'] ?>/status" class="inline artikel-zeile__knoepfe"><?= Formularschutz::feld() ?>
         <?php if ($r['status'] === Shop::ONLINE): ?>
         <button class="knopf klein zweit" name="status" value="<?= Shop::RESERVIERT ?>"><?= te('automatshop.als_reserviert') ?></button>

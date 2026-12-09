@@ -36,8 +36,12 @@ final class Verifizierung
         if ($konto === null || $konto['verifiziert_am'] !== null) {
             return;
         }
-        if ($seite === self::KAEUFER && trim((string) ($konto['name'] ?? '')) === '') {
-            throw new AutomatFehler('Bitte gib dir zuerst einen Namen. Den bestätigen wir.');
+        if ($seite === self::KAEUFER) {
+            foreach (['name', 'vorname', 'nachname', 'geburtstag'] as $feld) {
+                if (trim((string) ($konto[$feld] ?? '')) === '') {
+                    throw new AutomatFehler('Für die Verifizierung brauchen wir Benutzername, Vor- und Nachname und deinen Geburtstag. Trag sie bitte in deinem Profil ein.');
+                }
+            }
         }
         $this->db->ausfuehren("UPDATE {$tabelle} SET verifizierung_angefragt_am = ? WHERE id = ?", [$jetzt ?? Zeit::jetzt(), $id]);
     }
@@ -63,7 +67,7 @@ final class Verifizierung
             array_map(
                 static fn (array $z): array => $z + ['seite' => self::KAEUFER],
                 $this->db->alle(
-                    "SELECT id, name, email, verifiziert_am, verifizierung_angefragt_am FROM automat_kaeufer
+                    "SELECT id, name, email, vorname, nachname, geburtstag, plz, ort, verifiziert_am, verifizierung_angefragt_am FROM automat_kaeufer
                      WHERE verifiziert_am IS NOT NULL OR verifizierung_angefragt_am IS NOT NULL"
                 )
             ),

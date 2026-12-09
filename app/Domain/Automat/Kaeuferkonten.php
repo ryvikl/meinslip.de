@@ -21,7 +21,7 @@ final class Kaeuferkonten
     {
     }
 
-    public function registrieren(string $email, string $passwort, bool $volljaehrig): int
+    public function registrieren(string $email, string $passwort, bool $volljaehrig, ?string $benutzername = null): int
     {
         $email = strtolower(trim($email));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
@@ -37,8 +37,11 @@ final class Kaeuferkonten
             throw new AutomatFehler('Mit dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.');
         }
 
+        $name = $benutzername === null ? null : $this->benutzernamePruefen($benutzername);
+
         return $this->db->einfuegen('automat_kaeufer', [
             'email' => $email,
+            'name' => $name,
             'passwort_hash' => password_hash($passwort, PASSWORD_DEFAULT),
             'volljaehrig_bestaetigt_am' => Zeit::jetzt(),
             'angelegt_am' => Zeit::jetzt(),
@@ -91,7 +94,7 @@ final class Kaeuferkonten
         }
 
         return $this->db->eine(
-            'SELECT k.id, k.email, k.name, k.profilbild, k.verifiziert_am, k.verifizierung_angefragt_am FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
+            'SELECT k.id, k.email, k.name, k.profilbild, k.verifiziert_am, k.verifizierung_angefragt_am, k.vorname, k.nachname, k.geburtstag, k.land, k.plz, k.ort FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
              WHERE s.token_hash = ? AND s.laeuft_ab_am > ?',
             [hash('sha256', $token), Zeit::jetzt()]
         );
@@ -115,17 +118,80 @@ final class Kaeuferkonten
         );
     }
 
-    /** Anzeigename im Chat. Leer heisst: "Käufer #123". */
+    /**
+     * Prueft einen Benutzernamen: 3 bis 24 Zeichen, Buchstaben, Ziffern, Punkt,
+     * Unterstrich und Bindestrich, und er darf noch niemandem gehoeren.
+     */
+    public function benutzernamePruefen(string $name, ?int $ausserId = null): string
+    {
+        $name = trim($name);
+        if (preg_match('/^[\p{L}\p{N}][\p{L}\p{N}._-]{2,23}$/u', $name) !== 1) {
+            throw new AutomatFehler('Der Benutzername braucht 3 bis 24 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich.');
+        }
+        $belegt = $this->db->wert(
+            'SELECT id FROM automat_kaeufer WHERE LOWER(name) = ? AND id <> ?',
+            [mb_strtolower($name), $ausserId ?? 0]
+        );
+        if ($belegt !== null) {
+            throw new AutomatFehler('Diesen Benutzernamen gibt es schon. Such dir einen anderen aus.');
+        }
+
+        return $name;
+    }
+
+    /** Der Benutzername ist das, was andere sehen. */
     public function nameSetzen(int $kaeuferId, string $name): void
     {
-        $name = trim((string) preg_replace('/\s+/', ' ', $name));
-        if ($name !== '' && (mb_strlen($name) < 2 || mb_strlen($name) > 40)) {
-            throw new AutomatFehler('Der Name braucht 2 bis 40 Zeichen.');
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET name = ? WHERE id = ?', [$this->benutzernamePruefen($name, $kaeuferId), $kaeuferId]);
+    }
+
+    /**
+     * Das ganze Profil. Vor- und Nachname sieht nur das Team, fuer die
+     * Verifizierung. Alles ausser dem Benutzernamen ist freiwillig.
+     *
+     * @param array<string,mixed> $daten benutzername, vorname, nachname, geburtstag, land, plz, ort
+     */
+    public function profilAendern(int $kaeuferId, array $daten, ?Postleitzahlen $orte = null, ?string $heute = null): void
+    {
+        $name = $this->benutzernamePruefen((string) ($daten['benutzername'] ?? ''), $kaeuferId);
+        $zeile = static fn (string $k): ?string => (($w = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) ($daten[$k] ?? ''))), 0, 60)) === '' ? null : $w);
+
+        $geburtstag = trim((string) ($daten['geburtstag'] ?? ''));
+        if ($geburtstag === '') {
+            $geburtstag = null;
+        } else {
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $geburtstag);
+            if ($d === false || $d->format('Y-m-d') !== $geburtstag) {
+                throw new AutomatFehler('Bitte gib deinen Geburtstag als Datum an.');
+            }
+            $alter = $d->diff(new \DateTimeImmutable($heute ?? gmdate('Y-m-d')))->y;
+            if ($d > new \DateTimeImmutable($heute ?? gmdate('Y-m-d')) || $alter < 18 || $alter > 120) {
+                throw new AutomatFehler('MeinSlip ist nur für Volljährige. Der Geburtstag passt dazu nicht.');
+            }
         }
-        if (str_contains($name, '@') || preg_match('#https?://|www\.#i', $name)) {
-            throw new AutomatFehler('Bitte keine E-Mail-Adresse oder Links im Namen.');
+
+        $ort = ['land' => null, 'plz' => null, 'ort' => null];
+        $plz = trim((string) ($daten['plz'] ?? ''));
+        if ($plz !== '') {
+            $land = strtoupper(trim((string) ($daten['land'] ?? 'DE')));
+            $land = in_array($land, Postleitzahlen::LAENDER, true) ? $land : 'DE';
+            $treffer = ($orte ?? new Postleitzahlen())->zuPlz($plz, $land);
+            if ($treffer === []) {
+                throw new AutomatFehler('Diese Postleitzahl kennen wir für das gewählte Land nicht.');
+            }
+            $wahl = $treffer[0];
+            foreach ($treffer as $t) {
+                if ($t['ort'] === trim((string) ($daten['ort'] ?? ''))) {
+                    $wahl = $t;
+                }
+            }
+            $ort = ['land' => $wahl['land'], 'plz' => $wahl['plz'], 'ort' => $wahl['ort']];
         }
-        $this->db->ausfuehren('UPDATE automat_kaeufer SET name = ? WHERE id = ?', [$name === '' ? null : $name, $kaeuferId]);
+
+        $this->db->ausfuehren(
+            'UPDATE automat_kaeufer SET name = ?, vorname = ?, nachname = ?, geburtstag = ?, land = ?, plz = ?, ort = ? WHERE id = ?',
+            [$name, $zeile('vorname'), $zeile('nachname'), $geburtstag, $ort['land'], $ort['plz'], $ort['ort'], $kaeuferId]
+        );
     }
 
     public function anzahl(): int

@@ -147,6 +147,11 @@ final class ProfilRouten
         if ($konto === null) {
             return $this->anmeldenNoetig($a, $ziel);
         }
+        if (trim((string) ($konto['name'] ?? '')) === '') {
+            Kontext::meldung(t('automatprofil.erst_benutzername'), 'fehler', '/');
+
+            return Response::weiterleitung('/konto#profil', 303);
+        }
         $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop !== null && Formularschutz::gueltig($a)) {
             $this->profil()->folgen((int) $konto['id'], (int) $shop['id']);
