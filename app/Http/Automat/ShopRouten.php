@@ -424,7 +424,7 @@ final class ShopRouten
                 'benutzername' => (string) $a->eingabe('benutzername', ''),
                 'vorname' => (string) $a->eingabe('vorname', ''),
                 'nachname' => (string) $a->eingabe('nachname', ''),
-                'geburtstag' => (string) $a->eingabe('geburtstag', ''),
+                'geburtstag' => Kaeuferkonten::geburtstagAus((string) $a->eingabe('geb_tag', ''), (string) $a->eingabe('geb_monat', ''), (string) $a->eingabe('geb_jahr', ''), (string) $a->eingabe('geburtstag', '')),
                 'land' => (string) $a->eingabe('land', 'DE'),
                 'plz' => (string) $a->eingabe('plz', ''),
                 'ort' => (string) $a->eingabe('ort', ''),
