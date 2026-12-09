@@ -17,8 +17,14 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=6">
-<link rel="icon" href="/assets/symbole/app-icon.png">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=7">
+<link rel="icon" href="/assets/symbole/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MeinSlip">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
 <body>
@@ -66,6 +72,7 @@ use MeinSlip\Http\Formularschutz;
       <a href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
       <a href="/konto/registrieren"><?= te('automat.anmelden_kostenlos_registrieren') ?></a>
       <?php if (($einstellungen['kontakt_email'] ?? '') !== ''): ?><a href="mailto:<?= e($einstellungen['kontakt_email']) ?>"><?= e($einstellungen['kontakt_email']) ?></a><?php endif; ?>
+      <a href="/app"><?= te('automatapp.fuss') ?></a>
       <a href="/impressum"><?= te('automat.bald_impressum') ?></a>
       <a href="/datenschutz"><?= te('automat.bald_datenschutz') ?></a>
       <a href="/datenschutz" data-einwilligung-oeffnen><?= te('automat.einwilligung_aendern') ?></a>
@@ -96,7 +103,15 @@ $tabs = [
     <button type="button" class="pille pille--klein" data-einwilligung-antwort="ja"><?= te('automat.einwilligung_ja') ?></button>
   </div>
 </aside>
+<aside class="einbau" data-einbau hidden aria-label="<?= te('automatapp.banner_titel') ?>">
+  <img src="/assets/symbole/icon-192.png" width="44" height="44" alt="">
+  <p><strong><?= te('automatapp.banner_titel') ?></strong><?= te('automatapp.banner_text') ?></p>
+  <button type="button" class="einbau__los" data-einbau-knopf hidden><?= te('automatapp.banner_knopf') ?></button>
+  <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
+  <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</aside>
 <script src="/assets/js/sozial.js?v=1" defer></script>
+<script src="/assets/js/pwa.js?v=1" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
 </html>
