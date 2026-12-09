@@ -21,7 +21,9 @@ use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Core\View;
 use MeinSlip\Http\Automat\AdminRouten;
+use MeinSlip\Http\Automat\AnbieterinProfilRouten;
 use MeinSlip\Http\Automat\AnbieterinRouten;
+use MeinSlip\Http\Automat\ProfilRouten;
 use MeinSlip\Http\Automat\Kontext as AutomatKontext;
 use MeinSlip\Http\Automat\MailRouten;
 use MeinSlip\Http\Automat\AnbieterinShopRouten;
@@ -65,6 +67,8 @@ $automat = new AutomatKontext($wurzel, $ansicht);
 (new MailRouten($automat))->registrieren($router);
 (new AnbieterinRouten($automat))->registrieren($router);
 (new AnbieterinShopRouten($automat))->registrieren($router);
+(new ProfilRouten($automat))->registrieren($router);
+(new AnbieterinProfilRouten($automat))->registrieren($router);
 (new ShopRouten($automat))->registrieren($router);
 
 // Der fruehere Marktplatz bleibt im Code, ist aber abgeschaltet. Erst mit

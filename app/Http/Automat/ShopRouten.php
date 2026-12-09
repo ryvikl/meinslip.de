@@ -30,7 +30,7 @@ final class ShopRouten
     {
         $router->get('/shops', fn (Request $a): Response => $this->sichtbar(fn () => $this->shops()));
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
-        $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'])));
+        $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
         $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
         $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
         $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
@@ -74,18 +74,25 @@ final class ShopRouten
         ]);
     }
 
-    private function shop(string $slug): Response
+    private function shop(string $slug, ?Request $a = null): Response
     {
         $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop === null) {
             return $this->k->seite('automat.text', ['titel' => 'MeinSlip', 'ueberschrift' => t('automatshop.shop_nicht_gefunden'), 'text' => ''], 404);
         }
 
+        $profil = new \MeinSlip\Domain\Automat\Profil($this->k->db());
+        $konto = $this->k->kaeufer();
+
         return $this->k->seite('automat.shop', [
             'titel' => $shop['pseudonym'] . ' · MeinSlip',
             'weit' => true,
             'shop' => $shop,
             'artikel' => $this->shopDb()->shopArtikel((int) $shop['id'], $this->k->istVorschau()),
+            'beitraege' => $profil->beitraege((int) $shop['id'], $konto === null ? null : (int) $konto['id']),
+            'zahlen' => $profil->zahlen((int) $shop['id']),
+            'folgt' => $konto !== null && $profil->folgt((int) $konto['id'], (int) $shop['id']),
+            'reiter' => $a?->eingabe('zeige') === 'beitraege' ? 'beitraege' : 'artikel',
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }

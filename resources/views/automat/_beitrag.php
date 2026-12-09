@@ -1,0 +1,41 @@
+<?php
+use MeinSlip\Http\Formularschutz;
+/**
+ * Ein Beitrag in Timeline oder Profil.
+ *
+ * @var array $b Beitrag samt pseudonym, shop_slug, profilbild, herzen, meins
+ * @var string $bildBasis Pfad zum Foto ohne ID @var ?string $profilbildUrl
+ * @var string $zurueck @var bool $eigen
+ */
+$sek = max(0, time() - (int) strtotime((string) $b['angelegt_am'] . ' UTC'));
+$wann = $sek < 3600 ? te('automatprofil.vor_min', ['anzahl' => max(1, intdiv($sek, 60))])
+    : ($sek < 86400 ? te('automatprofil.vor_std', ['anzahl' => intdiv($sek, 3600)])
+    : ($sek < 7 * 86400 ? te('automatprofil.vor_tagen', ['anzahl' => intdiv($sek, 86400)])
+    : e(gmdate('d.m.Y', (int) strtotime((string) $b['angelegt_am'] . ' UTC')))));
+$shop = '/shop/' . $b['shop_slug'];
+?>
+<article class="beitrag" id="beitrag-<?= (int) $b['id'] ?>">
+  <header class="beitrag__kopf">
+    <a class="beitrag__wer" href="<?= e($shop) ?>">
+      <span class="profil__bild profil__bild--klein"><?php if ($profilbildUrl !== null): ?><img src="<?= e($profilbildUrl) ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $b['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
+      <strong><?= e((string) $b['pseudonym']) ?></strong>
+    </a>
+    <time><?= $wann ?></time>
+  </header>
+  <?php if (!empty($b['bild'])): ?>
+  <div class="beitrag__bild" data-herz-flaeche><img src="<?= e($bildBasis . (int) $b['id']) ?>" alt="" loading="lazy"><span class="beitrag__puls" aria-hidden="true"></span></div>
+  <?php endif; ?>
+  <div class="beitrag__fuss">
+    <?php if ($eigen): ?>
+    <span class="beitrag__herz beitrag__herz--zahl"><i aria-hidden="true"></i><b><?= (int) $b['herzen'] ?></b></span>
+    <form method="post" action="/mein-bereich/beitraege/<?= (int) $b['id'] ?>/loeschen"><?= Formularschutz::feld() ?><button class="beitrag__weg" type="submit"><?= te('automatprofil.loeschen') ?></button></form>
+    <?php else: ?>
+    <form method="post" action="/beitrag/<?= (int) $b['id'] ?>/herz" data-herz>
+      <?= Formularschutz::feld() ?><input type="hidden" name="zurueck" value="<?= e($zurueck) ?>">
+      <button class="beitrag__herz<?= (int) $b['meins'] > 0 ? ' beitrag__herz--an' : '' ?>" type="submit" aria-label="<?= te('automatprofil.herz') ?>" aria-pressed="<?= (int) $b['meins'] > 0 ? 'true' : 'false' ?>"><i aria-hidden="true"></i><b><?= (int) $b['herzen'] ?></b></button>
+    </form>
+    <a class="beitrag__zum" href="<?= e($shop) ?>"><?= te('automatprofil.zum_shop') ?></a>
+    <?php endif; ?>
+  </div>
+  <?php if (trim((string) $b['text']) !== ''): ?><p class="beitrag__text"><a href="<?= e($shop) ?>"><?= e((string) $b['pseudonym']) ?></a> <?= nl2br(e((string) $b['text'])) ?></p><?php endif; ?>
+</article>

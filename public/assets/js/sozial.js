@@ -1,0 +1,112 @@
+/* Herzen ohne Neuladen und der Wisch-Stapel. Ohne Skript bleiben die Formulare benutzbar. */
+(function () {
+  'use strict';
+
+  function senden(url, form) {
+    return fetch(url, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (d) { d.status = r.status; return d; }); });
+  }
+
+  // --- Herzen ---------------------------------------------------------------
+  function herzen(form) {
+    var knopf = form.querySelector('button');
+    return senden(form.action, form).then(function (d) {
+      if (d.status === 401 && d.anmelden) { location.href = d.anmelden; return; }
+      if (!d.ok) { return; }
+      knopf.classList.toggle('beitrag__herz--an', !!d.gesetzt);
+      knopf.setAttribute('aria-pressed', d.gesetzt ? 'true' : 'false');
+      knopf.querySelector('b').textContent = d.anzahl;
+    }).catch(function () { form.submit(); });
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('[data-herz]');
+    if (form) { e.preventDefault(); herzen(form); }
+  });
+  // Doppeltipp aufs Foto setzt das Herz, wie man es kennt.
+  document.addEventListener('dblclick', function (e) {
+    var flaeche = e.target.closest('[data-herz-flaeche]');
+    if (!flaeche) { return; }
+    var form = flaeche.closest('.beitrag').querySelector('[data-herz]');
+    if (!form) { return; }
+    flaeche.classList.remove('beitrag__bild--puls');
+    void flaeche.offsetWidth;
+    flaeche.classList.add('beitrag__bild--puls');
+    if (!form.querySelector('.beitrag__herz--an')) { herzen(form); }
+  });
+
+  // Gewaehltes Foto im Knopf anzeigen.
+  document.addEventListener('change', function (e) {
+    var knopf = e.target.closest('.datei-knopf');
+    if (knopf && e.target.files && e.target.files[0]) {
+      knopf.classList.add('datei-knopf--voll');
+      knopf.querySelector('span').textContent = e.target.files[0].name;
+    }
+  });
+
+  // --- Wischen ---------------------------------------------------------------
+  var buehne = document.querySelector('[data-wisch]');
+  if (!buehne) { return; }
+  var form = buehne.querySelector('[data-wisch-form]');
+  var angemeldet = buehne.getAttribute('data-angemeldet') === '1';
+  var ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function oben() {
+    var karten = buehne.querySelectorAll('[data-karte]:not(.wisch__karte--weg)');
+    return karten.length ? karten[karten.length - 1] : null;
+  }
+  function fertig() {
+    if (!oben()) { buehne.classList.add('wisch--leer'); }
+  }
+  function entscheiden(karte, ja) {
+    if (!karte) { return; }
+    karte.classList.add('wisch__karte--weg');
+    karte.style.transition = ruhig ? 'opacity .2s' : 'transform .35s ease, opacity .35s ease';
+    karte.style.transform = ruhig ? '' : 'translate(' + (ja ? 130 : -130) + '%, 10%) rotate(' + (ja ? 18 : -18) + 'deg)';
+    karte.style.opacity = '0';
+    setTimeout(function () { karte.remove(); fertig(); }, 360);
+    if (angemeldet) {
+      var daten = new FormData(form);
+      daten.append('richtung', ja ? 'ja' : 'nein');
+      fetch('/entdecken/' + karte.getAttribute('data-id'), { method: 'POST', body: daten, headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(function () {});
+    }
+  }
+
+  buehne.addEventListener('click', function (e) {
+    var knopf = e.target.closest('[data-wisch-knopf]');
+    if (knopf) { entscheiden(oben(), knopf.getAttribute('data-wisch-knopf') === 'ja'); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest('input, textarea')) { return; }
+    if (e.key === 'ArrowRight') { entscheiden(oben(), true); }
+    if (e.key === 'ArrowLeft') { entscheiden(oben(), false); }
+  });
+
+  var zug = null;
+  buehne.addEventListener('pointerdown', function (e) {
+    var karte = e.target.closest('[data-karte]');
+    if (!karte || karte !== oben() || e.target.closest('a')) { return; }
+    zug = { karte: karte, x: e.clientX, y: e.clientY, dx: 0 };
+    karte.setPointerCapture(e.pointerId);
+    karte.style.transition = 'none';
+  });
+  buehne.addEventListener('pointermove', function (e) {
+    if (!zug) { return; }
+    zug.dx = e.clientX - zug.x;
+    var dy = (e.clientY - zug.y) * 0.3;
+    zug.karte.style.transform = 'translate(' + zug.dx + 'px,' + dy + 'px) rotate(' + zug.dx / 18 + 'deg)';
+    zug.karte.style.setProperty('--ja', Math.max(0, Math.min(1, zug.dx / 90)));
+    zug.karte.style.setProperty('--nein', Math.max(0, Math.min(1, -zug.dx / 90)));
+  });
+  function los() {
+    if (!zug) { return; }
+    var z = zug; zug = null;
+    if (Math.abs(z.dx) > 90) { entscheiden(z.karte, z.dx > 0); return; }
+    z.karte.style.transition = 'transform .25s ease';
+    z.karte.style.transform = '';
+    z.karte.style.setProperty('--ja', 0);
+    z.karte.style.setProperty('--nein', 0);
+  }
+  buehne.addEventListener('pointerup', los);
+  buehne.addEventListener('pointercancel', los);
+  fertig();
+})();

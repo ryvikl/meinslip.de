@@ -248,4 +248,7 @@ return [
     'reg_punkt_2' => 'Schreib direkt mit den Frauen, bei denen du kaufst.',
     'reg_punkt_3' => 'Kein Klarname nötig. Deine E-Mail sieht nur unser Team.',
     'reg_unter' => 'E-Mail und Passwort reichen.',
+    'tab_leiste' => 'Schnellnavigation',
+    'tab_start' => 'Start',
+    'tab_profil' => 'Profil',
 ];

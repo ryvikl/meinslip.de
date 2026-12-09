@@ -1,0 +1,320 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MeinSlip\Domain\Automat;
+
+use MeinSlip\Core\Database;
+use MeinSlip\Domain\Media\Bilder;
+use MeinSlip\Domain\Media\MedienFehler;
+
+/**
+ * Das oeffentliche Profil einer Anbieterin: Bild, Status, Angaben, Beitraege,
+ * Follower und Herzen. Der Shop haengt am selben Profil.
+ */
+final class Profil
+{
+    public const MAX_BEITRAG = 1000;
+    public const MAX_BEITRAEGE_JE_TAG = 20;
+    public const MAX_SCHLAGWORTE = 8;
+
+    /** @param (callable(string):bool)|null $istHochgeladen nur fuer Tests */
+    public function __construct(private readonly Database $db, private $istHochgeladen = null)
+    {
+    }
+
+    // --- Angaben ----------------------------------------------------------------
+
+    /** @param array<string,mixed> $daten vorstellung, ort, schlagworte, pause */
+    public function aendern(int $id, array $daten): void
+    {
+        $this->db->ausfuehren(
+            'UPDATE automat_anbieterinnen SET vorstellung = ?, ort = ?, schlagworte = ?, pause = ? WHERE id = ?',
+            [
+                mb_substr(trim((string) ($daten['vorstellung'] ?? '')), 0, 2000),
+                self::zeile((string) ($daten['ort'] ?? ''), 60),
+                implode(', ', self::schlagworte((string) ($daten['schlagworte'] ?? ''))) ?: null,
+                empty($daten['pause']) ? 0 : 1,
+                $id,
+            ]
+        );
+    }
+
+    public function statusSetzen(int $id, string $text): void
+    {
+        $text = self::zeile($text, 140);
+        $this->db->ausfuehren(
+            'UPDATE automat_anbieterinnen SET status_text = ?, status_am = ? WHERE id = ?',
+            [$text, $text === null ? null : Zeit::jetzt(), $id]
+        );
+    }
+
+    /** @return list<string> */
+    public static function schlagworte(?string $roh): array
+    {
+        $liste = [];
+        foreach (preg_split('~[,#\n]+~u', (string) $roh) ?: [] as $wort) {
+            $wort = mb_substr(trim(preg_replace('~\s+~u', ' ', $wort) ?? ''), 0, 24);
+            if ($wort !== '' && !in_array(mb_strtolower($wort), array_map('mb_strtolower', $liste), true)) {
+                $liste[] = $wort;
+            }
+        }
+
+        return array_slice($liste, 0, self::MAX_SCHLAGWORTE);
+    }
+
+    private static function zeile(string $text, int $laenge): ?string
+    {
+        $text = mb_substr(trim(preg_replace('~\s+~u', ' ', $text) ?? ''), 0, $laenge);
+
+        return $text === '' ? null : $text;
+    }
+
+    // --- Profilbild -------------------------------------------------------------
+
+    /** @param array<string,mixed> $datei ein Eintrag aus $_FILES */
+    public function bildSetzen(int $id, array $datei): void
+    {
+        $neu = $this->bildAnnehmen($datei);
+        $alt = $this->db->wert('SELECT profilbild FROM automat_anbieterinnen WHERE id = ?', [$id]);
+        // Die unscharfe Fassung braucht ein Profilbild nicht: Es ist bewusst oeffentlich.
+        self::dateiWeg($neu['vorschau']);
+        $this->db->ausfuehren('UPDATE automat_anbieterinnen SET profilbild = ? WHERE id = ?', [$neu['bild'], $id]);
+        self::dateiWeg(is_string($alt) ? $alt : null);
+    }
+
+    public function bildEntfernen(int $id): void
+    {
+        $alt = $this->db->wert('SELECT profilbild FROM automat_anbieterinnen WHERE id = ?', [$id]);
+        $this->db->ausfuehren('UPDATE automat_anbieterinnen SET profilbild = NULL WHERE id = ?', [$id]);
+        self::dateiWeg(is_string($alt) ? $alt : null);
+    }
+
+    /** @param array<string,mixed> $datei @return array{bild:string,vorschau:string} */
+    private function bildAnnehmen(array $datei): array
+    {
+        $verzeichnis = Medien::verzeichnis();
+        if (!is_dir($verzeichnis) && !mkdir($verzeichnis, 0770, true) && !is_dir($verzeichnis)) {
+            throw new AutomatFehler('Der Medienspeicher ist nicht beschreibbar.');
+        }
+        try {
+            $ergebnis = (new Bilder($this->istHochgeladen))->annehmen($datei, $verzeichnis);
+        } catch (MedienFehler $f) {
+            throw new AutomatFehler(match ($f->schluessel()) {
+                'upload_zu_gross' => 'Das Foto ist größer, als der Server annimmt.',
+                default => 'Das Foto ließ sich nicht verarbeiten (' . $f->schluessel() . '). Erlaubt: JPEG, PNG, WebP bis 8 MB.',
+            });
+        }
+
+        return ['bild' => basename($ergebnis['pfad']), 'vorschau' => basename($ergebnis['vorschau_pfad'])];
+    }
+
+    private static function dateiWeg(?string $name): void
+    {
+        $pfad = $name === null ? null : Medien::pfad($name);
+        if ($pfad !== null) {
+            @unlink($pfad);
+        }
+    }
+
+    // --- Beitraege --------------------------------------------------------------
+
+    /** @param array<string,mixed>|null $datei ein Eintrag aus $_FILES oder null */
+    public function beitragAnlegen(int $anbieterinId, string $text, ?array $datei = null, ?string $jetzt = null): int
+    {
+        $text = mb_substr(trim($text), 0, self::MAX_BEITRAG);
+        $mitBild = $datei !== null && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if ($text === '' && !$mitBild) {
+            throw new AutomatFehler('Schreib etwas oder häng ein Foto an.');
+        }
+        $jetzt ??= Zeit::jetzt();
+        $seit = gmdate('Y-m-d H:i:s', strtotime($jetzt . ' UTC') - 86400);
+        if ((int) $this->db->wert('SELECT COUNT(*) FROM automat_beitraege WHERE anbieterin_id = ? AND angelegt_am >= ?', [$anbieterinId, $seit]) >= self::MAX_BEITRAEGE_JE_TAG) {
+            throw new AutomatFehler('Das waren genug Beiträge für heute. Morgen geht es weiter.');
+        }
+        $bild = $mitBild ? $this->bildAnnehmen($datei) : null;
+
+        return $this->db->einfuegen('automat_beitraege', [
+            'anbieterin_id' => $anbieterinId,
+            'text' => $text,
+            'bild' => $bild['bild'] ?? null,
+            'vorschau' => $bild['vorschau'] ?? null,
+            'angelegt_am' => $jetzt,
+        ]);
+    }
+
+    /** @return array<string,mixed>|null */
+    public function beitrag(int $id): ?array
+    {
+        return $this->db->eine('SELECT * FROM automat_beitraege WHERE id = ?', [$id]);
+    }
+
+    public function beitragLoeschen(int $id, int $anbieterinId): void
+    {
+        $b = $this->beitrag($id);
+        if ($b === null || (int) $b['anbieterin_id'] !== $anbieterinId) {
+            return;
+        }
+        $this->db->ausfuehren('DELETE FROM automat_herzen WHERE beitrag_id = ?', [$id]);
+        $this->db->ausfuehren('DELETE FROM automat_beitraege WHERE id = ?', [$id]);
+        self::dateiWeg($b['bild']);
+        self::dateiWeg($b['vorschau']);
+    }
+
+    /**
+     * Beitraege einer Anbieterin, neueste zuerst, mit Herzen.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function beitraege(int $anbieterinId, ?int $kaeuferId = null, int $grenze = 60): array
+    {
+        return $this->db->alle(
+            'SELECT b.*, (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
+                    (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
+             FROM automat_beitraege b WHERE b.anbieterin_id = ? ORDER BY b.id DESC LIMIT ' . $grenze,
+            [$kaeuferId ?? 0, $anbieterinId]
+        );
+    }
+
+    /** Herz setzen oder zuruecknehmen. @return bool ob es jetzt gesetzt ist */
+    public function herz(int $beitragId, int $kaeuferId): bool
+    {
+        $da = $this->db->wert('SELECT id FROM automat_herzen WHERE beitrag_id = ? AND kaeufer_id = ?', [$beitragId, $kaeuferId]);
+        if ($da !== null) {
+            $this->db->ausfuehren('DELETE FROM automat_herzen WHERE id = ?', [(int) $da]);
+
+            return false;
+        }
+        $this->db->einfuegen('automat_herzen', ['beitrag_id' => $beitragId, 'kaeufer_id' => $kaeuferId, 'angelegt_am' => Zeit::jetzt()]);
+
+        return true;
+    }
+
+    // --- Follower ---------------------------------------------------------------
+
+    /** Folgen oder entfolgen. @return bool ob jetzt gefolgt wird */
+    public function folgen(int $kaeuferId, int $anbieterinId): bool
+    {
+        if ($this->folgt($kaeuferId, $anbieterinId)) {
+            $this->db->ausfuehren('DELETE FROM automat_folgen WHERE kaeufer_id = ? AND anbieterin_id = ?', [$kaeuferId, $anbieterinId]);
+
+            return false;
+        }
+        $this->db->einfuegen('automat_folgen', ['kaeufer_id' => $kaeuferId, 'anbieterin_id' => $anbieterinId, 'angelegt_am' => Zeit::jetzt()]);
+
+        return true;
+    }
+
+    public function folgt(int $kaeuferId, int $anbieterinId): bool
+    {
+        return $this->db->wert('SELECT id FROM automat_folgen WHERE kaeufer_id = ? AND anbieterin_id = ?', [$kaeuferId, $anbieterinId]) !== null;
+    }
+
+    /** Wem ein Kaeufer folgt, fuer sein Konto. @return list<array<string,mixed>> */
+    public function gefolgt(int $kaeuferId): array
+    {
+        return $this->db->alle(
+            "SELECT a.id, a.pseudonym, a.shop_slug, a.profilbild, a.status_text FROM automat_folgen f
+             JOIN automat_anbieterinnen a ON a.id = f.anbieterin_id
+             WHERE f.kaeufer_id = ? AND a.aktiv = 1 AND a.alter_status = ? ORDER BY f.id DESC",
+            [$kaeuferId, Anbieterinnen::ALTER_GEPRUEFT]
+        );
+    }
+
+    /** @return array{beitraege:int,artikel:int,verkauft:int,follower:int} */
+    public function zahlen(int $anbieterinId): array
+    {
+        $z = fn (string $sql): int => (int) $this->db->wert($sql, [$anbieterinId]);
+
+        return [
+            'beitraege' => $z('SELECT COUNT(*) FROM automat_beitraege WHERE anbieterin_id = ?'),
+            'artikel' => $z("SELECT COUNT(*) FROM automat_artikel WHERE anbieterin_id = ? AND status IN ('online', 'reserviert')"),
+            'verkauft' => $z("SELECT COUNT(*) FROM automat_artikel WHERE anbieterin_id = ? AND status = 'verkauft'")
+                + $z("SELECT COUNT(*) FROM automat_stuecke WHERE anbieterin_id = ? AND status = 'verkauft'"),
+            'follower' => $z('SELECT COUNT(*) FROM automat_folgen WHERE anbieterin_id = ?'),
+        ];
+    }
+
+    // --- Timeline ---------------------------------------------------------------
+
+    /**
+     * Beitraege aller sichtbaren Anbieterinnen, neueste zuerst.
+     *
+     * @param int|null $nurGefolgt Kaeufer-ID: dann nur Beitraege von Profilen, denen er folgt
+     * @return list<array<string,mixed>>
+     */
+    public function timeline(bool $mitTest, ?int $kaeuferId = null, ?int $nurGefolgt = null, int $vor = 0, int $grenze = 20): array
+    {
+        $sql = 'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild,
+                       (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
+                       (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
+                FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
+                WHERE a.aktiv = 1 AND a.alter_status = ?' . ($mitTest ? '' : ' AND a.ist_test = 0');
+        $werte = [$kaeuferId ?? 0, Anbieterinnen::ALTER_GEPRUEFT];
+        if ($nurGefolgt !== null) {
+            $sql .= ' AND b.anbieterin_id IN (SELECT anbieterin_id FROM automat_folgen WHERE kaeufer_id = ?)';
+            $werte[] = $nurGefolgt;
+        }
+        if ($vor > 0) {
+            $sql .= ' AND b.id < ?';
+            $werte[] = $vor;
+        }
+
+        return $this->db->alle($sql . ' ORDER BY b.id DESC LIMIT ' . max(1, min(50, $grenze)), $werte);
+    }
+
+    // --- Wischen ----------------------------------------------------------------
+
+    /**
+     * Artikel zum Durchwischen: online, sichtbar, vom Kaeufer noch nicht entschieden.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20): array
+    {
+        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, a.pseudonym, a.shop_slug, a.profilbild, a.ort,
+                       (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
+                FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+                WHERE r.status = 'online' AND a.aktiv = 1 AND a.alter_status = ?" . ($mitTest ? '' : ' AND a.ist_test = 0 AND r.ist_test = 0');
+        $werte = [Anbieterinnen::ALTER_GEPRUEFT];
+        if ($kaeuferId !== null) {
+            $sql .= ' AND r.id NOT IN (SELECT artikel_id FROM automat_wischen WHERE kaeufer_id = ?)';
+            $werte[] = $kaeuferId;
+        }
+
+        return $this->db->alle($sql . ' ORDER BY r.id DESC LIMIT ' . max(1, min(40, $grenze)), $werte);
+    }
+
+    public function wischen(int $kaeuferId, int $artikelId, bool $merken): void
+    {
+        if ($this->db->wert("SELECT id FROM automat_artikel WHERE id = ? AND status IN ('online', 'reserviert', 'verkauft')", [$artikelId]) === null) {
+            return;
+        }
+        $da = $this->db->wert('SELECT id FROM automat_wischen WHERE kaeufer_id = ? AND artikel_id = ?', [$kaeuferId, $artikelId]);
+        if ($da !== null) {
+            $this->db->ausfuehren('UPDATE automat_wischen SET gemerkt = ? WHERE id = ?', [$merken ? 1 : 0, (int) $da]);
+
+            return;
+        }
+        $this->db->einfuegen('automat_wischen', ['kaeufer_id' => $kaeuferId, 'artikel_id' => $artikelId, 'gemerkt' => $merken ? 1 : 0, 'angelegt_am' => Zeit::jetzt()]);
+    }
+
+    /** Alles Ausgeblendete wieder zeigen, die Merkliste bleibt. */
+    public function stapelZuruecksetzen(int $kaeuferId): void
+    {
+        $this->db->ausfuehren('DELETE FROM automat_wischen WHERE kaeufer_id = ? AND gemerkt = 0', [$kaeuferId]);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function merkliste(int $kaeuferId): array
+    {
+        return $this->db->alle(
+            "SELECT r.id, r.titel, r.preis_cent, r.status, a.pseudonym, a.shop_slug,
+                    (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
+             FROM automat_wischen w JOIN automat_artikel r ON r.id = w.artikel_id JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
+             WHERE w.kaeufer_id = ? AND w.gemerkt = 1 AND r.status IN ('online', 'reserviert', 'verkauft') AND a.aktiv = 1 AND a.alter_status = ?
+             ORDER BY w.id DESC",
+            [$kaeuferId, Anbieterinnen::ALTER_GEPRUEFT]
+        );
+    }
+}

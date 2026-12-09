@@ -79,12 +79,12 @@ final class Shop
     public function shops(bool $mitTest): array
     {
         $shops = $this->db->alle(
-            "SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test,
+            "SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text,
                     SUM(CASE WHEN r.status = 'online' THEN 1 ELSE 0 END) AS online
              FROM automat_anbieterinnen a JOIN automat_artikel r ON r.anbieterin_id = a.id
              WHERE " . self::sichtbarBedingung($mitTest) . ($mitTest ? '' : ' AND r.ist_test = 0') . "
                AND r.status IN ('online', 'reserviert')
-             GROUP BY a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test
+             GROUP BY a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text
              ORDER BY online DESC, a.pseudonym ASC"
         );
         foreach ($shops as &$s) {
@@ -104,7 +104,7 @@ final class Shop
     public function shopPerSlug(string $slug, bool $mitTest): ?array
     {
         return $this->db->eine(
-            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test FROM automat_anbieterinnen a
+            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.status_am, a.ort, a.schlagworte, a.pause FROM automat_anbieterinnen a
              WHERE a.shop_slug = ? AND ' . self::sichtbarBedingung($mitTest),
             [$slug]
         );

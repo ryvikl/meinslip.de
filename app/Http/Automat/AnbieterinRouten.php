@@ -41,8 +41,7 @@ final class AnbieterinRouten
         $router->post($w . '/einladung/{token}', fn (Request $a, array $p): Response => $this->einladungAnnehmen($a, (string) $p['token']));
 
         $router->post($w . '/abmelden', $this->schreibend(fn (Request $a, array $ich): Response => $this->abmelden()));
-        $router->get($w, $this->geschuetzt(fn (Request $a, array $ich): Response => $this->uebersicht($ich)));
-        $router->post($w . '/profil', $this->schreibend(fn (Request $a, array $ich): Response => $this->profil($a, $ich)));
+        $router->get($w, $this->geschuetzt(fn (Request $a, array $ich): Response => $this->uebersicht($ich, (string) $a->eingabe('zeige', ''))));
         $router->post($w . '/passwort', $this->schreibend(fn (Request $a, array $ich): Response => $this->passwort($a, $ich)));
         $router->get($w . '/stuecke/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->stueckSeite($ich, (int) $p['id'])));
         $router->post($w . '/stuecke/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->stueckSpeichern($a, $ich, (int) $p['id'])));
@@ -57,7 +56,7 @@ final class AnbieterinRouten
         return function (Request $a, array $p = []) use ($ziel): Response {
             $ich = $this->k->anbieterin();
             if ($ich === null) {
-                return Response::weiterleitung(self::WURZEL . '/anmelden');
+                return Response::weiterleitung('/konto/anmelden');
             }
 
             return $ziel($a, $ich, $p);
@@ -163,25 +162,18 @@ final class AnbieterinRouten
     // --- Profil -------------------------------------------------------------------
 
     /** @param array<string,mixed> $ich */
-    private function uebersicht(array $ich): Response
+    private function uebersicht(array $ich, string $reiter = ''): Response
     {
         return $this->seite('automat.bereich', [
             'ich' => $ich,
             'stuecke' => (new Stuecke($this->k->db()))->vonAnbieterin((int) $ich['id']),
             'ungelesen' => (new \MeinSlip\Domain\Automat\Chat($this->k->db()))->ungelesen(\MeinSlip\Domain\Automat\Chat::ANBIETERIN, (int) $ich['id']),
+            'slug' => (new \MeinSlip\Domain\Automat\Shop($this->k->db()))->slugFuer((int) $ich['id']),
+            'artikel' => (new \MeinSlip\Domain\Automat\Shop($this->k->db()))->artikelVon((int) $ich['id']),
+            'beitraege' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->beitraege((int) $ich['id']),
+            'zahlen' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->zahlen((int) $ich['id']),
+            'reiter' => in_array($reiter, ['artikel', 'stuecke'], true) ? $reiter : 'beitraege',
         ]);
-    }
-
-    /** @param array<string,mixed> $ich */
-    private function profil(Request $a, array $ich): Response
-    {
-        (new Anbieterinnen($this->k->db()))->profilAendern(
-            (int) $ich['id'],
-            (string) ($a->formular['vorstellung'] ?? ''),
-            (string) ($a->formular['kontakt'] ?? '')
-        );
-
-        return $this->zurueck(self::WURZEL, 'Profil gespeichert.');
     }
 
     /** @param array<string,mixed> $ich */

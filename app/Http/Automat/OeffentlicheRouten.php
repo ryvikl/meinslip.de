@@ -468,6 +468,8 @@ final class OeffentlicheRouten
             'titel' => 'Mein Konto · MeinSlip',
             'konto' => $konto,
             'stuecke' => $stuecke,
+            'merkliste' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->merkliste((int) $konto['id']),
+            'gefolgt' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->gefolgt((int) $konto['id']),
             'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::KAEUFER, (int) $konto['id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
