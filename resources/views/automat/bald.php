@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#141118">
 <title><?= te('automat.bald_meinslip_bald_verfuegbar') ?></title>
-<link rel="stylesheet" href="/assets/css/automat.css?v=1">
+<link rel="stylesheet" href="/assets/css/automat.css?v=2">
 </head>
 <body>
 <main class="bald">

@@ -9,7 +9,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/automat.css?v=1">
+<link rel="stylesheet" href="/assets/css/automat.css?v=2">
 </head>
 <body class="admin">
 <header class="kopf"><div class="huelle">
@@ -24,6 +24,7 @@ use MeinSlip\Http\Formularschutz;
     <nav class="haupt" aria-label="<?= te('automatadmin.layout_admin') ?>">
       <a href="/admin"><?= te('automatadmin.layout_uebersicht') ?></a>
       <a href="/admin/stuecke"><?= te('automatadmin.anbieterin_stuecke') ?></a>
+      <a href="/admin/standorte"><?= te('automatbereich.standorte') ?></a>
       <a href="/admin/anbieterinnen"><?= te('automatadmin.anbieterinnen_anbieterinnen') ?></a>
       <a href="/admin/anfragen"><?= te('automatadmin.anfragen_anfragen') ?></a>
       <a href="/admin/bewerbungen"><?= te('automatadmin.bewerbungen_bewerbungen') ?></a>

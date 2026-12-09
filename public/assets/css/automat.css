@@ -209,3 +209,13 @@ video { width: 100%; border-radius: 10px; display: block; background: #000; max-
 @media (max-width: 360px) { .vorteile { grid-template-columns: 1fr; } }
 .admin-medien { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .admin-medien img, .admin-medien video { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+
+/* Bereich fuer Anbieterinnen */
+.zahlen-reihe { display: flex; gap: 12px; justify-content: space-between; text-align: center; }
+.zahlen-reihe > div { flex: 1; }
+.zahlen-reihe strong { display: block; font-size: 1.8rem; color: var(--akzent); }
+.zahlen-reihe span { color: var(--gedaempft); font-size: .9rem; }
+.liste-stuecke { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.liste-stuecke .karte { margin: 0; }
+.liste-stuecke .marke-klein { margin-top: 6px; margin-right: 4px; display: inline-block; }
+.nachricht-kopf form.inline { margin-top: 8px; }

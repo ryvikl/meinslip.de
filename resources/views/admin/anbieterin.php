@@ -3,7 +3,7 @@ use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
-/** @var ?array $anbieterin @var array $w @var ?string $fehler @var array $stuecke */
+/** @var ?array $anbieterin @var array $w @var ?string $fehler @var array $stuecke @var ?string $einladung */
 $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 ?>
 <h1><?= $anbieterin === null ? te('automatadmin.anbieterin_neu') : e((string) $anbieterin['pseudonym']) ?>
@@ -37,6 +37,29 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   </div>
   <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>
+<?php if ($anbieterin !== null): ?>
+<section class="karte" style="margin-top:24px" id="zugang">
+  <h2><?= te('automatbereich.zugang_titel') ?></h2>
+  <?php if ($einladung !== null): ?>
+  <div class="hinweis ok" role="status"><?= te('automatbereich.einladung_erzeugt') ?></div>
+  <p class="code"><?= e($einladung) ?></p>
+  <?php endif; ?>
+  <p class="leise">
+    <?php if (!empty($anbieterin['passwort_hash'])): ?><?= te('automatbereich.zugang_aktiv', ['email' => (string) $anbieterin['email']]) ?><?= !empty($anbieterin['zuletzt_angemeldet_am']) ? ' ' . te('automatbereich.zuletzt_da', ['zeit' => Zeit::anzeigen((string) $anbieterin['zuletzt_angemeldet_am'])]) : '' ?>
+    <?php elseif (!empty($anbieterin['einladung_bis'])): ?><?= te('automatbereich.einladung_offen', ['zeit' => Zeit::anzeigen((string) $anbieterin['einladung_bis'])]) ?>
+    <?php else: ?><?= te('automatbereich.kein_zugang_admin') ?><?php endif; ?>
+  </p>
+  <form method="post" action="/admin/anbieterinnen/<?= (int) $anbieterin['id'] ?>/zugang" class="zeile">
+    <?= Formularschutz::feld() ?>
+    <label for="zugang_email" class="versteckt"><?= te('automat.anmelden_e_mail') ?></label>
+    <input id="zugang_email" name="email" type="email" required value="<?= e((string) ($anbieterin['email'] ?? '')) ?>" placeholder="<?= te('automat.anmelden_e_mail') ?>" style="max-width:320px">
+    <button class="knopf klein" type="submit"><?= te('automatbereich.einladung_erzeugen') ?></button>
+  </form>
+  <?php if (!empty($anbieterin['passwort_hash']) || !empty($anbieterin['einladung_bis'])): ?>
+  <form method="post" action="/admin/anbieterinnen/<?= (int) $anbieterin['id'] ?>/zugang-sperren" style="margin-top:10px"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit" data-frage="<?= te('automatbereich.frage_sperren') ?>" onclick="return confirm(this.dataset.frage)"><?= te('automatbereich.zugang_sperren') ?></button></form>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 <?php if ($stuecke !== []): ?>
 <section class="karte" style="margin-top:24px">
   <h2><?= te('automatadmin.anbieterin_stuecke') ?></h2>

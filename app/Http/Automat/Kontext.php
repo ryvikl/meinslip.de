@@ -10,8 +10,10 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\View;
 use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\AnbieterinZugang;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Standorte;
 
 /**
  * Gemeinsames fuer oeffentliche Seiten und Adminbereich: Datenbank,
@@ -26,6 +28,7 @@ final class Kontext
     public const ADMIN_COOKIE = 'ms_admin';
     public const VORSCHAU_COOKIE = 'ms_vorschau';
     public const KONTO_COOKIE = 'ms_konto';
+    public const ANBIETERIN_COOKIE = 'ms_anbieterin';
 
     private ?Database $db = null;
 
@@ -77,6 +80,20 @@ final class Kontext
         }
 
         return $this->kaeufer;
+    }
+
+    /** @var array<string,mixed>|null|false */
+    private array|null|false $anbieterin = false;
+
+    /** Angemeldete Anbieterin oder null. @return array<string,mixed>|null */
+    public function anbieterin(): ?array
+    {
+        if ($this->anbieterin === false) {
+            $token = $_COOKIE[self::ANBIETERIN_COOKIE] ?? null;
+            $this->anbieterin = is_string($token) ? (new AnbieterinZugang($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->anbieterin;
     }
 
     public function vorschauToken(): ?string
@@ -143,6 +160,8 @@ final class Kontext
             'vorschau' => $this->istVorschau() && $einstellungen['veroeffentlicht'] !== '1',
             'testmodus' => $this->istVorschau(),
             'konto' => $this->kaeufer(),
+            'anbieterinKonto' => $this->anbieterin(),
+            'standorte' => (new Standorte($this->db()))->sichtbare($this->istVorschau()),
         ]);
 
         return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
@@ -162,19 +181,19 @@ final class Kontext
     }
 
     /** Kurze Rueckmeldung ueber eine Weiterleitung hinweg. */
-    public static function meldung(string $text, string $art = 'ok'): void
+    public static function meldung(string $text, string $art = 'ok', string $pfad = '/admin'): void
     {
-        self::cookie('ms_meldung', $art . '|' . $text, 60, '/admin');
+        self::cookie('ms_meldung', $art . '|' . $text, 60, $pfad);
     }
 
     /** @return array{art:string,text:string}|null */
-    private static function meldungHolen(): ?array
+    public static function meldungHolen(string $pfad = '/admin'): ?array
     {
         $wert = $_COOKIE['ms_meldung'] ?? null;
         if (!is_string($wert) || !str_contains($wert, '|')) {
             return null;
         }
-        self::cookie('ms_meldung', '', -1, '/admin');
+        self::cookie('ms_meldung', '', -1, $pfad);
         [$art, $text] = explode('|', $wert, 2);
 
         return ['art' => $art === 'fehler' ? 'fehler' : 'ok', 'text' => mb_substr($text, 0, 300)];

@@ -6,12 +6,14 @@ namespace MeinSlip\Tests;
 
 use MeinSlip\Core\Response;
 use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\AnbieterinZugang;
 use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Standorte;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Testdaten;
 
@@ -200,5 +202,97 @@ final class AutomatTest extends Testfall
         $this->assertSame(200, Response::dateiBereich($pfad, 'audio/mpeg', null)->status);
         $this->assertSame(416, Response::dateiBereich($pfad, 'audio/mpeg', 'bytes=5000-')->status);
         unlink($pfad);
+    }
+
+    public function testStandorteUndZuordnung(): void
+    {
+        $standorte = new Standorte($this->db);
+        $nord = $standorte->anlegen(['name' => 'Nord', 'adresse' => 'A', 'aktiv' => 1, 'reihenfolge' => 2]);
+        $sued = $standorte->anlegen(['name' => 'Süd', 'aktiv' => 1, 'reihenfolge' => 1]);
+        $standorte->anlegen(['name' => 'Aus', 'aktiv' => 0]);
+        $standorte->anlegen(['name' => 'Test', 'aktiv' => 1], true);
+
+        $sichtbar = array_column($standorte->sichtbare(false), 'name');
+        $this->assertSame(['Süd', 'Nord'], $sichtbar);
+        $this->assertCount(3, $standorte->sichtbare(true));
+
+        $stuecke = new Stuecke($this->db);
+        $id = $this->stueck($this->anbieterin());
+        $stuecke->aendern($id, ['standort_id' => $nord, 'preis_cent' => 4000] + $stuecke->finden($id));
+        $this->assertSame('Nord', $stuecke->finden($id)['standort_name']);
+        $this->assertCount(1, $stuecke->alle(null, $nord));
+        $this->assertCount(0, $stuecke->alle(null, $sued));
+
+        try {
+            $standorte->loeschen($nord);
+            $this->fail('Standort mit Stücken darf nicht gelöscht werden.');
+        } catch (AutomatFehler) {
+        }
+        $standorte->loeschen($sued);
+        $this->assertNull($standorte->finden($sued));
+
+        $this->expectException(AutomatFehler::class);
+        $standorte->anlegen(['name' => 'X', 'karten_link' => 'javascript:alert(1)']);
+    }
+
+    public function testAnbieterinZugangPerEinladung(): void
+    {
+        $zugang = new AnbieterinZugang($this->db);
+        $id = $this->anbieterin();
+        $token = $zugang->einladen($id, 'Mila@Example.invalid');
+        $this->assertNotNull($zugang->einladung($token));
+
+        try {
+            $zugang->passwortSetzen($token, 'kurz', 'kurz');
+            $this->fail('Zu kurzes Passwort angenommen.');
+        } catch (AutomatFehler) {
+        }
+        $this->assertSame($id, $zugang->passwortSetzen($token, 'langes-passwort', 'langes-passwort'));
+        $this->assertNull($zugang->einladung($token), 'Einladung darf nur einmal funktionieren.');
+
+        $this->assertSame($id, $zugang->anmelden('mila@example.invalid', 'langes-passwort', 'q1'));
+        $sitzung = $zugang->sitzungStarten($id);
+        $this->assertSame($id, (int) $zugang->sitzung($sitzung)['id']);
+
+        try {
+            $zugang->anmelden('mila@example.invalid', 'falsch-falsch', 'q1');
+            $this->fail('Falsches Passwort angenommen.');
+        } catch (AutomatFehler) {
+        }
+
+        // Zweite Anbieterin darf dieselbe E-Mail nicht bekommen.
+        try {
+            $zugang->einladen($this->anbieterin(), 'mila@example.invalid');
+            $this->fail('Doppelte E-Mail angenommen.');
+        } catch (AutomatFehler) {
+        }
+
+        $zugang->sperren($id);
+        $this->assertNull($zugang->sitzung($sitzung));
+        $this->expectException(AutomatFehler::class);
+        $zugang->anmelden('mila@example.invalid', 'langes-passwort', 'q2');
+    }
+
+    public function testAnbieterinBearbeitetNurEigeneEntwuerfe(): void
+    {
+        $stuecke = new Stuecke($this->db);
+        $mila = $this->anbieterin();
+        $lena = $this->anbieterin();
+        $id = $this->stueck($mila);
+        $stueck = $stuecke->finden($id);
+
+        $this->assertTrue(Stuecke::anbieterinDarfBearbeiten($stueck, $mila));
+        $this->assertFalse(Stuecke::anbieterinDarfBearbeiten($stueck, $lena));
+
+        $stuecke->statusSetzen($id, Stuecke::IM_AUTOMAT);
+        $this->assertFalse(Stuecke::anbieterinDarfBearbeiten($stuecke->finden($id), $mila));
+        $this->assertCount(1, $stuecke->vonAnbieterin($mila));
+        $this->assertCount(0, $stuecke->vonAnbieterin($lena));
+    }
+
+    public function testAbgelehnteAnbieterinBekommtKeinenZugang(): void
+    {
+        $this->expectException(AutomatFehler::class);
+        (new AnbieterinZugang($this->db))->einladen($this->anbieterin(Anbieterinnen::ALTER_ABGELEHNT), 'x@example.invalid');
     }
 }
