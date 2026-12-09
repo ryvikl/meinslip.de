@@ -20,7 +20,7 @@ $name = (string) $artikel['pseudonym'];
 
   <div class="artikel-text">
     <section class="karte">
-      <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
+      <p class="vorzeile artikel-von"><a href="<?= e('/shop/' . $slug) ?>"><span class="profil__bild profil__bild--klein"><?php if (!empty($artikel['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $artikel['anbieterin_id'] ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
       <?php $mehr = ['art' => 'artikel', 'id' => (int) $artikel['id'], 'zurueck' => '/shop/' . $slug . '/' . (int) $artikel['id']]; require __DIR__ . '/_mehr.php'; ?>
       <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
       <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>
@@ -38,16 +38,13 @@ $name = (string) $artikel['pseudonym'];
       <div class="zeile-knoepfe"><a class="knopf klein" href="<?= e('/konto/registrieren?weiter=' . $hier) ?>"><?= te('automatshop.konto_anlegen') ?></a><a class="knopf klein zweit" href="<?= e('/konto/anmelden?weiter=' . $hier) ?>"><?= te('automatshop.anmelden') ?></a></div>
     </section>
     <?php elseif ($artikel['status'] === 'online'): ?>
-    <form method="post" action="<?= e($hier . '/anfrage') ?>" class="karte">
-      <?= Formularschutz::feld() ?>
-      <label for="text"><?= te('automatshop.nachricht_an', ['name' => $name]) ?></label>
-      <textarea id="text" name="text" maxlength="4000" placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
+    <section class="karte artikel-kauf">
       <div class="knoepfe">
-        <button class="knopf" type="submit" name="kaufen" value="1"><?= te('automatshop.kaufen_anfragen') ?></button>
-        <button class="knopf zweit" type="submit" name="kaufen" value="0"><?= te('automatshop.frage_zum_artikel') ?></button>
+        <a class="knopf" href="<?= e($hier . '/nachricht?kaufen=1') ?>"><?= te('automatshop.kaufen_anfragen') ?></a>
+        <a class="knopf zweit" href="<?= e($hier . '/nachricht') ?>"><?= te('automatshop.frage_zum_artikel') ?></a>
       </div>
       <p class="leise"><?= te('automatshop.kaufen_hinweis', ['name' => $name]) ?></p>
-    </form>
+    </section>
     <?php endif; ?>
   </div>
 </div>

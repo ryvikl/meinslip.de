@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=20">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=25">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -118,6 +118,13 @@ use MeinSlip\Http\Formularschutz;
 $ort = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $profilZiel = ($anbieterinKonto ?? null) !== null ? '/mein-bereich' : ((($konto ?? null) !== null) ? '/konto' : '/konto/anmelden');
 $drin = ($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null;
+// Wer ein Profilbild hat, sieht es im Profil-Tab statt des Symbols.
+$eigenesBild = null;
+if (!empty(($anbieterinKonto ?? [])['profilbild'])) {
+    $eigenesBild = '/mein-bereich/bild/profil?v=' . substr(md5((string) $anbieterinKonto['profilbild']), 0, 8);
+} elseif (($anbieterinKonto ?? null) === null && !empty(($konto ?? [])['profilbild'])) {
+    $eigenesBild = '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr(md5((string) $konto['profilbild']), 0, 8);
+}
 $postfach = ($anbieterinKonto ?? null) !== null ? '/mein-bereich/nachrichten' : '/konto/nachrichten';
 $imPostfach = str_contains($ort, '/nachrichten');
 $ungelesen = (int) (($zaehler ?? [])['nachrichten'] ?? 0);
@@ -135,7 +142,7 @@ $tabs = [
 ?>
 <nav class="tabs" aria-label="<?= te('automat.tab_leiste') ?>">
   <?php foreach ($tabs as $i => [$ziel, $name, $pfad, $an, $zahl]): ?>
-  <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><?php if ($i === 0 && $drin): ?><b class="zahl" data-zahl="nachrichten"<?= $zahl > 0 ? '' : ' hidden' ?>><?= $zahl > 99 ? '99+' : $zahl ?></b><?php endif; ?></i><span><?= $name ?></span></a>
+  <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><i><?php if ($i === 4 && $eigenesBild !== null): ?><img class="tabs__bild" src="<?= e($eigenesBild) ?>" alt="" width="27" height="27"><?php else: ?><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><?php endif; ?><?php if ($i === 0 && $drin): ?><b class="zahl" data-zahl="nachrichten"<?= $zahl > 0 ? '' : ' hidden' ?>><?= $zahl > 99 ? '99+' : $zahl ?></b><?php endif; ?></i><span><?= $name ?></span></a>
   <?php endforeach; ?>
 </nav>
 <aside class="einwilligung" data-einwilligung hidden aria-label="<?= te('automat.einwilligung_titel') ?>">
