@@ -440,3 +440,49 @@ video { width: 100%; border-radius: 14px; display: block; background: #000; max-
 .einwilligung__knoepfe .pille { justify-content: center; text-align: center; }
 .einwilligung .pille { min-height: 44px; border: 0; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: #e8e8ed; color: #1d1d1f; }
 .einwilligung .pille[data-einwilligung-antwort="ja"] { background: #1d1d1f; color: #fff; }
+
+/* Login im Kopf: am Handy neben der Pille, am Desktop hinter der Navigation. */
+.leiste__konto { margin-left: auto; font-size: 13px; font-weight: 500; text-decoration: none; opacity: .88; padding: 8px 0; white-space: nowrap; }
+.leiste__konto:hover { opacity: 1; }
+.leiste__konto + .pille { margin-left: 0; }
+@media (min-width: 834px) { .leiste__konto { margin-left: 0; } }
+
+/* Tor: Anmelden und Registrieren. Dunkle Buehne, helle Karte. */
+.tor { position: relative; overflow: hidden; min-height: calc(100svh - 52px); display: grid; align-items: center; justify-items: center; gap: 36px; padding: 40px var(--rand) 64px; background: #000; color: #f5f5f7; }
+.tor__licht { position: absolute; inset: -30% -20% auto; height: 90%; background: radial-gradient(closest-side, rgba(255,61,119,.42), rgba(198,68,252,.18) 55%, transparent); filter: blur(30px); pointer-events: none; }
+.tor__karte { position: relative; width: 100%; max-width: 420px; padding: 32px 26px 26px; border-radius: 30px; background: #fff; color: var(--tinte); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.tor__marke { font-size: 19px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 22px; }
+.tor__karte h1, .tor__karte h2 { font-size: 30px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 700; margin: 0; }
+.tor__unter { margin: 10px 0 0; font-size: 16px; line-height: 1.4; color: var(--grau); overflow-wrap: anywhere; }
+.tor__wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 24px; padding: 4px; border-radius: 14px; background: #f0f0f3; }
+.tor__wahl a { display: grid; place-items: center; min-height: 40px; border-radius: 11px; font-size: 14px; font-weight: 600; color: #6e6e73; text-decoration: none; }
+.tor__wahl a[aria-current] { background: #fff; color: var(--tinte); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.tor__form { margin-top: 22px; }
+.tor__form label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 7px; }
+.tor__form label span { font-weight: 400; color: var(--grau); }
+.tor__form input[type=email], .tor__form input[type=password], .tor__form input[type=text] { width: 100%; min-height: 54px; padding: 14px 16px; border-radius: 15px; border: 1px solid #d2d2d7; background: #fff; color: var(--tinte); font: 400 17px/1.3 var(--schrift); -webkit-appearance: none; appearance: none; }
+.tor__form input:focus { outline: 0; border-color: #ff3d77; box-shadow: 0 0 0 4px rgba(255,61,119,.18); }
+.tor__form .tor__code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .32em; padding-left: calc(16px + .32em); font-variant-numeric: tabular-nums; }
+.tor__knopf { width: 100%; min-height: 54px; margin-top: 22px; border: 0; border-radius: 999px; background: var(--verlauf); color: #fff; font: 600 17px var(--schrift); cursor: pointer; transition: transform .2s ease, opacity .2s ease; }
+.tor__knopf:hover { opacity: .92; }
+.tor__knopf:active { transform: scale(.98); }
+.tor__klein { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--grau); text-align: center; }
+.tor__klein a, .tor__fuss a, .tor__haken a { color: var(--tinte); font-weight: 600; }
+.tor__haken { display: grid !important; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-weight: 400 !important; font-size: 14px !important; line-height: 1.4; margin: 14px 0 0 !important; }
+.tor__haken input { width: 22px; height: 22px; margin: 0; accent-color: var(--tinte); }
+.tor__fehler { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: #fff1f3; color: #b3112f; font-size: 14px; line-height: 1.4; }
+.tor__neben { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 16px; font-size: 14px; }
+.tor__neben button { border: 0; padding: 0; background: none; font: 600 14px var(--schrift); color: var(--tinte); text-decoration: underline; cursor: pointer; }
+.tor__neben a { color: var(--grau); }
+.tor__fuss { margin: 24px 0 0; padding-top: 18px; border-top: 1px solid #e8e8ed; font-size: 15px; text-align: center; color: var(--grau); }
+.tor__seite { position: relative; width: 100%; max-width: 420px; }
+.tor__ueber { margin: 0 0 12px; font-size: 15px; font-weight: 600; background: var(--verlauf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tor__seite h1 { font-size: clamp(36px, 9vw, 56px); line-height: 1.03; letter-spacing: -0.04em; font-weight: 700; margin: 0; }
+.tor__punkte { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; font-size: 17px; line-height: 1.4; color: #d2d2d7; }
+.tor__punkte li { padding-left: 30px; position: relative; }
+.tor__punkte li::before { content: ''; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--verlauf); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='9'/%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") center / contain; }
+@media (min-width: 900px) {
+  .tor--zwei { grid-template-columns: minmax(0, 460px) minmax(0, 420px); justify-content: center; gap: 72px; }
+  .tor__karte { padding: 40px 36px 32px; }
+}
+.tor__marke span { background: var(--verlauf); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=4">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=5">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
@@ -36,6 +36,11 @@ use MeinSlip\Http\Formularschutz;
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
       <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automatshop.mein_konto') ?></a><a href="/konto/nachrichten"><?= te('automatshop.nachrichten') ?></a><?php endif; ?>
     </nav>
+    <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): ?>
+    <a class="leiste__konto" href="<?= ($konto ?? null) !== null ? '/konto' : '/mein-bereich' ?>"><?= te('automat.nav_konto') ?></a>
+    <?php else: ?>
+    <a class="leiste__konto" href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
+    <?php endif; ?>
     <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
   </div>
 </header>
@@ -56,7 +61,8 @@ use MeinSlip\Http\Formularschutz;
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
       <a href="/automat"><?= te('automat.finden_automat_finden') ?></a>
-      <a href="/mein-bereich/anmelden"><?= te('automatbereich.login_anbieterinnen') ?></a>
+      <a href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
+      <a href="/konto/registrieren"><?= te('automat.anmelden_kostenlos_registrieren') ?></a>
       <?php if (($einstellungen['kontakt_email'] ?? '') !== ''): ?><a href="mailto:<?= e($einstellungen['kontakt_email']) ?>"><?= e($einstellungen['kontakt_email']) ?></a><?php endif; ?>
       <a href="/impressum"><?= te('automat.bald_impressum') ?></a>
       <a href="/datenschutz"><?= te('automat.bald_datenschutz') ?></a>

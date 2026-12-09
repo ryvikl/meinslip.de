@@ -9,6 +9,10 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\Anfragen;
+use MeinSlip\Domain\Automat\Anmeldecodes;
+use MeinSlip\Domain\Automat\AnbieterinZugang;
+use MeinSlip\Domain\Automat\Mail\MailKonfig;
+use MeinSlip\Domain\Automat\Mail\Versand;
 use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
@@ -59,6 +63,9 @@ final class OeffentlicheRouten
         $router->post('/konto/registrieren', fn (Request $a): Response => $this->registrierenAbsenden($a));
         $router->get('/konto/anmelden', fn (Request $a): Response => $this->kontoFormular('automat.anmelden', $a));
         $router->post('/konto/anmelden', fn (Request $a): Response => $this->anmeldenAbsenden($a));
+        $router->post('/konto/anmelden/code', fn (Request $a): Response => $this->codeAnfordern($a));
+        $router->get('/konto/anmelden/code', fn (Request $a): Response => $this->codeSeite($a));
+        $router->post('/konto/anmelden/code/pruefen', fn (Request $a): Response => $this->codePruefen($a));
         $router->post('/konto/abmelden', fn (Request $a): Response => $this->abmelden($a));
 
         $router->get('/s/{code}', fn (Request $a, array $p): Response => $this->stueckSeite($a, (string) $p['code']));
@@ -255,13 +262,124 @@ final class OeffentlicheRouten
         if (!$this->k->istSichtbar()) {
             return $this->bald();
         }
+        if ($status === 200 && $this->k->kaeufer() !== null) {
+            return Response::weiterleitung(self::weiter($a));
+        }
 
         return $this->k->seite($vorlage, [
             'titel' => ($vorlage === 'automat.registrieren' ? 'Registrieren' : 'Anmelden') . ' · MeinSlip',
+            'vollbreit' => true,
             'weiter' => self::weiter($a),
             'fehler' => $fehler,
             'email' => (string) $a->eingabe('email', ''),
+            'weg' => $a->eingabe('weg') === 'code' ? 'code' : 'passwort',
+            'code' => preg_replace('~\D~', '', (string) $a->eingabe('code', '')) ?? '',
+            'gesendet' => false,
         ], $status);
+    }
+
+    /** Setzt die Sitzungen fuer alles, was zu dieser Person gehoert, und leitet weiter. */
+    private function angemeldet(Request $a, ?int $kaeuferId, ?int $anbieterinId): Response
+    {
+        if ($kaeuferId !== null) {
+            Kontext::cookie(Kontext::KONTO_COOKIE, (new Kaeuferkonten($this->k->db()))->sitzungStarten($kaeuferId), Kaeuferkonten::SITZUNG_TAGE * 86400);
+        }
+        if ($anbieterinId !== null) {
+            Kontext::cookie(
+                Kontext::ANBIETERIN_COOKIE,
+                (new AnbieterinZugang($this->k->db()))->sitzungStarten($anbieterinId),
+                AnbieterinZugang::SITZUNG_TAGE * 86400,
+                '/mein-bereich',
+                'Strict'
+            );
+        }
+
+        return Response::weiterleitung($kaeuferId === null ? '/mein-bereich' : self::weiter($a), 303);
+    }
+
+    private function codeAnfordern(Request $a): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->kontoFormular('automat.anmelden', $a, 'Das Formular war abgelaufen. Bitte noch einmal.', 400);
+        }
+        $email = strtolower(trim((string) $a->eingabe('email', '')));
+        try {
+            $code = (new Anmeldecodes($this->k->db()))->anfordern($email, Kontext::quelle());
+            if ($code !== null) {
+                $this->codeVerschicken($email, $code, self::weiter($a));
+            }
+        } catch (AutomatFehler $f) {
+            return $this->kontoFormular('automat.anmelden', $a, $f->getMessage(), 422);
+        }
+
+        return Response::weiterleitung('/konto/anmelden/code?email=' . rawurlencode($email) . '&weiter=' . rawurlencode(self::weiter($a)), 303);
+    }
+
+    private function codeVerschicken(string $email, string $code, string $weiter): void
+    {
+        $link = $this->k->basisUrl() . '/konto/anmelden/code?email=' . rawurlencode($email) . '&code=' . $code . '&weiter=' . rawurlencode($weiter);
+        $konfig = MailKonfig::ausEnv();
+        if ($konfig === null) {
+            if (Env::get('APP_UMGEBUNG', 'produktion') === 'entwicklung') {
+                error_log('Anmeldecode fuer ' . $email . ': ' . $code);
+
+                return;
+            }
+            throw new AutomatFehler('Der Versand von Codes ist gerade nicht möglich. Bitte melde dich mit deinem Passwort an.');
+        }
+        try {
+            (new Versand($konfig))->senden(
+                [$email],
+                [],
+                [],
+                t('automat.code_mail_betreff', ['code' => $code]),
+                t('automat.code_mail_text', ['code' => $code, 'link' => $link, 'minuten' => Anmeldecodes::GUELTIG_MINUTEN])
+            );
+        } catch (\Throwable) {
+            throw new AutomatFehler('Die E-Mail ließ sich gerade nicht verschicken. Bitte versuche es gleich noch einmal oder nimm dein Passwort.');
+        }
+    }
+
+    private function codeSeite(Request $a, ?string $fehler = null, int $status = 200): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        $email = strtolower(trim((string) $a->eingabe('email', '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return Response::weiterleitung('/konto/anmelden?weg=code');
+        }
+
+        return $this->k->seite('automat.anmelden', [
+            'titel' => 'Code eingeben · MeinSlip',
+            'vollbreit' => true,
+            'weiter' => self::weiter($a),
+            'fehler' => $fehler,
+            'email' => $email,
+            'weg' => 'code',
+            'code' => preg_replace('~\D~', '', (string) $a->eingabe('code', '')) ?? '',
+            'gesendet' => true,
+        ], $status);
+    }
+
+    private function codePruefen(Request $a): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->codeSeite($a, 'Das Formular war abgelaufen. Bitte noch einmal.', 400);
+        }
+        try {
+            $konto = (new Anmeldecodes($this->k->db()))->einloesen((string) $a->eingabe('email', ''), (string) $a->eingabe('code', ''));
+        } catch (AutomatFehler $f) {
+            return $this->codeSeite($a, $f->getMessage(), 401);
+        }
+
+        return $this->angemeldet($a, $konto['kaeufer'], $konto['anbieterin']);
     }
 
     private function registrierenAbsenden(Request $a): Response
@@ -298,15 +416,27 @@ final class OeffentlicheRouten
         if (!Formularschutz::gueltig($a)) {
             return $this->kontoFormular('automat.anmelden', $a, 'Das Formular war abgelaufen. Bitte noch einmal.', 400);
         }
-        $konten = new Kaeuferkonten($this->k->db());
+        $email = (string) $a->eingabe('email', '');
+        $passwort = (string) ($a->formular['passwort'] ?? '');
+        $kaeufer = null;
+        $anbieterin = null;
+        $fehler = null;
         try {
-            $id = $konten->pruefen((string) $a->eingabe('email', ''), (string) ($a->formular['passwort'] ?? ''), Kontext::quelle());
+            $kaeufer = (new Kaeuferkonten($this->k->db()))->pruefen($email, $passwort, Kontext::quelle());
         } catch (AutomatFehler $f) {
-            return $this->kontoFormular('automat.anmelden', $a, $f->getMessage(), 401);
+            $fehler = $f->getMessage();
         }
-        Kontext::cookie(Kontext::KONTO_COOKIE, $konten->sitzungStarten($id), Kaeuferkonten::SITZUNG_TAGE * 86400);
+        // Wer auch verkauft, hat dieselbe Adresse im Anbieterinnen-Zugang: ein Login fuer beides.
+        try {
+            $anbieterin = (new AnbieterinZugang($this->k->db()))->anmelden($email, $passwort, Kontext::quelle());
+        } catch (AutomatFehler $f) {
+            $fehler ??= $f->getMessage();
+        }
+        if ($kaeufer === null && $anbieterin === null) {
+            return $this->kontoFormular('automat.anmelden', $a, $fehler, 401);
+        }
 
-        return Response::weiterleitung(self::weiter($a), 303);
+        return $this->angemeldet($a, $kaeufer, $anbieterin);
     }
 
     private function abmelden(Request $a): Response
