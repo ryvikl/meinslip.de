@@ -8,9 +8,9 @@ $e = $einstellungen; ?>
     <?php if ($e['standort_hinweis'] !== ''): ?><small class="mehrzeilig"><?= e($e['standort_hinweis']) ?></small><?php endif; ?>
   </div></li>
   <?php else: ?>
-  <li><span class="zeichen" aria-hidden="true">◉</span><div><strong>Standort</strong><small>Wird in Kürze bekanntgegeben.</small></div></li>
+  <li><span class="zeichen" aria-hidden="true">◉</span><div><strong><?= te('automat.standort_standort') ?></strong><small><?= te('automat.standort_wird_in_kuerze_bekanntgegeben') ?></small></div></li>
   <?php endif; ?>
   <?php if (trim($e['oeffnungszeiten']) !== ''): ?>
-  <li><span class="zeichen" aria-hidden="true">◷</span><div><strong>Öffnungszeiten</strong><small class="mehrzeilig"><?= e($e['oeffnungszeiten']) ?></small></div></li>
+  <li><span class="zeichen" aria-hidden="true">◷</span><div><strong><?= te('automat.standort_oeffnungszeiten') ?></strong><small class="mehrzeilig"><?= e($e['oeffnungszeiten']) ?></small></div></li>
   <?php endif; ?>
 </ul>

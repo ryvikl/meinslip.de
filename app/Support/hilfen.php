@@ -72,3 +72,11 @@ if (!function_exists('geld_kurz')) {
         return $cent % 100 === 0 ? number_format($cent / 100, 0, ',', '.') . ' €' : geld($cent);
     }
 }
+
+if (!function_exists('marke')) {
+    /** Der Schriftzug mit farbigem zweiten Teil. Produktname, wird nicht uebersetzt. */
+    function marke(): string
+    {
+        return 'Mein<span>Slip</span>';
+    }
+}

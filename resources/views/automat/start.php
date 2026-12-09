@@ -1,32 +1,32 @@
 <?php /** @var array $einstellungen */ ?>
 <section class="held">
-  <h1>Mein<span>Slip</span></h1>
-  <p class="unterzeile">Getragene Unterwäsche aus dem Automaten.</p>
-  <p class="zusatz">Mit einer persönlichen Nachricht zu jedem Stück.</p>
+  <h1><?= marke() ?></h1>
+  <p class="unterzeile"><?= te('automat.start_getragene_unterwaesche_aus_dem') ?></p>
+  <p class="zusatz"><?= te('automat.start_mit_einer_persoenlichen_nachricht') ?></p>
 </section>
 
-<section class="karte" aria-label="Preis und Standort">
-  <div class="preis"><strong><?= e(geld_kurz((int) $einstellungen['preis_cent'])) ?></strong><span>pro Stück, bezahlt am Automaten</span></div>
+<section class="karte" aria-label="<?= te('automat.start_preis_und_standort') ?>">
+  <div class="preis"><strong><?= e(geld_kurz((int) $einstellungen['preis_cent'])) ?></strong><span><?= te('automat.start_pro_stueck_bezahlt_am') ?></span></div>
   <?php require __DIR__ . '/_standort.php'; ?>
 </section>
 
 <div class="knoepfe nebeneinander">
-  <a class="knopf" href="/automat">Automat finden</a>
-  <a class="knopf zweit" href="/anbieterin-werden">Anbieterin werden</a>
+  <a class="knopf" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+  <a class="knopf zweit" href="/anbieterin-werden"><?= te('automat.layout_anbieterin_werden') ?></a>
 </div>
 
 <section class="abschnitt">
-  <h2>So funktioniert’s</h2>
+  <h2><?= te('automat.anbieterin_so_funktionierts') ?></h2>
   <ol class="schritte">
-    <li>Stück am Automaten kaufen.</li>
-    <li>Verpackung öffnen und QR-Code scannen.</li>
-    <li>Kostenlos registrieren und die persönliche Nachricht lesen, anhören oder ansehen.</li>
+    <li><?= te('automat.start_stueck_am_automaten_kaufen') ?></li>
+    <li><?= te('automat.start_verpackung_oeffnen_und_qr') ?></li>
+    <li><?= te('automat.start_kostenlos_registrieren_und_die') ?></li>
   </ol>
 </section>
 
 <section class="abschnitt">
-  <h2>Diskret von Anfang an</h2>
-  <p>Jedes Stück steckt in einer neutralen Verpackung. Von außen sieht niemand, was drin ist.</p>
-  <p>Für die Nachricht reicht ein Konto mit E-Mail und Passwort. Kein Klarname, keine Zahlungsdaten. Der QR-Code in deiner Packung gehört nur zu deinem Stück und lässt sich genau einmal freischalten.</p>
-  <p class="leise">Alle Anbieterinnen sind volljährig. Wir prüfen das, bevor ihr erstes Stück in den Automaten kommt.</p>
+  <h2><?= te('automat.start_diskret_von_anfang_an') ?></h2>
+  <p><?= te('automat.start_jedes_stueck_steckt_in') ?></p>
+  <p><?= te('automat.start_fuer_die_nachricht_reicht') ?></p>
+  <p class="leise"><?= te('automat.start_alle_anbieterinnen_sind_volljaehrig') ?></p>
 </section>

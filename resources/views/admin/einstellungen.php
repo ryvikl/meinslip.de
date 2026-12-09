@@ -1,35 +1,35 @@
 <?php use MeinSlip\Http\Formularschutz; /** @var array $e */ ?>
-<h1>Einstellungen</h1>
+<h1><?= te('automatadmin.einstellungen_einstellungen') ?></h1>
 <form method="post" action="/admin/einstellungen">
   <?= Formularschutz::feld() ?>
   <div class="zwei-spalten">
     <section class="karte">
-      <h2>Automat</h2>
-      <label for="preis">Preis pro Stück (€)</label>
+      <h2><?= te('automatadmin.einstellungen_automat') ?></h2>
+      <label for="preis"><?= te('automatadmin.einstellungen_preis_pro_stueck') ?></label>
       <input id="preis" name="preis" type="text" inputmode="decimal" required value="<?= e(number_format(((int) $e['preis_cent']) / 100, 2, ',', '')) ?>">
-      <label for="standort_name">Standort, Name</label>
-      <input id="standort_name" name="standort_name" type="text" maxlength="120" value="<?= e($e['standort_name']) ?>" placeholder="z. B. Kiosk am Bahnhof">
-      <label for="standort_adresse">Adresse</label>
+      <label for="standort_name"><?= te('automatadmin.einstellungen_standort_name') ?></label>
+      <input id="standort_name" name="standort_name" type="text" maxlength="120" value="<?= e($e['standort_name']) ?>" placeholder="<?= te('automatadmin.einstellungen_z_b_kiosk_am') ?>">
+      <label for="standort_adresse"><?= te('automatadmin.einstellungen_adresse') ?></label>
       <textarea id="standort_adresse" name="standort_adresse" maxlength="300" style="min-height:80px"><?= e($e['standort_adresse']) ?></textarea>
-      <label for="standort_hinweis">Hinweis zum Finden <span class="leise">(optional)</span></label>
+      <label for="standort_hinweis"><?= te('automatadmin.einstellungen_hinweis_zum_finden') ?> <span class="leise"><?= te('automatadmin.einstellungen_optional') ?></span></label>
       <textarea id="standort_hinweis" name="standort_hinweis" maxlength="600" style="min-height:80px"><?= e($e['standort_hinweis']) ?></textarea>
-      <label for="karten_link">Kartenlink <span class="leise">(optional, https://…)</span></label>
+      <label for="karten_link"><?= te('automatadmin.einstellungen_kartenlink') ?> <span class="leise"><?= te('automatadmin.einstellungen_optional_https') ?></span></label>
       <input id="karten_link" name="karten_link" type="url" value="<?= e($e['karten_link']) ?>">
-      <label for="oeffnungszeiten">Öffnungszeiten <span class="leise">(leer lassen, wenn rund um die Uhr)</span></label>
-      <textarea id="oeffnungszeiten" name="oeffnungszeiten" maxlength="600" style="min-height:80px" placeholder="Mo–Sa 8–22 Uhr"><?= e($e['oeffnungszeiten']) ?></textarea>
-      <label for="kontakt_email">Öffentliche Kontaktadresse <span class="leise">(optional, z. B. für Bewerbungen)</span></label>
+      <label for="oeffnungszeiten"><?= te('automatadmin.einstellungen_oeffnungszeiten') ?> <span class="leise"><?= te('automatadmin.einstellungen_leer_lassen_wenn_rund') ?></span></label>
+      <textarea id="oeffnungszeiten" name="oeffnungszeiten" maxlength="600" style="min-height:80px" placeholder="<?= te('automatadmin.einstellungen_mosa_822_uhr') ?>"><?= e($e['oeffnungszeiten']) ?></textarea>
+      <label for="kontakt_email"><?= te('automatadmin.einstellungen_oeffentliche_kontaktadresse') ?> <span class="leise"><?= te('automatadmin.einstellungen_optional_z_b_fuer') ?></span></label>
       <input id="kontakt_email" name="kontakt_email" type="email" value="<?= e($e['kontakt_email']) ?>">
-      <label for="anbieterin_verguetung">Vergütung für Anbieterinnen <span class="leise">(erscheint auf „Anbieterin werden“; leer = „besprechen wir persönlich“)</span></label>
-      <textarea id="anbieterin_verguetung" name="anbieterin_verguetung" maxlength="2000" style="min-height:80px" placeholder="Pro verkauftem Stück bekommst du 20 €. Ausgezahlt wird einmal im Monat."><?= e($e['anbieterin_verguetung']) ?></textarea>
+      <label for="anbieterin_verguetung"><?= te('automatadmin.einstellungen_verguetung_fuer_anbieterinnen') ?> <span class="leise"><?= te('automatadmin.einstellungen_erscheint_auf_anbieterin_werden') ?></span></label>
+      <textarea id="anbieterin_verguetung" name="anbieterin_verguetung" maxlength="2000" style="min-height:80px" placeholder="<?= te('automatadmin.einstellungen_pro_verkauftem_stueck_bekommst') ?>"><?= e($e['anbieterin_verguetung']) ?></textarea>
     </section>
     <section class="karte">
-      <h2>Rechtstexte</h2>
-      <p class="leise">Pflicht vor der Veröffentlichung. Bitte von einer fachkundigen Stelle prüfen lassen.</p>
-      <label for="impressum">Impressum</label>
+      <h2><?= te('automatadmin.einstellungen_rechtstexte') ?></h2>
+      <p class="leise"><?= te('automatadmin.einstellungen_pflicht_vor_der_veroeffentlichung') ?></p>
+      <label for="impressum"><?= te('automatadmin.einstellungen_impressum') ?></label>
       <textarea id="impressum" name="impressum" style="min-height:200px"><?= e($e['impressum']) ?></textarea>
-      <label for="datenschutz">Datenschutzerklärung</label>
+      <label for="datenschutz"><?= te('automatadmin.einstellungen_datenschutzerklaerung') ?></label>
       <textarea id="datenschutz" name="datenschutz" style="min-height:260px"><?= e($e['datenschutz']) ?></textarea>
     </section>
   </div>
-  <button class="knopf" type="submit" style="max-width:320px">Speichern</button>
+  <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>

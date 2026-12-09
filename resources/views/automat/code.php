@@ -12,43 +12,43 @@ $weiter = isset($code) ? rawurlencode('/s/' . $code) : '';
 ?>
 <?php if ($zustand === 'bereit'): ?>
 <section class="nachricht-kopf">
-  <div class="vorzeile">Dein Stück · <?= e((string) $stueck['artikelnummer']) ?></div>
-  <h1>Eine Nachricht von <em><?= e($name) ?></em> zu deinem Stück</h1>
+  <div class="vorzeile"><?= te('automat.code_dein_stueck') ?> <?= e((string) $stueck['artikelnummer']) ?></div>
+  <h1><?= te('automat.code_eine_nachricht_von') ?> <em><?= e($name) ?></em> <?= te('automat.code_zu_deinem_stueck') ?></h1>
   <p class="leise"><?= e(implode(' · ', $teile)) ?></p>
 </section>
 <?php if ($konto !== null): ?>
 <form method="post" action="/s/<?= e($code) ?>/oeffnen" class="knoepfe">
   <?= Formularschutz::feld() ?>
-  <button class="knopf" type="submit">Nachricht öffnen</button>
+  <button class="knopf" type="submit"><?= te('automat.code_nachricht_oeffnen') ?></button>
 </form>
-<p class="leise">Mit dem Öffnen wird dein Code für dein Konto eingelöst. Danach findest du alles unter „Meine Stücke“, auf jedem Gerät. Für andere funktioniert der Code dann nicht mehr.</p>
+<p class="leise"><?= te('automat.code_mit_dem_oeffnen_wird') ?></p>
 <?php else: ?>
 <div class="karte">
-  <p style="margin:0 0 6px"><strong>Nur für registrierte Käufer</strong></p>
-  <p class="leise" style="margin:0">Die Inhalte siehst du nach einer kurzen, kostenlosen Registrierung. Nur E-Mail und Passwort, kein Klarname.</p>
+  <p style="margin:0 0 6px"><strong><?= te('automat.code_nur_fuer_registrierte_kaeufer') ?></strong></p>
+  <p class="leise" style="margin:0"><?= te('automat.code_die_inhalte_siehst_du') ?></p>
 </div>
 <div class="knoepfe">
-  <a class="knopf" href="/konto/registrieren?weiter=<?= e($weiter) ?>">Kostenlos registrieren</a>
-  <a class="knopf zweit" href="/konto/anmelden?weiter=<?= e($weiter) ?>">Ich habe schon ein Konto</a>
+  <a class="knopf" href="/konto/registrieren?weiter=<?= e($weiter) ?>"><?= te('automat.anmelden_kostenlos_registrieren') ?></a>
+  <a class="knopf zweit" href="/konto/anmelden?weiter=<?= e($weiter) ?>"><?= te('automat.code_ich_habe_schon_ein') ?></a>
 </div>
 <?php endif; ?>
 <?php elseif ($zustand === 'eingeloest'): ?>
 <div class="symbol-gross" aria-hidden="true">✓</div>
-<h1>Dieser Code wurde bereits eingelöst</h1>
-<p>Die Nachricht zu diesem Stück wurde schon freigeschaltet. Sie gehört zu dem Konto, mit dem sie geöffnet wurde.</p>
+<h1><?= te('automat.code_dieser_code_wurde_bereits') ?></h1>
+<p><?= te('automat.code_die_nachricht_zu_diesem') ?></p>
 <?php if ($konto === null): ?>
-<p>Warst du das? Melde dich mit deinem Konto an.</p>
-<div class="knoepfe"><a class="knopf" href="/konto/anmelden?weiter=<?= e($weiter) ?>">Anmelden</a></div>
+<p><?= te('automat.code_warst_du_das_melde') ?></p>
+<div class="knoepfe"><a class="knopf" href="/konto/anmelden?weiter=<?= e($weiter) ?>"><?= te('automat.anmelden_anmelden') ?></a></div>
 <?php else: ?>
-<p class="leise">Du bist mit einem anderen Konto angemeldet. Deine eigenen Stücke findest du unter <a href="/konto">Meine Stücke</a>.</p>
+<p class="leise"><?= te('automat.code_du_bist_mit_einem') ?> <a href="/konto"><?= te('automat.code_meine_stuecke') ?></a>.</p>
 <?php endif; ?>
 <?php elseif ($zustand === 'gesperrt'): ?>
 <div class="symbol-gross" aria-hidden="true">…</div>
-<h1>Noch nicht freigeschaltet</h1>
-<p>Zu diesem Stück gibt es gerade keine Nachricht. Versuch es bitte später noch einmal.</p>
+<h1><?= te('automat.code_noch_nicht_freigeschaltet') ?></h1>
+<p><?= te('automat.code_zu_diesem_stueck_gibt') ?></p>
 <?php else: ?>
 <div class="symbol-gross" aria-hidden="true">?</div>
-<h1>Dieser Code ist uns nicht bekannt</h1>
-<p>Prüfe bitte, ob du den QR-Code aus deiner Verpackung vollständig gescannt hast.</p>
+<h1><?= te('automat.code_dieser_code_ist_uns') ?></h1>
+<p><?= te('automat.code_pruefe_bitte_ob_du') ?></p>
 <?php endif; ?>
-<p style="margin-top:28px"><a href="/">← Zur Startseite</a></p>
+<p style="margin-top:28px"><a href="/"><?= te('automat.code_zur_startseite') ?></a></p>

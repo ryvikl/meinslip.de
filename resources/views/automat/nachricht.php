@@ -5,8 +5,8 @@ $name = (string) $stueck['pseudonym'];
 $text = trim((string) $stueck['nachricht_text']);
 ?>
 <section class="nachricht-kopf">
-  <div class="vorzeile">Dein Stück · <?= e((string) $stueck['artikelnummer']) ?></div>
-  <h1><em><?= e($name) ?></em> schreibt dir</h1>
+  <div class="vorzeile"><?= te('automat.code_dein_stueck') ?> <?= e((string) $stueck['artikelnummer']) ?></div>
+  <h1><em><?= e($name) ?></em> <?= te('automat.nachricht_schreibt_dir') ?></h1>
 </section>
 
 <?php if ($text !== ''): ?>
@@ -14,7 +14,7 @@ $text = trim((string) $stueck['nachricht_text']);
 <?php endif; ?>
 <?php if (!empty($stueck['audio_datei'])): ?>
 <div class="karte">
-  <strong>Sprachnachricht von <?= e($name) ?></strong>
+  <strong><?= te('automat.nachricht_sprachnachricht_von') ?> <?= e($name) ?></strong>
   <audio controls preload="metadata" controlslist="nodownload" src="/s/<?= e($code) ?>/audio"></audio>
 </div>
 <?php endif; ?>
@@ -38,35 +38,33 @@ $text = trim((string) $stueck['nachricht_text']);
 <section class="abschnitt" id="mehr">
   <?php if ($mehrGezeigt): ?>
   <div class="karte">
-    <h2>Mehr von <?= e($name) ?></h2>
+    <h2><?= te('automat.nachricht_mehr_von') ?> <?= e($name) ?></h2>
     <?php if (trim((string) $stueck['vorstellung']) !== ''): ?><p class="mehrzeilig"><?= e((string) $stueck['vorstellung']) ?></p><?php endif; ?>
-    <p><?= $weitere > 0
-        ? 'Gerade ' . ($weitere === 1 ? 'liegt noch ein weiteres Stück' : 'liegen noch ' . $weitere . ' weitere Stücke') . ' von ' . e($name) . ' im Automaten.'
-        : 'Gerade liegt kein weiteres Stück von ' . e($name) . ' im Automaten. Schau bald wieder vorbei.' ?></p>
-    <p class="leise" style="margin:0">Wir haben dein Interesse notiert.</p>
+    <p><?= te($weitere === 0 ? 'automat.weitere_keins' : ($weitere === 1 ? 'automat.weitere_eins' : 'automat.weitere_mehr'), ['name' => $name, 'anzahl' => (string) $weitere]) ?></p>
+    <p class="leise" style="margin:0"><?= te('automat.nachricht_wir_haben_dein_interesse') ?></p>
   </div>
   <?php else: ?>
   <form method="post" action="/s/<?= e($code) ?>/mehr">
     <?= Formularschutz::feld() ?>
-    <button class="knopf zweit" type="submit">Mehr von <?= e($name) ?></button>
+    <button class="knopf zweit" type="submit"><?= te('automat.nachricht_mehr_von') ?> <?= e($name) ?></button>
   </form>
   <?php endif; ?>
 </section>
 
 <section class="abschnitt" id="antwort">
   <?php if ($antwortGesendet): ?>
-  <div class="hinweis ok" role="status">Danke! Deine Anfrage ist angekommen. Wir melden uns über die E-Mail-Adresse deines Kontos.</div>
+  <div class="hinweis ok" role="status"><?= te('automat.nachricht_danke_deine_anfrage_ist') ?></div>
   <?php else: ?>
   <details class="karte">
-    <summary style="cursor:pointer;font-weight:600;font-size:18px">Persönliche Antwort anfragen</summary>
+    <summary style="cursor:pointer;font-weight:600;font-size:18px"><?= te('automat.nachricht_persoenliche_antwort_anfragen') ?></summary>
     <form method="post" action="/s/<?= e($code) ?>/antwort">
       <?= Formularschutz::feld() ?>
-      <p class="leise" style="margin-top:12px">Wünschst du dir eine persönliche Antwort von <?= e($name) ?>? Wir leiten deine Anfrage weiter. Es gibt noch keinen Chat und keine Zahlung online.</p>
-      <label for="nachricht">Deine Nachricht <span class="leise">(optional)</span></label>
+      <p class="leise" style="margin-top:12px"><?= te('automat.nachricht_wuenschst_du_dir_eine') ?> <?= e($name) ?><?= te('automat.nachricht_wir_leiten_deine_anfrage') ?></p>
+      <label for="nachricht"><?= te('automat.nachricht_deine_nachricht') ?> <span class="leise"><?= te('automat.anbieterin_optional') ?></span></label>
       <textarea id="nachricht" name="nachricht" maxlength="1000"></textarea>
-      <div class="knoepfe"><button class="knopf" type="submit">Anfrage senden</button></div>
+      <div class="knoepfe"><button class="knopf" type="submit"><?= te('automat.nachricht_anfrage_senden') ?></button></div>
     </form>
   </details>
   <?php endif; ?>
 </section>
-<p class="leise">Du findest dieses Stück jederzeit unter <a href="/konto">Meine Stücke</a>.</p>
+<p class="leise"><?= te('automat.nachricht_du_findest_dieses_stueck') ?> <a href="/konto"><?= te('automat.code_meine_stuecke') ?></a>.</p>

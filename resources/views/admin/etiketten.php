@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<title>Etiketten drucken · MeinSlip</title>
+<title><?= te('automatadmin.etiketten_etiketten_drucken_meinslip') ?></title>
 <style>
   @page { size: A4; margin: 10mm; }
   * { box-sizing: border-box; }
@@ -21,16 +21,16 @@
 </head>
 <body>
 <div class="steuerung">
-  <button type="button" onclick="window.print()">Drucken</button>
-  <span><?= count($liste) ?> Etikett(en). Schnittlinien gestrichelt, Größe 60 × 74 mm. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.</span>
+  <button type="button" onclick="window.print()"><?= te('automatadmin.etiketten_drucken') ?></button>
+  <span><?= count($liste) ?> <?= te('automatadmin.etiketten_etikett_en_schnittlinien_gestrichelt') ?></span>
 </div>
-<?php if ($liste === []): ?><p style="padding:20px">Keine Stücke ausgewählt.</p><?php endif; ?>
+<?php if ($liste === []): ?><p style="padding:20px"><?= te('automatadmin.etiketten_keine_stuecke_ausgewaehlt') ?></p><?php endif; ?>
 <div class="bogen">
 <?php foreach ($liste as $s): ?>
   <div class="etikett">
-    <div class="titel">Deine Nachricht wartet</div>
-    <div class="qr" data-url="<?= e((string) $s['url']) ?>" role="img" aria-label="QR-Code"></div>
-    <div class="text">QR-Code scannen und die persönliche Nachricht von <?= e((string) $s['pseudonym']) ?> öffnen.</div>
+    <div class="titel"><?= te('automatadmin.etiketten_deine_nachricht_wartet') ?></div>
+    <div class="qr" data-url="<?= e((string) $s['url']) ?>" role="img" aria-label="<?= te('automatadmin.etiketten_qr_code') ?>"></div>
+    <div class="text"><?= te('automatadmin.etiketten_qr_code_scannen_und') ?> <?= e((string) $s['pseudonym']) ?> <?= te('automatadmin.etiketten_oeffnen') ?></div>
     <div class="nummer"><?= e((string) $s['artikelnummer']) ?><?= (int) $s['ist_test'] ? ' · TEST' : '' ?></div>
   </div>
 <?php endforeach; ?>
