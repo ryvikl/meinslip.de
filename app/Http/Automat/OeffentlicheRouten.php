@@ -13,6 +13,8 @@ use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
+use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Http\DeployEndpunkt;
 use MeinSlip\Http\Einrichtung;
@@ -34,6 +36,7 @@ final class OeffentlicheRouten
             'vollbreit' => true,
             'titel' => 'Getragene Wäsche aus dem Automaten · MeinSlip',
             'bestand' => (new Stuecke($this->k->db()))->imAutomaten($this->k->istVorschau()),
+            'neueste' => (new Shop($this->k->db()))->neueste($this->k->istVorschau(), 4),
         ])));
         $router->get('/automat', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.finden', ['titel' => 'Automat finden · MeinSlip'])));
         $router->get('/kaufen', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.kaufen', [
@@ -175,7 +178,7 @@ final class OeffentlicheRouten
     {
         $ziel = (string) $a->eingabe('weiter', '/konto');
 
-        return preg_match('#^/(s/[a-z2-9]{22}|konto)$#', $ziel) ? $ziel : '/konto';
+        return preg_match('#^/(s/[a-z2-9]{22}|konto(/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10})?)$#', $ziel) ? $ziel : '/konto';
     }
 
     private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response
@@ -262,7 +265,13 @@ final class OeffentlicheRouten
             fn (array $s): bool => (int) $s['ist_test'] === 0 || $this->k->istVorschau()
         ));
 
-        return $this->k->seite('automat.konto', ['titel' => 'Meine Stücke · MeinSlip', 'konto' => $konto, 'stuecke' => $stuecke]);
+        return $this->k->seite('automat.konto', [
+            'titel' => 'Mein Konto · MeinSlip',
+            'konto' => $konto,
+            'stuecke' => $stuecke,
+            'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::KAEUFER, (int) $konto['id']),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
     }
 
     // --- QR-Code ----------------------------------------------------------

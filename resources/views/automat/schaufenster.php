@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=2">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=3">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
@@ -31,9 +31,10 @@ use MeinSlip\Http\Formularschutz;
   <div class="leiste__innen">
     <a class="marke" href="/"><?= marke() ?></a>
     <nav aria-label="<?= te('automat.nav_hauptnavigation') ?>">
+      <a href="/shops"><?= te('automatshop.nav_shops') ?></a>
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
-      <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automat.code_meine_stuecke') ?></a><?php endif; ?>
+      <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automatshop.mein_konto') ?></a><a href="/konto/nachrichten"><?= te('automatshop.nachrichten') ?></a><?php endif; ?>
     </nav>
     <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
   </div>
@@ -43,7 +44,7 @@ use MeinSlip\Http\Formularschutz;
 <?= $inhalt ?>
 </main>
 <?php else: ?>
-<main class="schmal"><div class="schmal__innen">
+<main class="schmal"><div class="schmal__innen<?= !empty($weit) ? ' schmal__innen--weit' : '' ?>">
 <?= $inhalt ?>
 </div></main>
 <?php endif; ?>
@@ -51,6 +52,7 @@ use MeinSlip\Http\Formularschutz;
   <div class="fuss__innen">
     <p class="fuss__hinweis"><?= te('automat.layout_nur_fuer_volljaehrige') ?></p>
     <nav aria-label="<?= te('automat.layout_rechtliches') ?>">
+      <a href="/shops"><?= te('automatshop.nav_shops') ?></a>
       <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
       <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
       <a href="/automat"><?= te('automat.finden_automat_finden') ?></a>

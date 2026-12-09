@@ -168,6 +168,7 @@ final class AnbieterinRouten
         return $this->seite('automat.bereich', [
             'ich' => $ich,
             'stuecke' => (new Stuecke($this->k->db()))->vonAnbieterin((int) $ich['id']),
+            'ungelesen' => (new \MeinSlip\Domain\Automat\Chat($this->k->db()))->ungelesen(\MeinSlip\Domain\Automat\Chat::ANBIETERIN, (int) $ich['id']),
         ]);
     }
 

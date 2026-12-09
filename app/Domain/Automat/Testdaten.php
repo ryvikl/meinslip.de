@@ -87,6 +87,23 @@ final class Testdaten
             $codes[] = (string) $this->db->wert('SELECT code FROM automat_stuecke WHERE id = ?', [$id]);
         }
 
+        // Shop-Artikel, damit die Shops in der Vorschau nicht leer sind.
+        $shop = new Shop($this->db);
+        $artikel = [
+            [$ids[0], 'Schwarzer Spitzenslip (Test)', "Größe S, zwei Tage getragen.\n\nTestartikel aus der Vorschau.", '35', 'Versand 5 €, diskret verpackt', Shop::ONLINE, [[40, 30, 45], [200, 120, 150]]],
+            [$ids[0], 'Rosa Baumwollhöschen (Test)', 'Weich und bequem. Testartikel.', '29,90', '', Shop::ONLINE, [[240, 160, 180]]],
+            [$ids[0], 'Sportslip nach dem Training (Test)', 'Testartikel.', '45', '', Shop::RESERVIERT, [[90, 140, 200]]],
+            [$ids[1], 'Roter String (Test)', 'Lenas Testartikel.', '39', 'Versand 4,50 €', Shop::ONLINE, [[200, 40, 60]]],
+        ];
+        foreach ($artikel as [$anbieterin, $titel, $text, $preisText, $versand, $status, $farben]) {
+            $aid = $shop->anlegen($anbieterin, ['titel' => $titel, 'beschreibung' => $text, 'preis' => $preisText, 'versand' => $versand, 'status' => $status]);
+            foreach ($farben as $farbe) {
+                $bild = self::testbild($farbe);
+                $shop->bildHinzufuegen($aid, ['tmp_name' => $bild, 'error' => UPLOAD_ERR_OK, 'size' => filesize($bild), 'name' => 'test.png'], static fn (): bool => true);
+                @unlink($bild);
+            }
+        }
+
         return $codes;
     }
 
@@ -135,13 +152,21 @@ final class Testdaten
                 $this->db->ausfuehren('DELETE FROM automat_stuecke WHERE id = ?', [(int) $s['id']]);
                 Audio::loeschen($s['audio_datei'] ?? null);
             }
+            $shop = new Shop($this->db);
+            foreach ($this->db->alle('SELECT id FROM automat_artikel WHERE ist_test = 1') as $r) {
+                $shop->loeschen((int) $r['id']);
+            }
+            $testprofile = 'SELECT id FROM automat_anbieterinnen WHERE ist_test = 1';
+            $this->db->ausfuehren("DELETE FROM automat_chat_nachrichten WHERE unterhaltung_id IN (SELECT id FROM automat_unterhaltungen WHERE anbieterin_id IN ({$testprofile}))");
+            $this->db->ausfuehren("DELETE FROM automat_unterhaltungen WHERE anbieterin_id IN ({$testprofile})");
             $this->db->ausfuehren('DELETE FROM automat_standorte WHERE ist_test = 1 AND id NOT IN (SELECT standort_id FROM automat_stuecke WHERE standort_id IS NOT NULL)');
             $this->db->ausfuehren(
                 'DELETE FROM automat_anbieterin_sitzungen WHERE anbieterin_id IN (SELECT id FROM automat_anbieterinnen WHERE ist_test = 1)'
             );
             $profile = $this->db->ausfuehren(
                 'DELETE FROM automat_anbieterinnen WHERE ist_test = 1
-                 AND id NOT IN (SELECT anbieterin_id FROM automat_stuecke)'
+                 AND id NOT IN (SELECT anbieterin_id FROM automat_stuecke)
+                 AND id NOT IN (SELECT anbieterin_id FROM automat_artikel)'
             )->rowCount();
 
             return count($stuecke) + $profile;

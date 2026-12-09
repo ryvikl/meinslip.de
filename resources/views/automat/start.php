@@ -1,6 +1,5 @@
-<?php /** @var array $einstellungen @var int $bestand */
+<?php /** @var array $einstellungen @var int $bestand @var array $neueste */
 $bestand = (int) ($bestand ?? 0);
-$preis = geld_kurz((int) $einstellungen['preis_cent']);
 ?>
 <section class="buehne buehne--dunkel held">
   <div class="held__text">
@@ -36,7 +35,7 @@ $preis = geld_kurz((int) $einstellungen['preis_cent']);
     <a class="kachel kachel--weg zeig" href="/kaufen">
       <p class="vorzeile"><?= te('automat.nav_kaufen') ?></p>
       <h2><?= te('automat.start_weg_kaufen_titel') ?></h2>
-      <p><?= te('automat.start_weg_kaufen_text', ['preis' => $preis]) ?></p>
+      <p><?= te('automat.start_weg_kaufen_text') ?></p>
       <span class="pfeil"><?= te('automat.mehr_erfahren') ?></span>
     </a>
     <a class="kachel kachel--weg kachel--dunkel zeig" href="/anbieterin-werden">
@@ -47,6 +46,14 @@ $preis = geld_kurz((int) $einstellungen['preis_cent']);
     </a>
   </div>
 </section>
+
+<?php if (($neueste ?? []) !== []): ?>
+<section class="buehne">
+  <h2 class="gross zeig"><?= te('automatshop.neu_in_den_shops') ?></h2>
+  <?php $liste = $neueste; require __DIR__ . '/_artikel-raster.php'; ?>
+  <div class="knoepfe knoepfe--mitte"><a class="pille" href="/shops"><?= te('automatshop.alle_shops') ?></a></div>
+</section>
+<?php endif; ?>
 
 <section class="buehne">
   <h2 class="gross zeig"><?= te('automat.start_diskret_titel_1') ?> <span><?= te('automat.start_diskret_titel_2') ?></span></h2>

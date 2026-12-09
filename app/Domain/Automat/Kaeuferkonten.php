@@ -91,7 +91,7 @@ final class Kaeuferkonten
         }
 
         return $this->db->eine(
-            'SELECT k.id, k.email FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
+            'SELECT k.id, k.email, k.name FROM automat_kaeufer_sitzungen s JOIN automat_kaeufer k ON k.id = s.kaeufer_id
              WHERE s.token_hash = ? AND s.laeuft_ab_am > ?',
             [hash('sha256', $token), Zeit::jetzt()]
         );
@@ -113,6 +113,19 @@ final class Kaeuferkonten
              WHERE s.kaeufer_id = ? ORDER BY s.eingeloest_am DESC',
             [$kaeuferId]
         );
+    }
+
+    /** Anzeigename im Chat. Leer heisst: "Käufer #123". */
+    public function nameSetzen(int $kaeuferId, string $name): void
+    {
+        $name = trim((string) preg_replace('/\s+/', ' ', $name));
+        if ($name !== '' && (mb_strlen($name) < 2 || mb_strlen($name) > 40)) {
+            throw new AutomatFehler('Der Name braucht 2 bis 40 Zeichen.');
+        }
+        if (str_contains($name, '@') || preg_match('#https?://|www\.#i', $name)) {
+            throw new AutomatFehler('Bitte keine E-Mail-Adresse oder Links im Namen.');
+        }
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET name = ? WHERE id = ?', [$name === '' ? null : $name, $kaeuferId]);
     }
 
     public function anzahl(): int

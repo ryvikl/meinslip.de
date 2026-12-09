@@ -1,4 +1,4 @@
-<?php /** Der gezeichnete Automat. Reine Zierde, deshalb aria-hidden. @var int $bestand @var string $preis */
+<?php /** Der gezeichnete Automat. Reine Zierde, deshalb aria-hidden. @var int $bestand */
 // Liegt echter Bestand vor, sind genau so viele Faecher gefuellt; sonst ein festes Muster.
 $reihenfolge = [0, 4, 2, 7, 3, 8, 1, 5, 6];
 $gefuellt = array_slice($reihenfolge, 0, $bestand > 0 ? min($bestand, 9) : 6);
@@ -10,7 +10,7 @@ $gefuellt = array_slice($reihenfolge, 0, $bestand > 0 ? min($bestand, 9) : 6);
     <?php endforeach; ?>
   </div>
   <div class="automat__pult">
-    <div class="automat__anzeige"><b><?= e($preis) ?></b><span><?= te('automat.start_pro_stueck') ?></span></div>
+    <div class="automat__anzeige"><b><?= te('automat.automat_anzeige_gross') ?></b><span><?= te('automat.automat_anzeige_klein') ?></span></div>
     <div class="automat__schlitz"></div>
   </div>
   <div class="automat__klappe"></div>

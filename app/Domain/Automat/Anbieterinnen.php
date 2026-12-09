@@ -42,10 +42,13 @@ final class Anbieterinnen
     {
         $werte = $this->pruefen($daten);
 
-        return $this->db->einfuegen('automat_anbieterinnen', $werte + [
+        $id = $this->db->einfuegen('automat_anbieterinnen', $werte + [
             'ist_test' => $istTest ? 1 : 0,
             'angelegt_am' => Zeit::jetzt(),
         ]);
+        (new Shop($this->db))->slugFuer($id);
+
+        return $id;
     }
 
     /** @param array<string,mixed> $daten */

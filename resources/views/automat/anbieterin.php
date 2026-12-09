@@ -2,7 +2,6 @@
 use MeinSlip\Http\Formularschutz;
 /** Seite fuer Anbieterinnen. @var ?string $fehler @var bool $gesendet @var array $eingabe @var array $einstellungen */
 $w = static fn (string $k): string => e((string) ($eingabe[$k] ?? ''));
-$preis = geld_kurz((int) $einstellungen['preis_cent']);
 $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
 ?>
 <section class="buehne buehne--dunkel held held--mitte">
@@ -21,7 +20,7 @@ $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
   <div class="kacheln kacheln--vier">
     <article class="kachel kachel--klein zeig"><h3><?= te('automat.anbieterin_anonym') ?></h3><p><?= te('automat.anbieterin_kaeufer_sehen_nur_dein') ?></p></article>
     <article class="kachel kachel--klein zeig"><h3><?= te('automat.anbieterin_kein_versand') ?></h3><p><?= te('automat.anbieterin_du_packst_nichts_ein') ?></p></article>
-    <article class="kachel kachel--klein zeig"><h3><?= te('automat.anbieterin_kein_chat') ?></h3><p><?= te('automat.anbieterin_niemand_schreibt_dir_direkt') ?></p></article>
+    <article class="kachel kachel--klein zeig"><h3><?= te('automat.anbieterin_eigener_shop') ?></h3><p><?= te('automat.anbieterin_eigener_shop_text') ?></p></article>
     <article class="kachel kachel--klein zeig"><h3><?= te('automat.anbieterin_deine_regeln') ?></h3><p><?= te('automat.anbieterin_du_bestimmst_was_du') ?></p></article>
   </div>
 </section>
@@ -42,7 +41,7 @@ $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
   <div class="kacheln kacheln--zwei">
     <article class="kachel kachel--weg kachel--dunkel zeig">
       <p class="vorzeile"><?= te('automat.anbieterin_was_du_verdienst') ?></p>
-      <p class="preis preis--davor"><span><?= te('automat.anbieterin_ein_stueck_kostet_am') ?></span><b><?= e($preis) ?></b></p>
+      <p><?= te('automat.anbieterin_dein_preis') ?></p>
       <?php if ($verguetung !== ''): ?>
       <p class="mehrzeilig"><?= e($verguetung) ?></p>
       <?php else: ?>
