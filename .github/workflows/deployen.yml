@@ -134,7 +134,20 @@ jobs:
           set -euo pipefail
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
 
-          ssh-keyscan -t ed25519 -p 22 "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          # Der Server antwortet nicht immer sofort. Ein einzelner Aussetzer
+          # soll kein Deployment kosten, darum mehrere Anläufe.
+          for versuch in 1 2 3 4; do
+            if ssh-keyscan -T 15 -t ed25519 -p 22 "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+              break
+            fi
+            echo "Server antwortet nicht (Versuch ${versuch} von 4)."
+            : > ~/.ssh/known_hosts
+            [ "${versuch}" -lt 4 ] && sleep $((versuch * 10))
+          done
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "FEHLER: Der Server war über SSH nicht erreichbar. Später erneut starten."
+            exit 1
+          fi
           chmod 600 ~/.ssh/known_hosts
 
           gefunden=$(ssh-keygen -lf ~/.ssh/known_hosts | awk '{print $2}')
