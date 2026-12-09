@@ -245,6 +245,7 @@ final class ShopRouten
             return $this->meldungUndZurueck($ziel, $f->getMessage(), 'fehler');
         }
         Kontext::meldung(t($kauf ? 'automatshop.kaufanfrage_gesendet' : 'automatshop.nachricht_gesendet'), 'ok', '/');
+        $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t($kauf ? 'automatpush.kaufanfrage' : 'automatpush.nachricht'), '/mein-bereich/nachrichten/' . $uid);
 
         return Response::weiterleitung('/konto/nachrichten/' . $uid, 303);
     }
@@ -318,6 +319,8 @@ final class ShopRouten
         } catch (AutomatFehler $f) {
             return $this->meldungUndZurueck('/konto/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }
+
+        $this->k->push('anbieterin', (int) $u['anbieterin_id'], Chat::kaeuferName($u), t('automatpush.nachricht'), '/mein-bereich/nachrichten/' . $id);
 
         return Response::weiterleitung('/konto/nachrichten/' . $id . '#ende', 303);
     }

@@ -24,6 +24,12 @@ $gruppen = [
 ?>
 <section class="glocke-seite">
   <h1><?= te('automatglocke.titel') ?></h1>
+  <form class="push-karte" data-push hidden>
+    <?= \MeinSlip\Http\Formularschutz::feld() ?>
+    <p><strong><?= te('automatpush.karte_titel') ?></strong><br><span data-push-text data-aus="<?= te('automatpush.karte_aus') ?>" data-an="<?= te('automatpush.karte_an') ?>" data-gesperrt="<?= te('automatpush.karte_gesperrt') ?>" data-app="<?= te('automatpush.karte_app') ?>"><?= te('automatpush.karte_aus') ?></span></p>
+    <button class="knopf klein" type="submit" data-an="<?= te('automatpush.einschalten') ?>" data-aus="<?= te('automatpush.ausschalten') ?>"><?= te('automatpush.einschalten') ?></button>
+    <a class="knopf klein zweit" href="/app" data-push-app hidden><?= te('automatpush.zur_app') ?></a>
+  </form>
   <?php if ($eintraege === []): ?>
   <div class="glocke-leer">
     <p><strong><?= te('automatglocke.leer') ?></strong></p>

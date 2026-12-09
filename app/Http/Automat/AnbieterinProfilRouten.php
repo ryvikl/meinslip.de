@@ -47,6 +47,8 @@ final class AnbieterinProfilRouten
                 return $this->zurueck(self::W . '/story', $f->getMessage(), 'fehler');
             }
 
+            $this->k->push('follower', (int) $ich['id'], (string) $ich['pseudonym'], t('automatpush.story'), '/story/' . (string) ($ich['shop_slug'] ?? ''));
+
             return $this->zurueck(self::W . '/story', t('automatstory.online'));
         }));
         $router->post($w . '/story/{id}/loeschen', $this->schreibend(function (Request $a, array $ich, array $p): Response {
@@ -170,6 +172,8 @@ final class AnbieterinProfilRouten
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::W, $f->getMessage(), 'fehler');
         }
+
+        $this->k->push('follower', (int) $ich['id'], (string) $ich['pseudonym'], t('automatpush.beitrag'), '/timeline?nur=folge');
 
         return $this->zurueck(self::W, t('automatprofil.beitrag_online'));
     }

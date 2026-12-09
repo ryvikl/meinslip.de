@@ -850,3 +850,10 @@ div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .story-eigene img { width: 84px; height: 130px; border-radius: 12px; object-fit: cover; flex: none; }
 .story-eigene p { margin: 0 0 6px; }
 .story-eigene .knopf { width: auto; margin: 6px 0 0; }
+
+/* --- Push-Karte ------------------------------------------------------------ */
+.push-karte { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 14px 16px; border-radius: 18px; background: var(--weiss, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.push-karte[hidden] { display: none; }
+.push-karte p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
+.push-karte span { color: #6e6e73; }
+.push-karte .knopf { flex: none; width: auto; margin: 0; }

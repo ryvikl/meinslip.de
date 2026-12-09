@@ -79,3 +79,54 @@
 
   if (apple) setTimeout(hinweisZeigen, 2500);
 })();
+
+// Push-Mitteilungen: die Karte auf /aktivitaet schaltet sie fuer dieses Geraet ein und aus.
+(function () {
+  var karte = document.querySelector('[data-push]');
+  if (!karte) return;
+  var text = karte.querySelector('[data-push-text]'), knopf = karte.querySelector('button'), zurApp = karte.querySelector('[data-push-app]');
+  var ua = navigator.userAgent, apple = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  var kann = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if (!kann) {
+    if (!apple) return;
+    karte.hidden = false; knopf.hidden = true; zurApp.hidden = false; text.textContent = text.dataset.app; return;
+  }
+  karte.hidden = false;
+  function b64(puffer) { return btoa(String.fromCharCode.apply(null, new Uint8Array(puffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function bytes(s) { var r = atob(s.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function zeig(an) {
+    var gesperrt = Notification.permission === 'denied';
+    text.textContent = gesperrt ? text.dataset.gesperrt : (an ? text.dataset.an : text.dataset.aus);
+    knopf.textContent = an ? knopf.dataset.aus : knopf.dataset.an;
+    knopf.classList.toggle('zweit', an); knopf.hidden = gesperrt && !an; karte.dataset.an = an ? '1' : '0';
+  }
+  function melden(pfad, felder) {
+    var f = new FormData(karte); Object.keys(felder).forEach(function (k) { f.append(k, felder[k]); });
+    return fetch(pfad, { method: 'POST', body: f, headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+  }
+  navigator.serviceWorker.ready.then(function (reg) {
+    reg.pushManager.getSubscription().then(function (abo) { zeig(!!abo); });
+    karte.addEventListener('submit', function (e) {
+      e.preventDefault(); knopf.disabled = true;
+      var fertig = function (an) { knopf.disabled = false; zeig(an); };
+      if (karte.dataset.an === '1') {
+        reg.pushManager.getSubscription().then(function (abo) {
+          if (!abo) return fertig(false);
+          return melden('/push/abo/loeschen', { endpunkt: abo.endpoint }).then(function () { return abo.unsubscribe(); }).then(function () { fertig(false); });
+        }).catch(function () { fertig(true); });
+        return;
+      }
+      Notification.requestPermission().then(function (erlaubt) {
+        if (erlaubt !== 'granted') return fertig(false);
+        return fetch('/push/schluessel', { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(d.schluessel) });
+        }).then(function (abo) {
+          return melden('/push/abo', { endpunkt: abo.endpoint, p256dh: b64(abo.getKey('p256dh')), auth: b64(abo.getKey('auth')) }).then(function (d) {
+            if (!d.ok) return abo.unsubscribe().then(function () { fertig(false); });
+            fertig(true);
+          });
+        });
+      }).catch(function () { fertig(false); });
+    });
+  });
+})();

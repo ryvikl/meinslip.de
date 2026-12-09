@@ -41,6 +41,9 @@ final class ProfilRouten
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
         $router->get('/shop/bild/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragBild((int) $p['id'])));
         $router->post('/shop/{slug}/folgen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->folgen($a, (string) $p['slug'])));
+        $router->get('/push/schluessel', fn (Request $a): Response => $this->pushSchluessel());
+        $router->post('/push/abo', fn (Request $a): Response => $this->pushAbo($a, true));
+        $router->post('/push/abo/loeschen', fn (Request $a): Response => $this->pushAbo($a, false));
         $router->get('/story/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->story($a, (string) $p['slug'])));
         $router->get('/shop/bild/story/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->storyBild((int) $p['id'])));
         $router->get('/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitrag((int) $p['id'])));
@@ -169,13 +172,45 @@ final class ProfilRouten
         $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop !== null && Formularschutz::gueltig($a)) {
             try {
-                $this->profil()->folgen((int) $konto['id'], (int) $shop['id']);
+                if ($this->profil()->folgen((int) $konto['id'], (int) $shop['id'])) {
+                    $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t('automatpush.folgt'), '/aktivitaet');
+                }
             } catch (AutomatFehler $f) {
                 Kontext::meldung($f->getMessage(), 'fehler', '/');
             }
         }
 
         return Response::weiterleitung($ziel, 303);
+    }
+
+    // --- Push -------------------------------------------------------------------
+
+    private function pushSchluessel(): Response
+    {
+        if ($this->k->kaeufer() === null && $this->k->anbieterin() === null) {
+            return Response::json(['ok' => false], 401);
+        }
+
+        return Response::json(['ok' => true, 'schluessel' => (new \MeinSlip\Domain\Automat\Push($this->k->db(), $this->k->basisUrl()))->schluessel()['oeffentlich']]);
+    }
+
+    private function pushAbo(Request $a, bool $an): Response
+    {
+        $konto = $this->k->kaeufer();
+        $ich = $this->k->anbieterin();
+        if (($konto === null && $ich === null) || !Formularschutz::gueltig($a)) {
+            return Response::json(['ok' => false], 401);
+        }
+        $push = new \MeinSlip\Domain\Automat\Push($this->k->db(), $this->k->basisUrl());
+        try {
+            $an
+                ? $push->abonnieren($konto === null ? null : (int) $konto['id'], $ich === null ? null : (int) $ich['id'], (string) $a->eingabe('endpunkt', ''), (string) $a->eingabe('p256dh', ''), (string) $a->eingabe('auth', ''))
+                : $push->abbestellen((string) $a->eingabe('endpunkt', ''));
+        } catch (AutomatFehler $f) {
+            return Response::json(['ok' => false, 'fehler' => $f->getMessage()], 422);
+        }
+
+        return Response::json(['ok' => true]);
     }
 
     // --- Stories ----------------------------------------------------------------
@@ -290,6 +325,10 @@ final class ProfilRouten
             Kontext::meldung($f->getMessage(), 'fehler', '/');
 
             return Response::weiterleitung($ziel . '#kommentare', 303);
+        }
+
+        if (!$alsAnbieterin) {
+            $this->k->push('anbieterin', (int) $b['anbieterin_id'], (string) $konto['name'], t('automatpush.kommentar'), $ziel . '#kommentare');
         }
 
         return Response::weiterleitung($ziel . '#kommentar-' . $neu, 303);
