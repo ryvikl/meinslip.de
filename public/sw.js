@@ -1,32 +1,31 @@
 /*
  * Service Worker für MeinSlip.
  *
- * Zweck: Installierbarkeit auf dem Homescreen, ein brauchbarer Offline-Zustand
- * und die Grundlage für Push.
+ * Zweck: Installierbarkeit auf dem Startbildschirm und eine brauchbare Seite,
+ * wenn das Netz weg ist.
  *
- * Bewusst NICHT zwischengespeichert werden Inhalte, Medien und alles unter
- * /api/. Auf einer Plattform, die mit Diskretion wirbt, darf nichts
- * Persönliches im Browsercache eines womöglich geteilten Geräts liegen
- * bleiben. Zwischengespeichert wird nur die Hülle.
+ * Seiten, Bilder und Nachrichten landen bewusst NIE im Cache. Auf einem
+ * womöglich geteilten Gerät darf nichts Persönliches liegen bleiben.
+ * Zwischengespeichert wird nur die Hülle der Offline-Seite, und auch die
+ * kommt nur zum Einsatz, wenn das Netz nicht antwortet. Online gewinnt immer
+ * der Server, damit nach einem Deploy niemand auf altem Stand hängt.
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const HUELLE_CACHE = `meinslip-huelle-${VERSION}`;
 
 /*
  * Achtung beim Ändern: cache.addAll() bricht ab, sobald EIN Eintrag fehlt —
- * dann installiert sich der Service Worker gar nicht und der Offline-Betrieb
- * fällt still aus. Ein umbenanntes Stylesheet hat genau das schon ausgelöst.
- * HuelleTest.php prüft deshalb, dass jeder Eintrag hier auch existiert.
- *
- * nocturne.css muss mit in die Liste: app.css holt es per @import in einer
- * eigenen Anfrage nach. Fehlt es, lädt die Offline-Seite ohne jede Gestaltung.
+ * dann installiert sich der Service Worker gar nicht. HuelleTest.php prüft
+ * deshalb, dass jeder Eintrag hier auch existiert.
  */
 const HUELLE = [
   "/offline",
-  "/assets/css/app.css",
-  "/assets/css/nocturne.css",
-  "/assets/js/app.js",
+  "/assets/css/schaufenster.css",
+  "/assets/fonts/inter-latin-400.woff2",
+  "/assets/fonts/inter-latin-600.woff2",
+  "/assets/fonts/inter-latin-700.woff2",
+  "/assets/symbole/icon-192.png",
 ];
 
 self.addEventListener("install", (ereignis) => {
@@ -53,17 +52,6 @@ self.addEventListener("activate", (ereignis) => {
   );
 });
 
-/** Pfade, die niemals im Cache landen dürfen. */
-function istVertraulich(url) {
-  return (
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/medien/") ||
-    url.pathname.startsWith("/nachrichten") ||
-    url.pathname.startsWith("/guthaben") ||
-    url.pathname.startsWith("/bestellungen")
-  );
-}
-
 self.addEventListener("fetch", (ereignis) => {
   const anfrage = ereignis.request;
 
@@ -73,35 +61,27 @@ self.addEventListener("fetch", (ereignis) => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (istVertraulich(url)) {
-    // Direkt ans Netz, kein Cache, keine Ablage.
-    ereignis.respondWith(fetch(anfrage));
-    return;
-  }
-
-  // Statische Hülle: erst Cache, dann Netz.
-  if (HUELLE.includes(url.pathname)) {
-    ereignis.respondWith(
-      caches.match(anfrage).then((treffer) => treffer || fetch(anfrage))
-    );
-    return;
-  }
-
-  // Seitenaufrufe: erst Netz, bei Ausfall die Offline-Seite.
+  // Seitenaufrufe: immer Netz, bei Ausfall die Offline-Seite.
   if (anfrage.mode === "navigate") {
     ereignis.respondWith(fetch(anfrage).catch(() => caches.match("/offline")));
+    return;
   }
+
+  // Hülle: erst Netz, bei Ausfall die abgelegte Fassung. Die Versionsangabe
+  // hinter dem Fragezeichen spielt dabei keine Rolle.
+  if (HUELLE.includes(url.pathname)) {
+    ereignis.respondWith(
+      fetch(anfrage).catch(() => caches.match(url.pathname, { ignoreSearch: true }))
+    );
+  }
+
+  // Alles andere geht unangetastet ans Netz.
 });
 
 /*
- * Push.
- *
- * Der Inhalt kommt bewusst NEUTRAL vom Server — nie ein Absendername, nie ein
- * Produktname, nie ein Vorschaubild. Siehe docs/09-design-system.md.
- *
- * Wichtig: Auf iOS funktioniert Push nur, wenn die App auf dem Homescreen
- * installiert ist. Und weil Push generell nicht zustellgarantiert ist, darf
- * keine Sicherheitsfunktion allein daran hängen.
+ * Push. Der Inhalt kommt bewusst NEUTRAL vom Server — nie ein Absendername,
+ * nie ein Produktname, nie ein Vorschaubild. Auf iOS gibt es Push nur, wenn
+ * die App auf dem Startbildschirm liegt.
  */
 self.addEventListener("push", (ereignis) => {
   let daten = { titel: "MeinSlip", text: "Du hast eine neue Nachricht.", url: "/" };
@@ -116,7 +96,6 @@ self.addEventListener("push", (ereignis) => {
     self.registration.showNotification(daten.titel, {
       body: daten.text,
       icon: "/assets/symbole/icon-192.png",
-      badge: "/assets/symbole/badge.png",
       tag: daten.tag || "meinslip",
       renotify: false,
       data: { url: daten.url },

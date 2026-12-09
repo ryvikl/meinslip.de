@@ -66,7 +66,7 @@ final class HuelleTest extends TestCase
 
     public function testJedeSeiteDerHuelleIstEineRoute(): void
     {
-        $routen = (string) file_get_contents(self::WURZEL . '/app/Http/Routen.php');
+        $routen = (string) file_get_contents(self::WURZEL . '/app/Http/Automat/OeffentlicheRouten.php');
         $fehlend = [];
 
         foreach ($this->huelle() as $pfad) {
@@ -82,7 +82,7 @@ final class HuelleTest extends TestCase
         self::assertSame(
             [],
             $fehlend,
-            "Diese Eintraege in public/sw.js haben keine Route in app/Http/Routen.php:\n"
+            "Diese Eintraege in public/sw.js haben keine Route in app/Http/Automat/OeffentlicheRouten.php:\n"
             . implode("\n", $fehlend)
         );
     }

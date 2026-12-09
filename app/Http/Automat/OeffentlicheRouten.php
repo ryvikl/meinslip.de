@@ -78,6 +78,10 @@ final class OeffentlicheRouten
         $router->post('/statistik', fn (Request $a): Response => $this->statistik($a));
         $router->post('/statistik/widerruf', fn (Request $a): Response => $this->statistikWiderruf($a));
 
+        $router->get('/app', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.app', ['titel' => te('automatapp.titel') . ' · MeinSlip'])));
+        $router->get('/offline', fn (): Response => Response::html($this->k->ansicht->rendern('automat.offline', [])));
+        $router->get('/manifest.webmanifest', fn (): Response => $this->manifest());
+
         $router->get('/robots.txt', static fn (): Response => Response::text("User-agent: *\nDisallow: /\n"));
         $router->get('/zustand', fn (): Response => $this->zustand());
         $router->get('/einrichten', fn (Request $a): Response => (new Einrichtung($this->k->wurzel))->behandeln($a));
@@ -153,6 +157,40 @@ final class OeffentlicheRouten
     }
 
     /** Vor der Veroeffentlichung sehen Besucher nur "Bald verfuegbar". */
+    /**
+     * Macht die Seite installierbar. Kommt aus PHP statt als Datei, damit die
+     * Texte aus der Sprachdatei stammen.
+     */
+    private function manifest(): Response
+    {
+        $kurz = static fn (string $name, string $ziel): array => ['name' => $name, 'url' => $ziel];
+
+        return Response::json([
+            'name' => 'MeinSlip',
+            'short_name' => 'MeinSlip',
+            'description' => t('automatapp.beschreibung'),
+            'id' => '/',
+            'start_url' => '/',
+            'scope' => '/',
+            'display' => 'standalone',
+            'orientation' => 'portrait',
+            'background_color' => '#ffffff',
+            'theme_color' => '#000000',
+            'lang' => 'de',
+            'categories' => ['shopping', 'social'],
+            'icons' => [
+                ['src' => '/assets/symbole/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/assets/symbole/app-icon.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/assets/symbole/app-icon.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+            'shortcuts' => [
+                $kurz(t('automatprofil.timeline'), '/timeline'),
+                $kurz(t('automatprofil.entdecken'), '/entdecken'),
+                $kurz(t('automatshop.nav_shops'), '/shops'),
+            ],
+        ]);
+    }
+
     private function sichtbar(callable $seite): Response
     {
         if (!$this->k->istSichtbar()) {
