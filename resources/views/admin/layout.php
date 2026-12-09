@@ -1,42 +1,56 @@
 <?php
 use MeinSlip\Http\Formularschutz;
-/** @var string $inhalt @var string $titel @var array|null $admin @var array|null $meldung */
+/**
+ * Adminbereich: Seitenleiste am Desktop, Leiste oben am Handy.
+ *
+ * @var string $inhalt @var string $titel @var array|null $admin @var array|null $meldung
+ * @var array{anfragen:int,bewerbungen:int} $offen @var string $pfad
+ */
+$punkte = [
+    ['/admin', te('automatadmin.layout_uebersicht'), 0],
+    ['/admin/stuecke', te('automatadmin.anbieterin_stuecke'), 0],
+    ['/admin/standorte', te('automatbereich.standorte'), 0],
+    ['/admin/anbieterinnen', te('automatadmin.anbieterinnen_anbieterinnen'), 0],
+    ['/admin/anfragen', te('automatadmin.anfragen_anfragen'), (int) ($offen['anfragen'] ?? 0)],
+    ['/admin/bewerbungen', te('automatadmin.bewerbungen_bewerbungen'), (int) ($offen['bewerbungen'] ?? 0)],
+    ['/admin/einstellungen', te('automatadmin.einstellungen_einstellungen'), 0],
+];
+$aktiv = static fn (string $ziel): bool => $ziel === '/admin'
+    ? rtrim($pfad ?? '', '/') === '/admin'
+    : str_starts_with($pfad ?? '', $ziel) || ($ziel === '/admin/stuecke' && str_starts_with($pfad ?? '', '/admin/etiketten'));
 ?><!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/automat.css?v=2">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=1">
+<link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
-<body class="admin">
-<header class="kopf"><div class="huelle">
-  <div style="width:100%">
-    <div class="zeile" style="justify-content:space-between">
-      <a class="marke" href="/admin"><?= marke() ?> <span style="color:var(--gedaempft);font-weight:500"><?= te('automatadmin.layout_admin') ?></span></a>
-      <?php if ($admin !== null): ?>
-      <form method="post" action="/admin/abmelden" class="inline"><?= Formularschutz::feld() ?><button class="knopf zweit klein" type="submit"><?= te('automatadmin.layout_abmelden') ?></button></form>
-      <?php endif; ?>
-    </div>
-    <?php if ($admin !== null): ?>
-    <nav class="haupt" aria-label="<?= te('automatadmin.layout_admin') ?>">
-      <a href="/admin"><?= te('automatadmin.layout_uebersicht') ?></a>
-      <a href="/admin/stuecke"><?= te('automatadmin.anbieterin_stuecke') ?></a>
-      <a href="/admin/standorte"><?= te('automatbereich.standorte') ?></a>
-      <a href="/admin/anbieterinnen"><?= te('automatadmin.anbieterinnen_anbieterinnen') ?></a>
-      <a href="/admin/anfragen"><?= te('automatadmin.anfragen_anfragen') ?></a>
-      <a href="/admin/bewerbungen"><?= te('automatadmin.bewerbungen_bewerbungen') ?></a>
-      <a href="/admin/einstellungen"><?= te('automatadmin.einstellungen_einstellungen') ?></a>
-      <a href="/" target="_blank" rel="noopener"><?= te('automatadmin.layout_website') ?></a>
-    </nav>
-    <?php endif; ?>
+<body class="<?= $admin !== null ? 'v' : 'v v--gast' ?>">
+<?php if ($admin !== null): ?>
+<aside class="v-seite">
+  <a class="v-marke" href="/admin"><b><?= marke() ?></b><small><?= te('automatadmin.layout_admin') ?></small></a>
+  <nav class="v-nav" aria-label="<?= te('automatadmin.nav_menue') ?>">
+    <?php foreach ($punkte as [$ziel, $name, $zahl]): ?>
+    <a href="<?= e($ziel) ?>"<?= $aktiv($ziel) ? ' aria-current="page"' : '' ?>><span><?= $name ?></span><?php if ($zahl > 0): ?><b><?= $zahl ?></b><?php endif; ?></a>
+    <?php endforeach; ?>
+  </nav>
+  <div class="v-seite__fuss">
+    <a href="/" target="_blank" rel="noopener"><?= te('automatadmin.layout_website') ?></a>
+    <a href="/admin/passwort"<?= $aktiv('/admin/passwort') ? ' aria-current="page"' : '' ?>><?= te('automatadmin.passwort_passwort_aendern') ?></a>
+    <form method="post" action="/admin/abmelden"><?= Formularschutz::feld() ?><button type="submit"><?= te('automatadmin.layout_abmelden') ?></button></form>
   </div>
-</div></header>
-<main><div class="huelle">
+</aside>
+<?php else: ?>
+<header class="v-gastkopf"><a class="v-marke" href="/admin"><b><?= marke() ?></b><small><?= te('automatadmin.layout_admin') ?></small></a></header>
+<?php endif; ?>
+<main class="v-inhalt">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?= $inhalt ?>
-</div></main>
+</main>
 </body>
 </html>

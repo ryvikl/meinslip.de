@@ -16,6 +16,7 @@ use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Kennzahlen;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Standorte;
 use MeinSlip\Domain\Automat\Stuecke;
@@ -45,7 +46,7 @@ final class AdminRouten
         $router->post($w . '/erstes-konto', fn (Request $a): Response => $this->erstesKonto($a));
 
         $router->post($w . '/abmelden', $this->schreibend(fn (Request $a): Response => $this->abmelden()));
-        $router->get($w, $this->geschuetzt(fn (Request $a): Response => $this->uebersicht()));
+        $router->get($w, $this->geschuetzt(fn (Request $a): Response => $this->uebersicht($a)));
         $router->get($w . '/einstellungen', $this->geschuetzt(fn (Request $a): Response => $this->einstellungenSeite()));
         $router->post($w . '/einstellungen', $this->schreibend(fn (Request $a): Response => $this->einstellungenSpeichern($a)));
         $router->post($w . '/veroeffentlichen', $this->schreibend(fn (Request $a): Response => $this->veroeffentlichen($a)));
@@ -210,8 +211,9 @@ final class AdminRouten
 
     // --- Uebersicht und Einstellungen ----------------------------------------
 
-    private function uebersicht(): Response
+    private function uebersicht(Request $a): Response
     {
+        $mitTest = $a->eingabe('test') === '1';
         $db = $this->k->db();
         $anfragen = new Anfragen($db);
         $token = $this->k->vorschauToken();
@@ -220,6 +222,8 @@ final class AdminRouten
 
         return $this->k->adminSeite('admin.uebersicht', [
             'zahlen' => (new Stuecke($db))->zahlen(),
+            'k' => (new Kennzahlen($db))->uebersicht($mitTest),
+            'mitTest' => $mitTest,
             'anfragenOffen' => $anfragen->offen(),
             'bewerbungenOffen' => $anfragen->bewerbungenOffen(),
             'einstellungen' => $this->k->einstellungen()->alle(),
