@@ -286,6 +286,9 @@ final class AnbieterinShopRouten
             return $this->zurueck(self::W . '/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }
 
+        $u = $this->eigeneUnterhaltung($ich, $id);
+        $this->k->push('kaeufer', (int) $u['kaeufer_id'], (string) $ich['pseudonym'], t('automatpush.nachricht'), '/konto/nachrichten/' . $id);
+
         return Response::weiterleitung(self::W . '/nachrichten/' . $id . '#ende', 303);
     }
 

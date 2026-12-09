@@ -281,6 +281,31 @@ final class Kontext
         return ['art' => $art === 'fehler' ? 'fehler' : 'ok', 'text' => mb_substr($text, 0, 300)];
     }
 
+    /**
+     * Push-Mitteilung nach der Antwort verschicken: Wer gerade etwas
+     * abschickt, wartet nicht auf fremde Push-Dienste. Fehler bleiben still.
+     *
+     * @param 'kaeufer'|'anbieterin'|'follower' $an
+     */
+    public function push(string $an, int $id, string $titel, string $text, string $url): void
+    {
+        register_shutdown_function(function () use ($an, $id, $titel, $text, $url): void {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            try {
+                $push = new \MeinSlip\Domain\Automat\Push($this->db(), $this->basisUrl());
+                match ($an) {
+                    'kaeufer' => $push->anKaeufer($id, $titel, $text, $url),
+                    'anbieterin' => $push->anAnbieterin($id, $titel, $text, $url),
+                    default => $push->anFollower($id, $titel, $text, $url),
+                };
+            } catch (\Throwable) {
+                // Eine Mitteilung ist nie wichtiger als die Seite selbst.
+            }
+        });
+    }
+
     public function basisUrl(): string
     {
         $url = rtrim((string) (Env::get('APP_URL', '') ?? ''), '/');

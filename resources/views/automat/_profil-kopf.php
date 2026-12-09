@@ -10,9 +10,10 @@ $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
 ?>
 <header class="profil">
   <div class="profil__oben">
-    <span class="profil__bild<?= !empty($p['status_text']) ? ' profil__bild--ring' : '' ?>">
+    <?php $mitStory = !empty($storyLink); ?>
+    <<?= $mitStory ? 'a href="' . e($storyLink) . '" aria-label="' . te('automatstory.ansehen') . '"' : 'span' ?> class="profil__bild<?= $mitStory ? ' profil__bild--story' : (!empty($p['status_text']) ? ' profil__bild--ring' : '') ?>">
       <?php if ($bildUrl !== null): ?><img src="<?= e($bildUrl) ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e($anfang) ?></b><?php endif; ?>
-    </span>
+    </<?= $mitStory ? 'a' : 'span' ?>>
     <dl class="profil__zahlen">
       <div><dt><?= te('automatprofil.beitraege') ?></dt><dd><?= (int) $zahlen['beitraege'] ?></dd></div>
       <div><dt><?= te('automatprofil.artikel') ?></dt><dd><?= (int) $zahlen['artikel'] ?></dd></div>

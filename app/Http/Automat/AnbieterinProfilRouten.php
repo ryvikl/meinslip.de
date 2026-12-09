@@ -36,6 +36,31 @@ final class AnbieterinProfilRouten
         $router->post($w . '/profil', $this->schreibend(fn (Request $a, array $ich): Response => $this->speichern($a, $ich)));
         $router->post($w . '/profilbild/loeschen', $this->schreibend(fn (Request $a, array $ich): Response => $this->bildLoeschen($ich)));
         $router->post($w . '/status', $this->schreibend(fn (Request $a, array $ich): Response => $this->status($a, $ich)));
+        $router->get($w . '/story', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-story', [
+            'ich' => $ich,
+            'stories' => (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->von((int) $ich['id']),
+        ])));
+        $router->post($w . '/story', $this->schreibend(function (Request $a, array $ich): Response {
+            try {
+                (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->anlegen((int) $ich['id'], self::datei('bild'), (string) ($a->formular['text'] ?? ''));
+            } catch (AutomatFehler $f) {
+                return $this->zurueck(self::W . '/story', $f->getMessage(), 'fehler');
+            }
+
+            $this->k->push('follower', (int) $ich['id'], (string) $ich['pseudonym'], t('automatpush.story'), '/story/' . (string) ($ich['shop_slug'] ?? ''));
+
+            return $this->zurueck(self::W . '/story', t('automatstory.online'));
+        }));
+        $router->post($w . '/story/{id}/loeschen', $this->schreibend(function (Request $a, array $ich, array $p): Response {
+            (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->loeschen((int) $p['id'], (int) $ich['id']);
+
+            return $this->zurueck(self::W . '/story', t('automatstory.geloescht'));
+        }));
+        $router->get($w . '/bild/story/{id}', $this->geschuetzt(function (Request $a, array $ich, array $p): Response {
+            $s = (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->finden((int) $p['id']);
+
+            return $s === null || (int) $s['anbieterin_id'] !== (int) $ich['id'] ? Response::text('Nicht gefunden', 404) : $this->bild((string) $s['bild']);
+        }));
         $router->post($w . '/beitraege', $this->schreibend(fn (Request $a, array $ich): Response => $this->beitragAnlegen($a, $ich)));
         $router->post($w . '/beitraege/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->beitragLoeschen($ich, (int) $p['id'])));
         $router->get($w . '/bild/profil', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->bild((string) ($ich['profilbild'] ?? ''))));
@@ -147,6 +172,8 @@ final class AnbieterinProfilRouten
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::W, $f->getMessage(), 'fehler');
         }
+
+        $this->k->push('follower', (int) $ich['id'], (string) $ich['pseudonym'], t('automatpush.beitrag'), '/timeline?nur=folge');
 
         return $this->zurueck(self::W, t('automatprofil.beitrag_online'));
     }

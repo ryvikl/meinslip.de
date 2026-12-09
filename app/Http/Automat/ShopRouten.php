@@ -160,6 +160,7 @@ final class ShopRouten
             'beitraege' => $profil->beitraege((int) $shop['id'], $konto === null ? null : (int) $konto['id']),
             'zahlen' => $profil->zahlen((int) $shop['id']),
             'folgt' => $konto !== null && $profil->folgt((int) $konto['id'], (int) $shop['id']),
+            'hatStory' => (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->hat((int) $shop['id']),
             'blockiert' => $konto !== null && (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('kaeufer', (int) $konto['id'], (int) $shop['id']),
             'reiter' => $a?->eingabe('zeige') === 'beitraege' ? 'beitraege' : 'artikel',
             'meldung' => Kontext::meldungHolen('/'),
@@ -244,6 +245,7 @@ final class ShopRouten
             return $this->meldungUndZurueck($ziel, $f->getMessage(), 'fehler');
         }
         Kontext::meldung(t($kauf ? 'automatshop.kaufanfrage_gesendet' : 'automatshop.nachricht_gesendet'), 'ok', '/');
+        $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t($kauf ? 'automatpush.kaufanfrage' : 'automatpush.nachricht'), '/mein-bereich/nachrichten/' . $uid);
 
         return Response::weiterleitung('/konto/nachrichten/' . $uid, 303);
     }
@@ -317,6 +319,8 @@ final class ShopRouten
         } catch (AutomatFehler $f) {
             return $this->meldungUndZurueck('/konto/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }
+
+        $this->k->push('anbieterin', (int) $u['anbieterin_id'], Chat::kaeuferName($u), t('automatpush.nachricht'), '/mein-bereich/nachrichten/' . $id);
 
         return Response::weiterleitung('/konto/nachrichten/' . $id . '#ende', 303);
     }

@@ -209,3 +209,17 @@
 document.addEventListener('click', function (e) {
   document.querySelectorAll('details.mehr[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
 });
+
+// Stories blaettern nach sechs Sekunden von selbst weiter. Halten pausiert.
+(function () {
+  var s = document.querySelector('[data-story]');
+  if (!s || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var rest = 6000, seit = Date.now(), uhr = null, balken = s.querySelector('.laeuft i');
+  function los() { seit = Date.now(); uhr = setTimeout(function () { location.replace(s.dataset.weiter); }, rest); if (balken) balken.style.animationPlayState = 'running'; }
+  function halt() { if (uhr === null) return; clearTimeout(uhr); uhr = null; rest -= Date.now() - seit; if (balken) balken.style.animationPlayState = 'paused'; }
+  s.addEventListener('pointerdown', halt);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { s.addEventListener(n, function () { if (uhr === null && rest > 0) los(); }); });
+  document.addEventListener('visibilitychange', function () { document.hidden ? halt() : (uhr === null && los()); });
+  var bild = s.querySelector('.story__bild');
+  bild.complete ? los() : bild.addEventListener('load', los);
+})();
