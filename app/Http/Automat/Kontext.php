@@ -15,6 +15,7 @@ use MeinSlip\Domain\Automat\AnbieterinZugang;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Standorte;
+use MeinSlip\Domain\Automat\Statistik;
 
 /**
  * Gemeinsames fuer oeffentliche Seiten und Adminbereich: Datenbank,
@@ -168,7 +169,25 @@ final class Kontext
             'standorte' => (new Standorte($this->db()))->sichtbare($this->istVorschau()),
         ]);
 
+        $this->reichweiteZaehlen($status);
+
         return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    /**
+     * Zaehlt den Seitenaufruf fuer die Reichweite: Tag, Pfad, Anzahl. Keine
+     * Kennung, kein Cookie. Team und Vorschau zaehlen nicht mit, Bots auch
+     * nicht. Ein Fehler hier darf nie eine Seite kosten.
+     */
+    private function reichweiteZaehlen(int $status): void
+    {
+        if ($status !== 200 || $this->istVorschau() || $this->admin() !== null || Statistik::istBot((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+            return;
+        }
+        try {
+            (new Statistik($this->db()))->reichweite((string) ($_SERVER['REQUEST_URI'] ?? '/'));
+        } catch (\Throwable) {
+        }
     }
 
     /** @param array<string,mixed> $daten */

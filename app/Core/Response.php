@@ -46,6 +46,16 @@ final class Response
         return new self($status, '', ['Location' => $ziel]);
     }
 
+    /** Liefert eine erzeugte Datei zum Herunterladen aus, etwa einen CSV-Export. */
+    public static function herunterladen(string $inhalt, string $typ, string $dateiname): self
+    {
+        return new self(200, $inhalt, [
+            'Content-Type' => $typ,
+            'Content-Disposition' => 'attachment; filename="' . preg_replace('~[^A-Za-z0-9._-]~', '', $dateiname) . '"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public static function text(string $inhalt, int $status = 200): self
     {
         return new self($status, $inhalt, ['Content-Type' => 'text/plain; charset=utf-8']);

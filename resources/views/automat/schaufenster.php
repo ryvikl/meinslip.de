@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=2">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=3">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
@@ -58,9 +58,18 @@ use MeinSlip\Http\Formularschutz;
       <?php if (($einstellungen['kontakt_email'] ?? '') !== ''): ?><a href="mailto:<?= e($einstellungen['kontakt_email']) ?>"><?= e($einstellungen['kontakt_email']) ?></a><?php endif; ?>
       <a href="/impressum"><?= te('automat.bald_impressum') ?></a>
       <a href="/datenschutz"><?= te('automat.bald_datenschutz') ?></a>
+      <a href="/datenschutz" data-einwilligung-oeffnen><?= te('automat.einwilligung_aendern') ?></a>
     </nav>
     <p class="fuss__marke"><?= marke() ?></p>
   </div>
 </footer>
+<aside class="einwilligung" data-einwilligung hidden aria-label="<?= te('automat.einwilligung_titel') ?>">
+  <p><strong><?= te('automat.einwilligung_titel') ?></strong> <?= te('automat.einwilligung_text') ?> <a href="/datenschutz"><?= te('automat.einwilligung_mehr') ?></a></p>
+  <div class="einwilligung__knoepfe">
+    <button type="button" class="pille pille--hell pille--klein" data-einwilligung-antwort="nein"><?= te('automat.einwilligung_nein') ?></button>
+    <button type="button" class="pille pille--klein" data-einwilligung-antwort="ja"><?= te('automat.einwilligung_ja') ?></button>
+  </div>
+</aside>
+<script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
 </html>
