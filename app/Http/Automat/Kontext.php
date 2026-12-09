@@ -10,6 +10,7 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\View;
 use MeinSlip\Domain\Automat\AdminZugang;
+use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\AnbieterinZugang;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
@@ -173,10 +174,20 @@ final class Kontext
     /** @param array<string,mixed> $daten */
     public function adminSeite(string $vorlage, array $daten = [], int $status = 200): Response
     {
+        $admin = $this->admin();
+        // Die Seitenleiste zeigt, was liegen geblieben ist.
+        $offen = ['anfragen' => 0, 'bewerbungen' => 0];
+        if ($admin !== null) {
+            $anfragen = new Anfragen($this->db());
+            $offen = ['anfragen' => $anfragen->offen(), 'bewerbungen' => $anfragen->bewerbungenOffen()];
+        }
+
         $html = $this->ansicht->rendern($vorlage, $daten + [
             '__layout' => 'admin.layout',
             'titel' => 'Admin',
-            'admin' => $this->admin(),
+            'admin' => $admin,
+            'offen' => $offen,
+            'pfad' => (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin'), PHP_URL_PATH),
             'meldung' => self::meldungHolen(),
         ]);
 
