@@ -1,9 +1,9 @@
 <?php
 /** @var array $liste */
 ?>
-<p style="margin-top:20px"><a href="/admin/mail">← <?= te('automatmail.postfach') ?></a></p>
+<p><a href="/admin/mail">← <?= te('automatmail.postfach') ?></a></p>
 <div class="zeile" style="justify-content:space-between">
-  <h1 style="margin:0"><?= te('automatmail.signaturen') ?></h1>
+  <h1><?= te('automatmail.signaturen') ?></h1>
   <a class="knopf klein" href="/admin/mail/signaturen/neu"><?= te('automatmail.neue_signatur') ?></a>
 </div>
 <p class="leise" style="margin-top:12px"><?= te('automatmail.signaturen_hinweis') ?></p>

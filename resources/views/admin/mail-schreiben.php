@@ -5,7 +5,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 $titel = match ($art) { 'antworten' => 'automatmail.antworten', 'allen' => 'automatmail.allen_antworten', 'weiter' => 'automatmail.weiterleiten', default => 'automatmail.neue_mail' };
 $mitKopie = ($w['cc'] ?? '') !== '' || ($w['bcc'] ?? '') !== '';
 ?>
-<p style="margin-top:20px"><a href="/admin/mail">← <?= te('automatmail.postfach') ?></a></p>
+<p><a href="/admin/mail">← <?= te('automatmail.postfach') ?></a></p>
 <h1><?= te($titel) ?></h1>
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 <form method="post" action="/admin/mail/senden" enctype="multipart/form-data" class="karte post-schreiben">
@@ -13,7 +13,7 @@ $mitKopie = ($w['cc'] ?? '') !== '' || ($w['bcc'] ?? '') !== '';
   <input type="hidden" name="art" value="<?= e($art) ?>">
   <input type="hidden" name="bezug_ordner" value="<?= e($bezugOrdner) ?>">
   <input type="hidden" name="bezug_uid" value="<?= $bezugUid ?>">
-  <p class="leise" style="margin:0"><?= te('automatmail.absender_info', ['absender' => $absender]) ?></p>
+  <p class="leise" style="margin:0 0 14px"><?= te('automatmail.absender_info', ['absender' => $absender]) ?></p>
 
   <label for="an"><?= te('automatmail.feld_an') ?></label>
   <input id="an" name="an" type="text" required value="<?= $v('an') ?>" autocomplete="off" aria-describedby="an-hinweis">

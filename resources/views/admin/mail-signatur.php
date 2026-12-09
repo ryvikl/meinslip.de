@@ -2,7 +2,7 @@
 use MeinSlip\Http\Formularschutz;
 /** @var ?array $signatur @var array $w @var ?string $fehler */
 ?>
-<p style="margin-top:20px"><a href="/admin/mail/signaturen">← <?= te('automatmail.signaturen') ?></a></p>
+<p><a href="/admin/mail/signaturen">← <?= te('automatmail.signaturen') ?></a></p>
 <h1><?= $signatur === null ? te('automatmail.neue_signatur') : e((string) $signatur['name']) ?></h1>
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 <form method="post" action="/admin/mail/signaturen/<?= $signatur === null ? 'neu' : (int) $signatur['id'] ?>" class="karte">

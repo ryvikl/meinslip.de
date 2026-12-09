@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#141118">
+<meta name="theme-color" content="#000000">
 <title><?= te('automat.bald_meinslip_bald_verfuegbar') ?></title>
-<link rel="stylesheet" href="/assets/css/automat.css?v=2">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=2">
 </head>
 <body>
 <main class="bald">

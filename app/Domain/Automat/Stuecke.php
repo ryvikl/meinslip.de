@@ -310,6 +310,15 @@ final class Stuecke
         );
     }
 
+    /** Wie viele Stuecke gerade im Automaten liegen. Fuer die Startseite. */
+    public function imAutomaten(bool $mitTest): int
+    {
+        return (int) $this->db->wert(
+            'SELECT COUNT(*) FROM automat_stuecke WHERE status = ?' . ($mitTest ? '' : ' AND ist_test = 0'),
+            [self::IM_AUTOMAT]
+        );
+    }
+
     /** @return array<string,int> */
     public function zahlen(): array
     {

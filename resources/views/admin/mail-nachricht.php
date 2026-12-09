@@ -21,7 +21,7 @@ foreach ($ordnerListe as $o) {
     }
 }
 ?>
-<p style="margin-top:20px"><a href="<?= e('/admin/mail' . $q()) ?>">← <?= te('automatmail.zur_liste') ?></a></p>
+<p><a href="<?= e('/admin/mail' . $q()) ?>">← <?= te('automatmail.zur_liste') ?></a></p>
 <h1><?= $mail->betreff() !== '' ? e($mail->betreff()) : te('automatmail.ohne_betreff') ?></h1>
 
 <dl class="post-kopf">

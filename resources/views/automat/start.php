@@ -1,32 +1,79 @@
-<?php /** @var array $einstellungen */ ?>
-<section class="held">
-  <h1><?= marke() ?></h1>
-  <p class="unterzeile"><?= te('automat.start_getragene_unterwaesche_aus_dem') ?></p>
-  <p class="zusatz"><?= te('automat.start_mit_einer_persoenlichen_nachricht') ?></p>
+<?php /** @var array $einstellungen @var int $bestand */
+$bestand = (int) ($bestand ?? 0);
+$preis = geld_kurz((int) $einstellungen['preis_cent']);
+?>
+<section class="buehne buehne--dunkel held">
+  <div class="held__text">
+    <p class="vorzeile"><?= te('automat.start_vorzeile') ?></p>
+    <h1><?= te('automat.start_titel_1') ?> <em><?= te('automat.start_titel_2') ?></em></h1>
+    <p class="einleitung"><?= te('automat.start_unterzeile') ?></p>
+    <div class="knoepfe">
+      <a class="pille pille--hell" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+      <a class="pfeil" href="/kaufen"><?= te('automat.start_so_gehts') ?></a>
+    </div>
+    <?php if ($bestand > 0): ?>
+    <p class="bestand"><span aria-hidden="true"></span><?= $bestand === 1 ? te('automat.start_bestand_eins') : te('automat.start_bestand_mehr', ['anzahl' => $bestand]) ?></p>
+    <?php endif; ?>
+  </div>
+  <?php require __DIR__ . '/_automat-bild.php'; ?>
 </section>
 
-<section class="karte" aria-label="<?= te('automat.start_preis_und_standort') ?>">
-  <div class="preis"><strong><?= e(geld_kurz((int) $einstellungen['preis_cent'])) ?></strong><span><?= te('automat.start_pro_stueck_bezahlt_am') ?></span></div>
-  <?php require __DIR__ . '/_standort.php'; ?>
+<section class="buehne">
+  <h2 class="gross zeig"><?= te('automat.start_packung_titel_1') ?> <span><?= te('automat.start_packung_titel_2') ?></span></h2>
+  <div class="kacheln kacheln--drei">
+    <?php foreach (['stueck', 'nachricht', 'deins'] as $nr => $teil): ?>
+    <article class="kachel zeig">
+      <p class="kachel__nr"><?= $nr + 1 ?></p>
+      <h3><?= te('automat.start_packung_' . $teil) ?></h3>
+      <p><?= te('automat.start_packung_' . $teil . '_text') ?></p>
+    </article>
+    <?php endforeach; ?>
+  </div>
 </section>
 
-<div class="knoepfe nebeneinander">
-  <a class="knopf" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
-  <a class="knopf zweit" href="/anbieterin-werden"><?= te('automat.layout_anbieterin_werden') ?></a>
-</div>
-
-<section class="abschnitt">
-  <h2><?= te('automat.anbieterin_so_funktionierts') ?></h2>
-  <ol class="schritte">
-    <li><?= te('automat.start_stueck_am_automaten_kaufen') ?></li>
-    <li><?= te('automat.start_verpackung_oeffnen_und_qr') ?></li>
-    <li><?= te('automat.start_kostenlos_registrieren_und_die') ?></li>
-  </ol>
+<section class="buehne buehne--eng">
+  <div class="kacheln kacheln--zwei">
+    <a class="kachel kachel--weg zeig" href="/kaufen">
+      <p class="vorzeile"><?= te('automat.nav_kaufen') ?></p>
+      <h2><?= te('automat.start_weg_kaufen_titel') ?></h2>
+      <p><?= te('automat.start_weg_kaufen_text', ['preis' => $preis]) ?></p>
+      <span class="pfeil"><?= te('automat.mehr_erfahren') ?></span>
+    </a>
+    <a class="kachel kachel--weg kachel--dunkel zeig" href="/anbieterin-werden">
+      <p class="vorzeile"><?= te('automat.nav_verkaufen') ?></p>
+      <h2><?= te('automat.start_weg_verkaufen_titel') ?></h2>
+      <p><?= te('automat.start_weg_verkaufen_text') ?></p>
+      <span class="pfeil"><?= te('automat.layout_anbieterin_werden') ?></span>
+    </a>
+  </div>
 </section>
 
-<section class="abschnitt">
-  <h2><?= te('automat.start_diskret_von_anfang_an') ?></h2>
-  <p><?= te('automat.start_jedes_stueck_steckt_in') ?></p>
-  <p><?= te('automat.start_fuer_die_nachricht_reicht') ?></p>
-  <p class="leise"><?= te('automat.start_alle_anbieterinnen_sind_volljaehrig') ?></p>
+<section class="buehne">
+  <h2 class="gross zeig"><?= te('automat.start_diskret_titel_1') ?> <span><?= te('automat.start_diskret_titel_2') ?></span></h2>
+  <div class="kacheln kacheln--vier">
+    <?php foreach (['verpackt', 'name', 'zahlung', 'alter'] as $punkt): ?>
+    <article class="kachel kachel--klein zeig">
+      <h3><?= te('automat.start_diskret_' . $punkt) ?></h3>
+      <p><?= te('automat.start_diskret_' . $punkt . '_text') ?></p>
+    </article>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="buehne buehne--schmal">
+  <h2 class="gross zeig"><?= te('automat.start_fragen_titel') ?></h2>
+  <div class="fragen zeig">
+    <?php foreach (['konto', 'anonym', 'antwort', 'wieder'] as $frage): ?>
+    <details><summary><?= te('automat.start_frage_' . $frage) ?></summary><p><?= te('automat.start_antwort_' . $frage) ?></p></details>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="buehne buehne--dunkel schluss">
+  <h2 class="gross"><?= te('automat.start_schluss_titel') ?></h2>
+  <p class="einleitung"><?= te('automat.start_schluss_text') ?></p>
+  <div class="knoepfe knoepfe--mitte">
+    <a class="pille pille--hell" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+    <a class="pille pille--linie" href="/anbieterin-werden"><?= te('automat.layout_anbieterin_werden') ?></a>
+  </div>
 </section>

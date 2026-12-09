@@ -6,8 +6,8 @@ $rolle = $aktuell['rolle'] ?? null;
 $hier = '/admin/mail?' . http_build_query(['ordner' => $ordner, 'seite' => $liste['seite'], 'suche' => $suche]);
 $link = static fn (array $mehr): string => '/admin/mail?' . http_build_query(['ordner' => $ordner] + $mehr);
 ?>
-<div class="zeile" style="justify-content:space-between;margin-top:24px">
-  <h1 style="margin:0"><?= e((string) ($aktuell['anzeige'] ?? $ordner)) ?></h1>
+<div class="zeile" style="justify-content:space-between">
+  <h1><?= e((string) ($aktuell['anzeige'] ?? $ordner)) ?></h1>
   <div class="zeile">
     <a class="knopf klein zweit" href="/admin/mail/signaturen"><?= te('automatmail.signaturen') ?></a>
     <a class="knopf klein" href="/admin/mail/neu"><?= te('automatmail.schreiben') ?></a>
