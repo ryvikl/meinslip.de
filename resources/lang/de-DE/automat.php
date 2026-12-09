@@ -218,4 +218,10 @@ return [
     'weitere_eins' => 'Gerade liegt noch ein weiteres Stück von :name im Automaten.',
     'weitere_mehr' => 'Gerade liegen noch :anzahl weitere Stücke von :name im Automaten.',
     'weitere_keins' => 'Gerade liegt kein weiteres Stück von :name im Automaten. Schau bald wieder vorbei.',
+    'einwilligung_titel' => 'Dürfen wir mitzählen?',
+    'einwilligung_text' => 'Wir würden gern sehen, welche Seiten gut ankommen. Dafür merkt sich dein Browser eine zufällige Kennung. Keine Werbung, kein Google, nichts geht an Dritte.',
+    'einwilligung_mehr' => 'Mehr dazu',
+    'einwilligung_ja' => 'Einverstanden',
+    'einwilligung_nein' => 'Nein danke',
+    'einwilligung_aendern' => 'Statistik-Einstellung',
 ];

@@ -206,3 +206,47 @@ a.d-zahl:hover { transform: translateY(-2px); }
   h1 { font-size: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .knopf, .d-zahl { transition: none; } }
+
+/* --- Statistik ------------------------------------------------------------ */
+.s-leiste { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin: 16px 0; }
+.s-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 18px; margin-bottom: 12px; border-radius: var(--rund); background: var(--weiss); box-shadow: 0 1px 2px rgba(0,0,0,.04); font-size: 14px; }
+.s-live p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.s-live p i { width: 9px; height: 9px; border-radius: 50%; background: var(--gut); box-shadow: 0 0 0 4px var(--gut-hell); }
+.s-live--leer p i { background: #c7c7cc; box-shadow: none; }
+.s-live strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.s-live ul { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.s-live li a { font-weight: 600; text-decoration: none; }
+.s-live li span { color: var(--grau); }
+.s-kennzahlen > :last-child { grid-column: auto; }
+.s-kennzahlen { margin-bottom: 16px; }
+.s-rang { list-style: none; margin: 12px 0 0; padding: 0; }
+.s-rang li + li { margin-top: 12px; }
+.s-rang li > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: 14px; }
+.s-rang li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-rang li b { font-variant-numeric: tabular-nums; }
+.s-rang small { display: block; margin-top: 3px; font-size: 12px; color: var(--grau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-rang--trichter .d-leiste { height: 12px; border-radius: 6px; }
+.s-rang--trichter .d-leiste i { border-radius: 6px; }
+.s-fuss { margin-top: 14px; }
+.s-stunden { height: 120px; margin-top: 12px; }
+.s-filter { margin: 0 0 12px; font-size: 14px; }
+.s-protokoll td small { display: block; font-size: 12px; color: var(--grau); }
+.s-protokoll td { white-space: nowrap; }
+.s-kennung, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.s-fakten { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 0; }
+.s-fakten dt { font-size: 12px; color: var(--grau); }
+.s-fakten dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.s-ablauf { list-style: none; margin: 12px 0 0; padding: 0; }
+.s-ablauf li { display: grid; grid-template-columns: 68px 1fr; gap: 2px 12px; padding: 10px 0; font-size: 14px; }
+.s-ablauf li + li { border-top: 1px solid var(--linie); }
+.s-ablauf time { color: var(--grau); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.s-ablauf code { grid-column: 2; color: var(--grau); }
+.s-ablauf__seite span { font-weight: 600; }
+.s-ablauf__wut span { color: var(--schlecht); font-weight: 600; }
+.s-ablauf__aktiv, .s-ablauf__scroll { color: var(--grau); }
+@media (min-width: 900px) {
+  .s-kennzahlen { grid-template-columns: repeat(3, 1fr); }
+  .s-kennzahlen .d-zahl--haupt { grid-column: auto; }
+  .s-fakten { grid-template-columns: repeat(4, 1fr); }
+}
+.v-kopf + .karte { margin-top: 16px; }

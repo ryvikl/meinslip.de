@@ -19,6 +19,7 @@ use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Kennzahlen;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Standorte;
+use MeinSlip\Domain\Automat\Statistik;
 use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Testdaten;
 use MeinSlip\Http\Formularschutz;
@@ -84,6 +85,11 @@ final class AdminRouten
         $router->post($w . '/anfragen/{id}', $this->schreibend(fn (Request $a, array $p): Response => $this->anfrageErledigt($a, (int) $p['id'])));
         $router->get($w . '/bewerbungen', $this->geschuetzt(fn (Request $a): Response => $this->bewerbungen()));
         $router->post($w . '/bewerbungen/{id}', $this->schreibend(fn (Request $a, array $p): Response => $this->bewerbungErledigt($a, (int) $p['id'])));
+
+        $router->get($w . '/statistik', $this->geschuetzt(fn (Request $a): Response => $this->statistik($a)));
+        $router->get($w . '/statistik/protokoll', $this->geschuetzt(fn (Request $a): Response => $this->statistikProtokoll($a)));
+        $router->get($w . '/statistik/export', $this->geschuetzt(fn (Request $a): Response => $this->statistikExport($a)));
+        $router->get($w . '/statistik/sitzung/{kennung}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->statistikSitzung((string) $p['kennung'])));
 
         $router->post($w . '/testdaten', $this->schreibend(fn (Request $a): Response => $this->testdaten($a)));
         $router->get($w . '/passwort', $this->geschuetzt(fn (Request $a): Response => $this->k->adminSeite('admin.passwort')));
@@ -232,6 +238,71 @@ final class AdminRouten
             'konten' => (new Kaeuferkonten($db))->anzahl(),
             'umgebung' => Env::get('APP_UMGEBUNG', 'produktion'),
         ]);
+    }
+
+    // --- Statistik -------------------------------------------------------------
+
+    private function statistikTage(Request $a): int
+    {
+        $tage = (int) ($a->eingabe('tage') ?? '30');
+
+        return in_array($tage, [1, 7, 30, 90], true) ? $tage : 30;
+    }
+
+    private function statistik(Request $a): Response
+    {
+        $tage = $this->statistikTage($a);
+        $statistik = new Statistik($this->k->db());
+
+        return $this->k->adminSeite('admin.statistik', [
+            'tage' => $tage,
+            's' => $statistik->uebersicht($tage),
+            'live' => $statistik->live(),
+        ]);
+    }
+
+    private function statistikProtokoll(Request $a): Response
+    {
+        $tage = $this->statistikTage($a);
+        $besucher = (string) ($a->eingabe('besucher') ?? '');
+        $besucher = Statistik::kennungGueltig($besucher) ? $besucher : null;
+
+        return $this->k->adminSeite('admin.statistik-protokoll', [
+            'tage' => $tage,
+            'besucher' => $besucher,
+            'sitzungen' => (new Statistik($this->k->db()))->sitzungen($tage, 300, $besucher),
+        ]);
+    }
+
+    private function statistikSitzung(string $kennung): Response
+    {
+        $daten = (new Statistik($this->k->db()))->sitzung($kennung);
+        if ($daten === null) {
+            return $this->zurueck('/statistik/protokoll', t('automatadmin.stat_sitzung_fehlt'), 'fehler');
+        }
+
+        return $this->k->adminSeite('admin.statistik-sitzung', $daten);
+    }
+
+    /** Sitzungen des Zeitraums als CSV. Ohne Konto-Zuordnung: Die bleibt im Adminbereich. */
+    private function statistikExport(Request $a): Response
+    {
+        $tage = $this->statistikTage($a);
+        $spalten = ['begonnen_am', 'zuletzt_am', 'besucher', 'kennung', 'einstieg', 'ausstieg', 'herkunft', 'utm_quelle', 'utm_medium', 'utm_kampagne', 'geraet', 'sprache', 'seitenaufrufe', 'klicks', 'aktiv_ms'];
+        $aus = fopen('php://temp', 'w+');
+        fputcsv($aus, $spalten, ';', '"', '');
+        foreach ((new Statistik($this->k->db()))->sitzungen($tage, 20000) as $s) {
+            $zeile = [];
+            foreach ($spalten as $spalte) {
+                $wert = (string) ($s[$spalte] ?? '');
+                // Tabellenprogramme fuehren Zellen aus, die mit = + - @ beginnen.
+                $zeile[] = preg_match('/^[=+\-@\t\r]/', $wert) ? "'" . $wert : $wert;
+            }
+            fputcsv($aus, $zeile, ';', '"', '');
+        }
+        rewind($aus);
+
+        return Response::herunterladen("\xEF\xBB\xBF" . stream_get_contents($aus), 'text/csv; charset=utf-8', 'meinslip-statistik-' . $tage . '-tage.csv');
     }
 
     private function einstellungenSeite(): Response
