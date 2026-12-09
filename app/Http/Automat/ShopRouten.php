@@ -39,13 +39,14 @@ final class ShopRouten
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
         $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
         $router->get('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'])));
+        $router->get('/shop/{slug}/{id}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'], (int) $p['id'], $a->eingabe('kaufen') === '1')));
         $router->get('/konto/merkliste', fn (Request $a): Response => $this->sichtbar(fn () => $this->merkliste()));
         $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
         $router->get('/shop/{slug}/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->artikel((string) $p['slug'], (int) $p['id'])));
         $router->post('/shop/{slug}/{id}/anfrage', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], (int) $p['id'])));
 
         $router->get('/konto/nachrichten', fn (Request $a): Response => $this->sichtbar(fn () => $this->postfach()));
-        $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'])));
+        $router->get('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->unterhaltung((int) $p['id'], $a)));
         $router->get('/konto/nachrichten/{id}/datei/{n}', fn (Request $a, array $p): Response => $this->sichtbar(function () use ($a, $p): Response {
             $anhang = $this->eigeneUnterhaltung((int) $p['id']) === null ? null : (new Chat($this->k->db()))->anhang((int) $p['id'], (int) $p['n']);
 
@@ -224,11 +225,11 @@ final class ShopRouten
      * Sie wird hier angelegt, taucht aber in beiden Postfaechern erst auf,
      * wenn die erste Nachricht drin ist.
      */
-    private function zumChat(string $slug): Response
+    private function zumChat(string $slug, ?int $artikelId = null, bool $kaufen = false): Response
     {
         $konto = $this->k->kaeufer();
         if ($konto === null) {
-            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/shop/' . $slug . '/nachricht'), 303);
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/shop/' . $slug . ($artikelId === null ? '/nachricht' : '/' . $artikelId)), 303);
         }
         if (($ohne = $this->ohneBenutzername($konto)) !== null) {
             return $ohne;
@@ -238,7 +239,30 @@ final class ShopRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::weiterleitung('/konto/nachrichten/' . (new Chat($this->k->db()))->unterhaltung((int) $konto['id'], (int) $shop['id']), 303);
+        $ziel = '/konto/nachrichten/' . (new Chat($this->k->db()))->unterhaltung((int) $konto['id'], (int) $shop['id']);
+        if ($artikelId !== null && $this->bezug($artikelId, (int) $shop['id'], $kaufen) !== null) {
+            $ziel .= '?artikel=' . $artikelId . ($kaufen ? '&kaufen=1' : '');
+        }
+
+        return Response::weiterleitung($ziel . '#schreiben', 303);
+    }
+
+    /**
+     * Der Artikel, auf den sich die naechste Nachricht bezieht: nur, wenn er
+     * oeffentlich ist und zu dieser Anbieterin gehoert. Kaufen geht nur, solange
+     * er zu haben ist.
+     *
+     * @return array{artikel:array<string,mixed>,kaufen:bool,bild:?int}|null
+     */
+    private function bezug(int $artikelId, int $anbieterinId, bool $kaufen): ?array
+    {
+        $artikel = $artikelId > 0 ? $this->shopDb()->oeffentlicherArtikel($artikelId, $this->k->istVorschau()) : null;
+        if ($artikel === null || (int) $artikel['anbieterin_id'] !== $anbieterinId) {
+            return null;
+        }
+        $bilder = $this->shopDb()->bilder($artikelId);
+
+        return ['artikel' => $artikel, 'kaufen' => $kaufen && $artikel['status'] === Shop::ONLINE, 'bild' => $bilder === [] ? null : (int) $bilder[0]['id']];
     }
 
     private function merkliste(): Response
@@ -325,7 +349,7 @@ final class ShopRouten
         return $u !== null && (int) $u['kaeufer_id'] === (int) $konto['id'] ? $u : null;
     }
 
-    private function unterhaltung(int $id): Response
+    private function unterhaltung(int $id, ?Request $a = null): Response
     {
         if ($this->k->kaeufer() === null) {
             return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/nachrichten/' . $id));
@@ -346,6 +370,7 @@ final class ShopRouten
             'gegenueber' => (string) $u['pseudonym'],
             'aktion' => '/konto/nachrichten/' . $id,
             'zurueck' => '/konto/nachrichten',
+            'bezug' => $a === null ? null : $this->bezug((int) $a->eingabe('artikel', '0'), (int) $u['anbieterin_id'], $a->eingabe('kaufen') === '1'),
             'shopLink' => $u['shop_slug'] ? '/shop/' . $u['shop_slug'] : null,
             'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('kaeufer', (int) $u['kaeufer_id'], (int) $u['anbieterin_id']),
             'meldung' => Kontext::meldungHolen('/'),
@@ -368,12 +393,18 @@ final class ShopRouten
             $chat = new Chat($this->k->db());
             $datei = $_FILES['anhang'] ?? null;
             $anhang = is_array($datei) && !is_array($datei['error'] ?? null) && (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE ? $chat->anhangAnnehmen($datei) : null;
-            $chat->senden($id, Chat::KAEUFER, (string) ($a->formular['text'] ?? ''), null, false, $anhang);
+            $bezug = $this->bezug((int) $a->eingabe('artikel', '0'), (int) $u['anbieterin_id'], $a->eingabe('kaufen') === '1');
+            $kauf = $bezug !== null && $bezug['kaufen'];
+            $text = (string) ($a->formular['text'] ?? '');
+            if ($kauf && trim($text) === '' && $anhang === null) {
+                $text = t('automatshop.kaufanfrage_standardtext');
+            }
+            $chat->senden($id, Chat::KAEUFER, $text, $bezug === null ? null : (int) $bezug['artikel']['id'], $kauf, $anhang);
         } catch (AutomatFehler $f) {
             return $this->meldungUndZurueck('/konto/nachrichten/' . $id, $f->getMessage(), 'fehler');
         }
 
-        $this->k->push('anbieterin', (int) $u['anbieterin_id'], Chat::kaeuferName($u), t('automatpush.nachricht'), '/mein-bereich/nachrichten/' . $id);
+        $this->k->push('anbieterin', (int) $u['anbieterin_id'], Chat::kaeuferName($u), t($kauf ? 'automatpush.kaufanfrage' : 'automatpush.nachricht'), '/mein-bereich/nachrichten/' . $id);
 
         return Response::weiterleitung('/konto/nachrichten/' . $id . '#ende', 303);
     }

@@ -38,16 +38,13 @@ $name = (string) $artikel['pseudonym'];
       <div class="zeile-knoepfe"><a class="knopf klein" href="<?= e('/konto/registrieren?weiter=' . $hier) ?>"><?= te('automatshop.konto_anlegen') ?></a><a class="knopf klein zweit" href="<?= e('/konto/anmelden?weiter=' . $hier) ?>"><?= te('automatshop.anmelden') ?></a></div>
     </section>
     <?php elseif ($artikel['status'] === 'online'): ?>
-    <form method="post" action="<?= e($hier . '/anfrage') ?>" class="karte">
-      <?= Formularschutz::feld() ?>
-      <label for="text"><?= te('automatshop.nachricht_an', ['name' => $name]) ?></label>
-      <textarea id="text" name="text" maxlength="4000" placeholder="<?= te('automatshop.nachricht_platzhalter') ?>"></textarea>
+    <section class="karte artikel-kauf">
       <div class="knoepfe">
-        <button class="knopf" type="submit" name="kaufen" value="1"><?= te('automatshop.kaufen_anfragen') ?></button>
-        <button class="knopf zweit" type="submit" name="kaufen" value="0"><?= te('automatshop.frage_zum_artikel') ?></button>
+        <a class="knopf" href="<?= e($hier . '/nachricht?kaufen=1') ?>"><?= te('automatshop.kaufen_anfragen') ?></a>
+        <a class="knopf zweit" href="<?= e($hier . '/nachricht') ?>"><?= te('automatshop.frage_zum_artikel') ?></a>
       </div>
       <p class="leise"><?= te('automatshop.kaufen_hinweis', ['name' => $name]) ?></p>
-    </form>
+    </section>
     <?php endif; ?>
   </div>
 </div>
