@@ -34,7 +34,8 @@ final class AnbieterinProfilRouten
             return $this->zurueck(self::W . '/profil', t('automatprofil.verifizierung_angefragt_meldung'));
         }));
         $router->post($w . '/profil', $this->schreibend(fn (Request $a, array $ich): Response => $this->speichern($a, $ich)));
-        $router->post($w . '/profilbild/loeschen', $this->schreibend(fn (Request $a, array $ich): Response => $this->bildLoeschen($ich)));
+        $router->post($w . '/profilbild', $this->schreibend(fn (Request $a, array $ich): Response => $this->bildHochladen($a, $ich)));
+        $router->post($w . '/profilbild/loeschen', $this->schreibend(fn (Request $a, array $ich): Response => $this->bildLoeschen($ich, $a)));
         $router->post($w . '/status', $this->schreibend(fn (Request $a, array $ich): Response => $this->status($a, $ich)));
         $router->get($w . '/story', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-story', [
             'ich' => $ich,
@@ -126,12 +127,18 @@ final class AnbieterinProfilRouten
     private function speichern(Request $a, array $ich): Response
     {
         $id = (int) $ich['id'];
-        $this->profil()->aendern($id, [
-            'vorstellung' => (string) ($a->formular['vorstellung'] ?? ''),
-            'ort' => (string) $a->eingabe('ort', ''),
-            'schlagworte' => (string) $a->eingabe('schlagworte', ''),
-            'pause' => $a->eingabe('pause') === '1',
-        ]);
+        try {
+            $this->profil()->aendern($id, [
+                'vorstellung' => (string) ($a->formular['vorstellung'] ?? ''),
+                'land' => (string) $a->eingabe('land', 'DE'),
+                'plz' => (string) $a->eingabe('plz', ''),
+                'ort' => (string) $a->eingabe('ort', ''),
+                'schlagworte' => (string) $a->eingabe('schlagworte', ''),
+                'pause' => $a->eingabe('pause') === '1',
+            ]);
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::W . '/profil', $f->getMessage(), 'fehler');
+        }
         $this->profil()->statusSetzen($id, (string) $a->eingabe('status', ''));
         $this->k->db()->ausfuehren(
             'UPDATE automat_anbieterinnen SET kontakt_intern = ? WHERE id = ?',
@@ -149,11 +156,32 @@ final class AnbieterinProfilRouten
         return $this->zurueck(self::W, t('automatprofil.gespeichert'));
     }
 
-    private function bildLoeschen(array $ich): Response
+    /** Das Bild-Menue gibt es im Bereich und im Profil-Formular: zurueck dorthin, woher es kam. */
+    private static function bildZiel(Request $a): string
+    {
+        return $a->eingabe('zurueck') === 'profil' ? self::W . '/profil' : self::W;
+    }
+
+    private function bildHochladen(Request $a, array $ich): Response
+    {
+        $bild = self::datei('profilbild');
+        if ($bild === null) {
+            return $this->zurueck(self::bildZiel($a), t('automatprofil.bild_fehlt'), 'fehler');
+        }
+        try {
+            $this->profil()->bildSetzen((int) $ich['id'], $bild);
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::bildZiel($a), $f->getMessage(), 'fehler');
+        }
+
+        return $this->zurueck(self::bildZiel($a), t('automatprofil.bild_gespeichert'));
+    }
+
+    private function bildLoeschen(array $ich, Request $a): Response
     {
         $this->profil()->bildEntfernen((int) $ich['id']);
 
-        return $this->zurueck(self::W . '/profil', t('automatprofil.bild_entfernt'));
+        return $this->zurueck(self::bildZiel($a), t('automatprofil.bild_entfernt'));
     }
 
     private function status(Request $a, array $ich): Response

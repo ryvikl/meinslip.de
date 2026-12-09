@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=18">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=19">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -46,7 +46,6 @@ use MeinSlip\Http\Formularschutz;
     </nav>
     <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): $glockeNeu = (int) (($zaehler ?? [])['glocke'] ?? 0); ?>
     <a class="leiste__glocke" href="/aktivitaet" aria-label="<?= te('automatglocke.glocke') ?>"<?= str_starts_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/aktivitaet') ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.6 2.4H4.4zM10 20.5a2.2 2.2 0 004 0"/></svg><b class="zahl" data-zahl="glocke"<?= $glockeNeu > 0 ? '' : ' hidden' ?>><?= $glockeNeu > 99 ? '99+' : $glockeNeu ?></b></a>
-    <a class="leiste__konto leiste__konto--drin" href="<?= ($konto ?? null) !== null ? '/konto' : '/mein-bereich' ?>"><?= te('automat.nav_konto') ?></a>
     <?php else: ?>
     <a class="leiste__konto" href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
     <?php endif; ?>
@@ -73,6 +72,11 @@ use MeinSlip\Http\Formularschutz;
         <?php foreach ($plus as [$ziel, $name, $pfad]): ?>
         <a role="menuitem" href="<?= e($ziel) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><span><?= $name ?></span></a>
         <?php endforeach; ?>
+        <hr class="plus__trenner">
+        <?php if (($anbieterinKonto ?? null) !== null): ?><a role="menuitem" href="/mein-bereich/shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><?= te('automatplus.verwalten') ?></span></a><?php endif; ?>
+        <form method="post" action="<?= ($konto ?? null) !== null ? '/konto/abmelden' : '/mein-bereich/abmelden' ?>"><?= \MeinSlip\Http\Formularschutz::feld() ?>
+          <button class="plus__punkt" type="submit" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span><?= te('automatplus.abmelden') ?></span></button>
+        </form>
       </div>
     </details>
     <?php else: ?>
@@ -146,7 +150,7 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=7" defer></script>
+<script src="/assets/js/sozial.js?v=8" defer></script>
 <script src="/assets/js/pwa.js?v=2" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

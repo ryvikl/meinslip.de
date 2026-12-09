@@ -165,7 +165,7 @@ final class AnbieterinRouten
         (new AnbieterinZugang($this->k->db()))->abmelden(is_string($token) ? $token : null);
         Kontext::anbieterinSitzung('');
 
-        return Response::weiterleitung(self::WURZEL . '/anmelden', 303);
+        return Response::weiterleitung('/', 303);
     }
 
     // --- Profil -------------------------------------------------------------------

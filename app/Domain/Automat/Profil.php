@@ -25,14 +25,29 @@ final class Profil
 
     // --- Angaben ----------------------------------------------------------------
 
-    /** @param array<string,mixed> $daten vorstellung, ort, schlagworte, pause */
-    public function aendern(int $id, array $daten): void
+    /**
+     * Mit Postleitzahl kommt die Region aus der PLZ-Liste. Oeffentlich steht
+     * nur der Ort, Land und PLZ bleiben bei uns. Ohne PLZ bleibt der Ort, wie
+     * er eingetragen ist (aeltere Profile haben dort freien Text).
+     *
+     * @param array<string,mixed> $daten vorstellung, land, plz, ort, schlagworte, pause
+     */
+    public function aendern(int $id, array $daten, ?Postleitzahlen $orte = null): void
     {
+        $ort = self::zeile((string) ($daten['ort'] ?? ''), 60);
+        $land = null;
+        $plz = null;
+        if (trim((string) ($daten['plz'] ?? '')) !== '') {
+            $wahl = Shop::standort(['plz' => $daten['plz'], 'land' => $daten['land'] ?? 'DE', 'ort' => $daten['ort'] ?? ''], $orte);
+            [$land, $plz, $ort] = [$wahl['land'], $wahl['plz'], mb_substr((string) $wahl['ort'], 0, 60)];
+        }
         $this->db->ausfuehren(
-            'UPDATE automat_anbieterinnen SET vorstellung = ?, ort = ?, schlagworte = ?, pause = ? WHERE id = ?',
+            'UPDATE automat_anbieterinnen SET vorstellung = ?, land = ?, plz = ?, ort = ?, schlagworte = ?, pause = ? WHERE id = ?',
             [
                 mb_substr(trim((string) ($daten['vorstellung'] ?? '')), 0, 2000),
-                self::zeile((string) ($daten['ort'] ?? ''), 60),
+                $land,
+                $plz,
+                $ort,
                 implode(', ', self::schlagworte((string) ($daten['schlagworte'] ?? ''))) ?: null,
                 empty($daten['pause']) ? 0 : 1,
                 $id,

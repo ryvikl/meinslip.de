@@ -52,6 +52,7 @@ final class ShopRouten
         }));
         $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
         $router->post('/konto/profil', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoProfil($a)));
+        $router->post('/konto/bild', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBild($a)));
         $router->post('/konto/bild/loeschen', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBildLoeschen($a)));
         $router->post('/konto/verifizierung', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoVerifizierung($a)));
         $router->get('/kaeufer/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kaeuferBild((int) $p['id'])));
@@ -130,7 +131,8 @@ final class ShopRouten
         $umkreis = in_array($umkreis, self::UMKREISE, true) ? $umkreis : 50;
         $uebergabe = $a->eingabe('uebergabe') === '1';
         $mitte = $wo === '' ? null : (new Postleitzahlen())->finden($wo);
-        $gesucht = $text !== '' || $wo !== '' || $uebergabe;
+        $kategorie = in_array($a->eingabe('kategorie'), Shop::KATEGORIEN, true) ? (string) $a->eingabe('kategorie') : '';
+        $gesucht = $text !== '' || $wo !== '' || $uebergabe || $kategorie !== '';
 
         return $this->k->seite('automat.suche', [
             'titel' => t('automatsuche.titel') . ' · MeinSlip',
@@ -140,11 +142,12 @@ final class ShopRouten
             'umkreis' => $umkreis,
             'umkreise' => self::UMKREISE,
             'uebergabe' => $uebergabe,
+            'kategorie' => $kategorie,
             'mitte' => $mitte,
             'gesucht' => $gesucht,
             'treffer' => !$gesucht || ($wo !== '' && $mitte === null)
                 ? []
-                : $this->shopDb()->suchen($this->k->istVorschau(), $text, $uebergabe, $mitte, $umkreis),
+                : $this->shopDb()->suchen($this->k->istVorschau(), $text, $uebergabe, $mitte, $umkreis, 60, $kategorie),
         ]);
     }
 
@@ -366,6 +369,28 @@ final class ShopRouten
         }
 
         return $this->meldungUndZurueck('/konto', t('automatprofil.profil_gespeichert'));
+    }
+
+    private function kontoBild(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        $datei = $_FILES['profilbild'] ?? null;
+        if (!is_array($datei) || is_array($datei['error'] ?? null) || (int) ($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return $this->meldungUndZurueck('/konto', t('automatprofil.bild_fehlt'), 'fehler');
+        }
+        try {
+            (new Profil($this->k->db()))->kaeuferBildSetzen((int) $konto['id'], $datei);
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+
+        return $this->meldungUndZurueck('/konto', t('automatprofil.bild_gespeichert'));
     }
 
     private function kontoBildLoeschen(Request $a): Response

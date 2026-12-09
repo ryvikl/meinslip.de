@@ -4,7 +4,7 @@
   <h1><?= te('automatshop.shops_titel_1') ?> <em><?= te('automatshop.shops_titel_2') ?></em></h1>
   <p class="leise"><?= te('automatshop.shops_einleitung') ?></p>
 </section>
-<?php $text = ''; $wo = ''; $umkreis = 50; $umkreise = [10, 25, 50, 100, 250]; $uebergabe = false; require __DIR__ . '/_suchfeld.php'; ?>
+<?php $text = ''; $wo = ''; $kategorie = ''; $umkreis = 50; $umkreise = [10, 25, 50, 100, 250]; $uebergabe = false; require __DIR__ . '/_suchfeld.php'; ?>
 <?php if ($shops === []): ?>
 <div class="karte"><p><?= te('automatshop.shops_leer') ?></p></div>
 <?php else: ?>

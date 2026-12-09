@@ -13,4 +13,6 @@ return [
     'suche' => 'Suche',
     'profil' => 'Profil bearbeiten',
     'verkaufen' => 'Selbst verkaufen',
+    'verwalten' => 'Artikel verwalten',
+    'abmelden' => 'Abmelden',
 ];
