@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=25">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=26">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -45,6 +45,7 @@ use MeinSlip\Http\Formularschutz;
       <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automatshop.mein_konto') ?></a><a href="/konto/nachrichten"><?= te('automatshop.nachrichten') ?></a><?php endif; ?>
     </nav>
     <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): $glockeNeu = (int) (($zaehler ?? [])['glocke'] ?? 0); ?>
+    <?php if (($konto ?? null) !== null && ($anbieterinKonto ?? null) === null): ?><a class="leiste__glocke leiste__stuecke" href="/konto/stuecke" aria-label="<?= te('automat.code_meine_stuecke') ?>"<?= str_starts_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/konto/stuecke') ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.6-3.6-6-2.8-4.6 0M12 7c1.6-3.6 6-2.8 4.6 0"/></svg></a><?php endif; ?>
     <a class="leiste__glocke" href="/aktivitaet" aria-label="<?= te('automatglocke.glocke') ?>"<?= str_starts_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/aktivitaet') ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.6 2.4H4.4zM10 20.5a2.2 2.2 0 004 0"/></svg><b class="zahl" data-zahl="glocke"<?= $glockeNeu > 0 ? '' : ' hidden' ?>><?= $glockeNeu > 99 ? '99+' : $glockeNeu ?></b></a>
     <?php else: ?>
     <a class="leiste__konto" href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
@@ -61,6 +62,7 @@ use MeinSlip\Http\Formularschutz;
             : [
                 ['/automat', te('automatplus.automat'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4'],
                 ['/suche', te('automatplus.suche'), 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4'],
+                ['/konto/stuecke', te('automat.code_meine_stuecke'), 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.6-3.6-6-2.8-4.6 0M12 7c1.6-3.6 6-2.8 4.6 0'],
                 ['/konto/merkliste', te('automatplus.merkliste'), 'M12 20s-7-4.5-7-9.5a4 4 0 017-2.6 4 4 0 017 2.6c0 5-7 9.5-7 9.5z'],
                 ['/konto#profil', te('automatplus.profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'],
                 ['/anbieterin-werden', te('automatplus.verkaufen'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6'],

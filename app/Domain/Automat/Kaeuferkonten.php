@@ -146,6 +146,23 @@ final class Kaeuferkonten
     }
 
     /**
+     * Setzt Tag, Monat und Jahr aus dem Formular zu einem Datum zusammen.
+     * Alles leer heisst: kein Geburtstag. Halb ausgefuellt faellt bei der Pruefung durch.
+     */
+    public static function geburtstagAus(string $tag, string $monat, string $jahr, string $sonst = ''): string
+    {
+        [$tag, $monat, $jahr] = [trim($tag), trim($monat), trim($jahr)];
+        if ($tag === '' && $monat === '' && $jahr === '') {
+            return trim($sonst);
+        }
+        if (!ctype_digit($tag) || !ctype_digit($monat) || !ctype_digit($jahr)) {
+            return 'unvollstaendig';
+        }
+
+        return sprintf('%04d-%02d-%02d', (int) $jahr, (int) $monat, (int) $tag);
+    }
+
+    /**
      * Das ganze Profil. Vor- und Nachname sieht nur das Team, fuer die
      * Verifizierung. Alles ausser dem Benutzernamen ist freiwillig.
      *
@@ -162,7 +179,9 @@ final class Kaeuferkonten
         } else {
             $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $geburtstag);
             if ($d === false || $d->format('Y-m-d') !== $geburtstag) {
-                throw new AutomatFehler('Bitte gib deinen Geburtstag als Datum an.');
+                throw new AutomatFehler($geburtstag === 'unvollstaendig'
+                    ? 'Bitte gib deinen Geburtstag vollständig an: Tag, Monat und Jahr.'
+                    : 'Diesen Tag gibt es nicht. Schau noch einmal auf deinen Geburtstag.');
             }
             $alter = $d->diff(new \DateTimeImmutable($heute ?? gmdate('Y-m-d')))->y;
             if ($d > new \DateTimeImmutable($heute ?? gmdate('Y-m-d')) || $alter < 18 || $alter > 120) {

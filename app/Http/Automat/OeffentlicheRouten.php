@@ -18,7 +18,6 @@ use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Shop;
-use MeinSlip\Domain\Automat\Chat;
 
 use MeinSlip\Domain\Automat\Statistik;
 use MeinSlip\Domain\Automat\Stuecke;
@@ -59,6 +58,7 @@ final class OeffentlicheRouten
         $router->post('/vorschau-beenden', fn (Request $a): Response => $this->vorschauBeenden($a));
 
         $router->get('/konto', fn (Request $a): Response => $this->kontoSeite());
+        $router->get('/konto/stuecke', fn (Request $a): Response => $this->stueckeSeite());
         $router->get('/konto/registrieren', fn (Request $a): Response => $this->kontoFormular('automat.registrieren', $a));
         $router->post('/konto/registrieren', fn (Request $a): Response => $this->registrierenAbsenden($a));
         $router->get('/konto/anmelden', fn (Request $a): Response => $this->kontoFormular('automat.anmelden', $a));
@@ -292,7 +292,7 @@ final class OeffentlicheRouten
     {
         $ziel = (string) $a->eingabe('weiter', '/konto');
 
-        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht)?)$#', $ziel) ? $ziel : '/konto';
+        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/stuecke|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht)?)$#', $ziel) ? $ziel : '/konto';
     }
 
     private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response
@@ -499,19 +499,32 @@ final class OeffentlicheRouten
         if ($konto === null) {
             return Response::weiterleitung('/konto/anmelden');
         }
-        $stuecke = array_values(array_filter(
-            (new Kaeuferkonten($this->k->db()))->stuecke((int) $konto['id']),
-            fn (array $s): bool => (int) $s['ist_test'] === 0 || $this->k->istVorschau()
-        ));
-
         return $this->k->seite('automat.konto', [
             'titel' => 'Mein Konto · MeinSlip',
             'konto' => $konto,
-            'stuecke' => $stuecke,
             'gefolgt' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->gefolgt((int) $konto['id']),
-            'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::KAEUFER, (int) $konto['id']),
             'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->vonKaeufer((int) $konto['id']),
             'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    /** Freigeschaltete Stuecke aus dem Automaten, nur fuer Kaeufer. */
+    private function stueckeSeite(): Response
+    {
+        if (!$this->k->istSichtbar()) {
+            return $this->bald();
+        }
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/stuecke'));
+        }
+
+        return $this->k->seite('automat.konto-stuecke', [
+            'titel' => t('automat.code_meine_stuecke') . ' · MeinSlip',
+            'stuecke' => array_values(array_filter(
+                (new Kaeuferkonten($this->k->db()))->stuecke((int) $konto['id']),
+                fn (array $s): bool => (int) $s['ist_test'] === 0 || $this->k->istVorschau()
+            )),
         ]);
     }
 

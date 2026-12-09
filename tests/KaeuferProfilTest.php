@@ -55,4 +55,13 @@ final class KaeuferProfilTest extends Testfall
         self::assertTrue($this->abgelehnt(fn () => $konten->profilAendern($k, ['benutzername' => 'kunde_eins', 'geburtstag' => '2010-01-01'], null, '2026-12-09')));
         self::assertTrue($this->abgelehnt(fn () => $konten->profilAendern($k, ['benutzername' => 'kunde_eins', 'land' => 'DE', 'plz' => '00000', 'ort' => 'Nirgendwo'], null, '2026-12-09')));
     }
+
+    public function testGeburtstagAusDreiFeldern(): void
+    {
+        self::assertSame('1990-03-07', Kaeuferkonten::geburtstagAus('7', '3', '1990'));
+        self::assertSame('', Kaeuferkonten::geburtstagAus('', '', ''));
+        self::assertSame('1988-12-01', Kaeuferkonten::geburtstagAus('', '', '', '1988-12-01'));
+        self::assertSame('unvollstaendig', Kaeuferkonten::geburtstagAus('7', '', '1990'));
+        self::assertSame('unvollstaendig', Kaeuferkonten::geburtstagAus('x', '3', '1990'));
+    }
 }
