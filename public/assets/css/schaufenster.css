@@ -857,3 +857,36 @@ div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .push-karte p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
 .push-karte span { color: #6e6e73; }
 .push-karte .knopf { flex: none; width: auto; margin: 0; }
+
+/* --- Wünsche und Bewertungen ----------------------------------------------- */
+.sterne { --wert: 5; display: inline-block; width: 5.2em; height: 1em; font-size: 15px; vertical-align: -2px; background: linear-gradient(90deg, #ffb400 calc(var(--wert) / 5 * 100%), #d2d2d7 calc(var(--wert) / 5 * 100%)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 20'%3E%3Cg id='s'%3E%3Cpath d='M10 1l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L10 14.8 4.5 17.7l1.2-6.1L1.2 7.4l6.1-.8z'/%3E%3C/g%3E%3Cuse href='%23s' x='21'/%3E%3Cuse href='%23s' x='42'/%3E%3Cuse href='%23s' x='63'/%3E%3Cuse href='%23s' x='84'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 20'%3E%3Cg id='s'%3E%3Cpath d='M10 1l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L10 14.8 4.5 17.7l1.2-6.1L1.2 7.4l6.1-.8z'/%3E%3C/g%3E%3Cuse href='%23s' x='21'/%3E%3Cuse href='%23s' x='42'/%3E%3Cuse href='%23s' x='63'/%3E%3Cuse href='%23s' x='84'/%3E%3C/svg%3E") center / contain no-repeat; }
+.profil__sterne { margin: 4px 0 0; font-size: 15px; }
+.profil__sterne a { color: inherit; text-decoration: none; }
+.bewertungen, .wunschliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.bewertungen .karte p, .wunschliste .karte p { margin: 0 0 6px; }
+.bewertungen__kopf, .wunschliste__kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bewertungen__kopf .marke-klein, .wunschliste__kopf .marke-klein { margin: 0; }
+.bewertungen__kopf .mehr { margin-left: auto; }
+.wunschliste__kopf .marke-klein { margin-left: auto; }
+.wunschliste a { color: inherit; }
+.bewerten h2 { margin: 0 0 8px; font-size: 18px; }
+.sterne-wahl { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; margin: 6px 0 10px; padding: 0; border: 0; }
+.sterne-wahl input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sterne-wahl label { margin: 0; font-size: 34px; line-height: 1; color: #d2d2d7; cursor: pointer; }
+.sterne-wahl input:checked ~ label, .sterne-wahl label:hover, .sterne-wahl label:hover ~ label { color: #ffb400; }
+.sterne-wahl input:focus-visible + label { outline: 2px solid #0071e3; outline-offset: 2px; border-radius: 6px; }
+.wunsch summary { display: grid; gap: 2px; cursor: pointer; list-style: none; }
+.wunsch summary::-webkit-details-marker { display: none; }
+.wunsch summary strong::after { content: '＋'; float: right; color: #6e6e73; }
+.wunsch[open] summary strong::after { content: '－'; }
+.wunsch[open] summary { margin-bottom: 14px; }
+.wunsch-schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wunsch-schalter p { margin: 0; }
+.wunsch-schalter .knopf { width: auto; margin: 0; }
+.wunsch-antwort { margin-top: 10px; }
+.zeile-knoepfe form { margin: 0; }
+.stand.stand--wunsch-offen { background: #fff1d6; color: #7a4800; }
+.stand.stand--wunsch-angenommen { background: #e3f7e8; color: #0b5a23; }
+.stand.stand--wunsch-erledigt { background: #1d1d1f; color: #fff; }
+.stand.stand--wunsch-abgelehnt, .stand.stand--wunsch-zurueckgezogen { background: #e8e8ed; color: #424245; }
+.bewertungen__kopf { margin-bottom: 6px; }

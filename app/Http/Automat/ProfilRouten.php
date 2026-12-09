@@ -8,6 +8,7 @@ use MeinSlip\Core\Request;
 use MeinSlip\Core\Response;
 use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Bewertungen;
 use MeinSlip\Domain\Automat\Blockaden;
 use MeinSlip\Domain\Automat\Kommentare;
 use MeinSlip\Domain\Automat\Medien;
@@ -16,6 +17,7 @@ use MeinSlip\Domain\Automat\Glocke;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Domain\Automat\Stories;
+use MeinSlip\Domain\Automat\Wuensche;
 use MeinSlip\Http\Formularschutz;
 
 /**
@@ -41,6 +43,13 @@ final class ProfilRouten
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
         $router->get('/shop/bild/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitragBild((int) $p['id'])));
         $router->post('/shop/{slug}/folgen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->folgen($a, (string) $p['slug'])));
+        $router->post('/shop/{slug}/wunsch', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wunsch($a, (string) $p['slug'])));
+        $router->post('/shop/{slug}/bewertung', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bewerten($a, (string) $p['slug'])));
+        $router->get('/konto/wuensche', fn (Request $a): Response => $this->sichtbar(fn () => $this->meineWuensche()));
+        $router->post('/konto/wuensche/{id}/zurueck', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wunschZurueck($a, (int) $p['id'])));
+        $router->get('/mein-bereich/wuensche', fn (Request $a): Response => $this->sichtbar(fn () => $this->wuenscheAnMich()));
+        $router->post('/mein-bereich/wuensche/schalter', fn (Request $a): Response => $this->sichtbar(fn () => $this->wunschSchalter($a)));
+        $router->post('/mein-bereich/wuensche/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wunschAntwort($a, (int) $p['id'])));
         $router->get('/push/schluessel', fn (Request $a): Response => $this->pushSchluessel());
         $router->post('/push/abo', fn (Request $a): Response => $this->pushAbo($a, true));
         $router->post('/push/abo/loeschen', fn (Request $a): Response => $this->pushAbo($a, false));
@@ -85,7 +94,7 @@ final class ProfilRouten
     {
         $ziel = (string) $a->eingabe('zurueck', '/timeline');
 
-        return preg_match('#^/(timeline(\?nur=folge)?|shop/[a-z0-9-]{1,80}(/\d{1,10})?|beitrag/\d{1,10}|konto(/nachrichten/\d{1,10})?|mein-bereich(/nachrichten/\d{1,10}|/einstellungen)?)$#', $ziel) ? $ziel : '/timeline';
+        return preg_match('#^/(timeline(\?nur=folge)?|shop/[a-z0-9-]{1,80}(/\d{1,10})?|beitrag/\d{1,10}|konto(/nachrichten/\d{1,10}|/wuensche)?|mein-bereich(/nachrichten/\d{1,10}|/einstellungen)?)$#', $ziel) ? $ziel : '/timeline';
     }
 
     // --- Glocke -----------------------------------------------------------------
@@ -181,6 +190,136 @@ final class ProfilRouten
         }
 
         return Response::weiterleitung($ziel, 303);
+    }
+
+    // --- Wunschbestellung und Bewertungen ---------------------------------------
+
+    private function wunsch(Request $a, string $slug): Response
+    {
+        $ziel = '/shop/' . $slug;
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return $this->anmeldenNoetig($a, $ziel);
+        }
+        $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null || !Formularschutz::gueltig($a)) {
+            return self::sagen($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        if (trim((string) ($konto['name'] ?? '')) === '') {
+            return self::sagen('/konto#profil', t('automatprofil.erst_benutzername'), 'fehler');
+        }
+        try {
+            [, $uid] = (new Wuensche($this->k->db()))->anfragen((int) $konto['id'], (int) $shop['id'], (string) $a->eingabe('text', ''), (string) $a->eingabe('tragedauer', ''), (string) $a->eingabe('budget', ''));
+        } catch (AutomatFehler $f) {
+            return self::sagen($ziel . '#wunsch', $f->getMessage(), 'fehler');
+        }
+        $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t('automatpush.wunsch'), '/mein-bereich/wuensche');
+
+        return self::sagen('/konto/nachrichten/' . $uid, t('automatwunsch.gesendet'));
+    }
+
+    private function bewerten(Request $a, string $slug): Response
+    {
+        $ziel = '/shop/' . $slug . '?zeige=bewertungen';
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return $this->anmeldenNoetig($a, '/shop/' . $slug);
+        }
+        $shop = (new Shop($this->k->db()))->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null || !Formularschutz::gueltig($a)) {
+            return self::sagen($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        [$art, $id] = array_pad(explode('-', (string) $a->eingabe('fuer', ''), 2), 2, '0');
+        try {
+            (new Bewertungen($this->k->db()))->abgeben((int) $konto['id'], (int) $shop['id'], $art, (int) $id, (int) $a->eingabe('sterne', '0'), (string) $a->eingabe('text', ''));
+        } catch (AutomatFehler $f) {
+            return self::sagen($ziel, $f->getMessage(), 'fehler');
+        }
+        $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t('automatpush.bewertung'), $ziel);
+
+        return self::sagen($ziel, t('automatwunsch.bewertung_danke'));
+    }
+
+    private function meineWuensche(): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/wuensche'), 303);
+        }
+
+        return $this->k->seite('automat.konto-wuensche', [
+            'titel' => t('automatwunsch.meine') . ' · MeinSlip',
+            'wuensche' => (new Wuensche($this->k->db()))->fuerKaeufer((int) $konto['id']),
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
+    private function wunschZurueck(Request $a, int $id): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null || !Formularschutz::gueltig($a)) {
+            return Response::weiterleitung('/konto/wuensche', 303);
+        }
+        try {
+            (new Wuensche($this->k->db()))->zurueckziehen($id, (int) $konto['id']);
+        } catch (AutomatFehler $f) {
+            return self::sagen('/konto/wuensche', $f->getMessage(), 'fehler');
+        }
+
+        return self::sagen('/konto/wuensche', t('automatwunsch.zurueckgezogen'));
+    }
+
+    private function wuenscheAnMich(): Response
+    {
+        $ich = $this->k->anbieterin();
+        if ($ich === null) {
+            return Response::weiterleitung('/konto/anmelden', 303);
+        }
+
+        return $this->k->seite('automat.bereich-wuensche', [
+            'titel' => t('automatwunsch.titel') . ' · MeinSlip',
+            'ich' => $ich,
+            'wuensche' => (new Wuensche($this->k->db()))->fuerAnbieterin((int) $ich['id']),
+            'meldung' => Kontext::meldungHolen('/mein-bereich'),
+        ]);
+    }
+
+    private function wunschSchalter(Request $a): Response
+    {
+        $ich = $this->k->anbieterin();
+        if ($ich !== null && Formularschutz::gueltig($a)) {
+            $this->k->db()->ausfuehren('UPDATE automat_anbieterinnen SET wuensche_an = ? WHERE id = ?', [$a->eingabe('an') === '1' ? 1 : 0, (int) $ich['id']]);
+        }
+
+        return Response::weiterleitung('/mein-bereich/wuensche', 303);
+    }
+
+    private function wunschAntwort(Request $a, int $id): Response
+    {
+        $ziel = '/mein-bereich/wuensche';
+        $ich = $this->k->anbieterin();
+        if ($ich === null) {
+            return Response::weiterleitung('/konto/anmelden', 303);
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return self::sagen($ziel, t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        $w = new Wuensche($this->k->db());
+        $aktion = (string) $a->eingabe('aktion', '');
+        try {
+            $uid = match ($aktion) {
+                'annehmen' => $w->annehmen($id, (int) $ich['id'], (string) $a->eingabe('preis', ''), (string) $a->eingabe('antwort', '')),
+                'ablehnen' => $w->ablehnen($id, (int) $ich['id'], (string) $a->eingabe('antwort', '')),
+                'erledigen' => $w->erledigen($id, (int) $ich['id']),
+                default => throw new AutomatFehler(t('automatshop.formular_abgelaufen')),
+            };
+        } catch (AutomatFehler $f) {
+            return self::sagen($ziel, $f->getMessage(), 'fehler');
+        }
+        $wunsch = $w->finden($id);
+        $this->k->push('kaeufer', (int) $wunsch['kaeufer_id'], (string) $ich['pseudonym'], t('automatpush.wunsch_' . $aktion), '/konto/nachrichten/' . $uid);
+
+        return self::sagen($ziel, t('automatwunsch.gespeichert'));
     }
 
     // --- Push -------------------------------------------------------------------

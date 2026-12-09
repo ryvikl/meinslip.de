@@ -104,7 +104,7 @@ final class Shop
     public function shopPerSlug(string $slug, bool $mitTest): ?array
     {
         return $this->db->eine(
-            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.status_am, a.ort, a.schlagworte, a.pause, a.verifiziert_am FROM automat_anbieterinnen a
+            'SELECT a.id, a.pseudonym, a.vorstellung, a.shop_slug, a.ist_test, a.profilbild, a.status_text, a.status_am, a.ort, a.schlagworte, a.pause, a.verifiziert_am, a.wuensche_an FROM automat_anbieterinnen a
              WHERE a.shop_slug = ? AND ' . self::sichtbarBedingung($mitTest),
             [$slug]
         );

@@ -19,6 +19,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
   <a class="knopf klein zweit" href="<?= e('/shop/' . $slug) ?>"><?= te('automatprofil.ansehen') ?></a>
   <a class="knopf klein zweit" href="/mein-bereich/nachrichten"><?= te('automatshop.nachrichten') ?><?= $ungelesen > 0 ? ' (' . (int) $ungelesen . ')' : '' ?></a>
+  <a class="knopf klein zweit" href="/mein-bereich/wuensche"><?= te('automatwunsch.titel') ?><?= !empty($wuenscheOffen) ? ' (' . (int) $wuenscheOffen . ')' : '' ?></a>
   <a class="knopf klein zweit profil__zahnrad" href="/mein-bereich/einstellungen" aria-label="<?= te('automatprofil.einstellungen') ?>"><span aria-hidden="true">⚙</span></a>
 </div>
 

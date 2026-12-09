@@ -162,7 +162,10 @@ final class ShopRouten
             'folgt' => $konto !== null && $profil->folgt((int) $konto['id'], (int) $shop['id']),
             'hatStory' => (new \MeinSlip\Domain\Automat\Stories($this->k->db()))->hat((int) $shop['id']),
             'blockiert' => $konto !== null && (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('kaeufer', (int) $konto['id'], (int) $shop['id']),
-            'reiter' => $a?->eingabe('zeige') === 'beitraege' ? 'beitraege' : 'artikel',
+            'reiter' => in_array($a?->eingabe('zeige'), ['beitraege', 'bewertungen'], true) ? (string) $a->eingabe('zeige') : 'artikel',
+            'sterne' => ($bewertungen = new \MeinSlip\Domain\Automat\Bewertungen($this->k->db()))->schnitt((int) $shop['id']),
+            'bewertungen' => $bewertungen->fuer((int) $shop['id']),
+            'bewertbar' => $konto === null ? [] : $bewertungen->offen((int) $konto['id'], (int) $shop['id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }

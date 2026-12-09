@@ -181,6 +181,8 @@ final class AnbieterinRouten
             'artikel' => (new \MeinSlip\Domain\Automat\Shop($this->k->db()))->artikelVon((int) $ich['id']),
             'beitraege' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->beitraege((int) $ich['id']),
             'zahlen' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->zahlen((int) $ich['id']),
+            'sterne' => (new \MeinSlip\Domain\Automat\Bewertungen($this->k->db()))->schnitt((int) $ich['id']),
+            'wuenscheOffen' => (new \MeinSlip\Domain\Automat\Wuensche($this->k->db()))->offene((int) $ich['id']),
             'reiter' => in_array($reiter, ['artikel', 'stuecke'], true) ? $reiter : 'beitraege',
         ]);
     }

@@ -12,7 +12,7 @@ $zeile = static function (array $m, bool $istOffen): void { $z = $m['ziel']; ?>
     <?php if ($istOffen): ?>
     <form method="post" action="/admin/meldungen/<?= (int) $m['id'] ?>" class="zeile"><?= Formularschutz::feld() ?>
       <button class="knopf klein zweit" type="submit" name="aktion" value="ok"><?= te('automatgemeinschaft.m_ok') ?></button>
-      <?php if (in_array($m['ziel_art'], ['beitrag', 'kommentar', 'artikel'], true) && $z !== null): ?><button class="knopf klein" type="submit" name="aktion" value="entfernen"><?= te('automatgemeinschaft.m_entfernen') ?></button><?php endif; ?>
+      <?php if (in_array($m['ziel_art'], ['beitrag', 'kommentar', 'artikel', 'bewertung'], true) && $z !== null): ?><button class="knopf klein" type="submit" name="aktion" value="entfernen"><?= te('automatgemeinschaft.m_entfernen') ?></button><?php endif; ?>
     </form>
     <?php else: ?><?= te('automatgemeinschaft.m_ergebnis_' . ($m['ergebnis'] === 'entfernt' ? 'entfernt' : 'ok')) ?><?php endif; ?>
   </td>
