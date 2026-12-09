@@ -160,6 +160,7 @@ final class ShopRouten
             'beitraege' => $profil->beitraege((int) $shop['id'], $konto === null ? null : (int) $konto['id']),
             'zahlen' => $profil->zahlen((int) $shop['id']),
             'folgt' => $konto !== null && $profil->folgt((int) $konto['id'], (int) $shop['id']),
+            'blockiert' => $konto !== null && (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('kaeufer', (int) $konto['id'], (int) $shop['id']),
             'reiter' => $a?->eingabe('zeige') === 'beitraege' ? 'beitraege' : 'artikel',
             'meldung' => Kontext::meldungHolen('/'),
         ]);
@@ -294,6 +295,7 @@ final class ShopRouten
             'aktion' => '/konto/nachrichten/' . $id,
             'zurueck' => '/konto/nachrichten',
             'shopLink' => $u['shop_slug'] ? '/shop/' . $u['shop_slug'] : null,
+            'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('kaeufer', (int) $u['kaeufer_id'], (int) $u['anbieterin_id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }

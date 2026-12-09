@@ -67,6 +67,19 @@ final class AdminRouten
 
             return $this->zurueck(self::WURZEL . '/verifizierung', 'Gespeichert.');
         }));
+        $router->get($w . '/meldungen', $this->geschuetzt(fn (Request $a): Response => $this->k->adminSeite(
+            'admin.meldungen',
+            (new \MeinSlip\Domain\Automat\Meldestelle($this->k->db()))->uebersicht()
+        )));
+        $router->post($w . '/meldungen/{id}', $this->schreibend(function (Request $a, array $p): Response {
+            try {
+                (new \MeinSlip\Domain\Automat\Meldestelle($this->k->db()))->erledigen((int) $p['id'], $a->eingabe('aktion') === 'entfernen');
+            } catch (AutomatFehler $f) {
+                return $this->zurueck(self::WURZEL . '/meldungen', $f->getMessage(), 'fehler');
+            }
+
+            return $this->zurueck(self::WURZEL . '/meldungen', 'Erledigt.');
+        }));
         $router->get($w . '/anbieterinnen', $this->geschuetzt(fn (Request $a): Response => $this->anbieterinnen()));
         $router->get($w . '/anbieterinnen/neu', $this->geschuetzt(fn (Request $a): Response => $this->anbieterinForm(null)));
         $router->post($w . '/anbieterinnen/neu', $this->schreibend(fn (Request $a): Response => $this->anbieterinSpeichern($a, null)));

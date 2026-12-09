@@ -271,6 +271,7 @@ final class AnbieterinShopRouten
             'aktion' => self::W . '/nachrichten/' . $id,
             'zurueck' => self::W . '/nachrichten',
             'shopLink' => null,
+            'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->gesetzt('anbieterin', (int) $u['kaeufer_id'], (int) $u['anbieterin_id']),
         ]);
     }
 

@@ -763,3 +763,55 @@ a.glocke-zeile:active { background: rgba(0,0,0,.04); }
 .stand.stand--reserviert { background: #fff1d6; color: #7a4800; }
 .stand.stand--verkauft { background: #1d1d1f; color: #fff; }
 .stand.stand--entwurf { background: #e8e8ed; color: #424245; }
+
+/* --- Kommentare, Melden, Blockieren ---------------------------------------- */
+.beitrag__kommentare { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; font-weight: 600; }
+.beitrag__kommentare svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.beitrag__alle { margin: 4px 16px 0; font-size: 14px; }
+.beitrag__alle a { color: #6e6e73; text-decoration: none; }
+.beitrag__kopf .mehr { margin-left: 4px; }
+.strom-zurueck { margin: 0 16px 12px; }
+.kommentare { margin: 8px 16px 40px; }
+.kommentare h2 { font-size: 17px; margin: 18px 0 12px; }
+.kommentare h2 span { color: #6e6e73; font-weight: 500; }
+.kommentare ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+.kommentare li { display: flex; align-items: flex-start; gap: 10px; }
+.kommentare li:target .kommentar { background: #fff6d9; border-radius: 10px; box-shadow: 0 0 0 6px #fff6d9; }
+.kommentar { flex: 1; min-width: 0; }
+.kommentar p { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.kommentar a { color: inherit; text-decoration: none; }
+.kommentar__fuss { display: flex; align-items: center; gap: 12px; margin-top: 3px !important; font-size: 12px !important; color: #6e6e73; }
+.kommentar__fuss form { display: inline; }
+.kommentar__fuss button { padding: 0; border: 0; background: none; color: #6e6e73; font: inherit; font-weight: 600; cursor: pointer; }
+.kommentar-form { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 8px; border-radius: 999px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06); }
+.kommentar-form input[type=text] { flex: 1; min-width: 0; margin: 0; padding: 8px 14px; border: 0; background: none; font-size: 16px; }
+.kommentar-form input[type=text]:focus { outline: none; }
+.kommentar-form .knopf { margin: 0; width: auto; }
+.mehr { position: relative; }
+.mehr summary { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; color: #6e6e73; }
+.mehr summary::-webkit-details-marker { display: none; }
+.mehr summary svg { width: 20px; height: 20px; fill: currentColor; }
+.mehr[open] summary { background: rgba(0,0,0,.06); }
+.mehr__blatt { position: absolute; z-index: 40; right: 0; top: calc(100% + 6px); width: 250px; padding: 10px; border-radius: 16px; background: #fff; color: #1d1d1f; box-shadow: 0 14px 40px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06); text-align: left; }
+.mehr__blatt form { margin: 0; }
+.mehr__blatt form + form { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8ed; }
+.mehr__melden label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #6e6e73; }
+.mehr__melden select { width: 100%; margin: 4px 0 0; padding: 8px 10px; font-size: 15px; }
+.mehr__knopf { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #f5f5f7; color: #1d1d1f; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.mehr__knopf--rot { color: #c3122f; }
+.profil__knoepfe .mehr { flex: none; }
+.nachricht-kopf { position: relative; }
+.nachricht-kopf > .mehr { position: absolute; right: 0; top: 0; }
+.artikel-titel { clear: none; }
+.karte > .mehr { float: right; margin: -6px -6px 0 8px; }
+.blockliste { list-style: none; margin: 0 0 20px; padding: 6px 18px; }
+.blockliste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.blockliste li + li { border-top: 1px solid #e8e8ed; }
+.blockliste form { margin: 0; }
+.blockliste .knopf { margin: 0; width: auto; }
+.beitrag { overflow: visible; }
+.beitrag__kopf time { margin-left: auto; }
+div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
+.profil__knoepfe .mehr__blatt form { display: block; flex: none; }
+.profil__knoepfe .mehr summary { width: 44px; height: 44px; }
+.beitrag__fuss .beitrag__kommentare { margin: 0 auto 0 18px; }

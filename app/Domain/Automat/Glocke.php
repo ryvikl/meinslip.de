@@ -63,6 +63,26 @@ final class Glocke
             );
         }
 
+        $kommentare = $this->db->alle(
+            'SELECT c.angelegt_am, k.name, k.verifiziert_am, b.id AS beitrag_id, c.text, b.bild FROM automat_kommentare c
+             JOIN automat_beitraege b ON b.id = c.beitrag_id JOIN automat_kaeufer k ON k.id = c.kaeufer_id
+             WHERE b.anbieterin_id = ? AND c.angelegt_am >= ? ORDER BY c.id DESC LIMIT 500',
+            [$id, $ab]
+        );
+        foreach (self::buendeln($kommentare, 'beitrag_id') as $gruppe) {
+            $erste = $gruppe[0];
+            $liste[] = self::eintrag(
+                'kommentar',
+                (string) $erste['angelegt_am'],
+                $namen = array_values(array_unique(array_map(static fn (array $z): string => (string) ($z['name'] ?? ''), $gruppe))),
+                count($namen),
+                self::kurz((string) ($erste['text'] ?? '')),
+                '/beitrag/' . (int) $erste['beitrag_id'] . '#kommentare',
+                ($erste['bild'] ?? null) !== null ? '/mein-bereich/bild/beitrag/' . (int) $erste['beitrag_id'] : null,
+                $erste['verifiziert_am'] !== null
+            );
+        }
+
         $gemerkt = $this->db->alle(
             'SELECT w.angelegt_am, k.name, k.verifiziert_am, r.id AS artikel_id, r.titel FROM automat_wischen w
              JOIN automat_artikel r ON r.id = w.artikel_id JOIN automat_kaeufer k ON k.id = w.kaeufer_id

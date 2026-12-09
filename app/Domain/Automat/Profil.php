@@ -173,6 +173,7 @@ final class Profil
             return;
         }
         $this->db->ausfuehren('DELETE FROM automat_herzen WHERE beitrag_id = ?', [$id]);
+        $this->db->ausfuehren('DELETE FROM automat_kommentare WHERE beitrag_id = ?', [$id]);
         $this->db->ausfuehren('DELETE FROM automat_beitraege WHERE id = ?', [$id]);
         self::dateiWeg($b['bild']);
         self::dateiWeg($b['vorschau']);
@@ -187,9 +188,29 @@ final class Profil
     {
         return $this->db->alle(
             'SELECT b.*, (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
+                    (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
                     (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
              FROM automat_beitraege b WHERE b.anbieterin_id = ? ORDER BY b.id DESC LIMIT ' . $grenze,
             [$kaeuferId ?? 0, $anbieterinId]
+        );
+    }
+
+    /**
+     * Ein einzelner Beitrag mit allem, was die Karte braucht. Nur von
+     * sichtbaren Profilen.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function einBeitrag(int $id, bool $mitTest, ?int $kaeuferId = null): ?array
+    {
+        return $this->db->eine(
+            'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
+                    (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
+                    (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
+                    (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
+             FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
+             WHERE b.id = ? AND a.aktiv = 1 AND a.alter_status = ?' . ($mitTest ? '' : ' AND a.ist_test = 0'),
+            [$kaeuferId ?? 0, $id, Anbieterinnen::ALTER_GEPRUEFT]
         );
     }
 
@@ -212,6 +233,9 @@ final class Profil
     /** Folgen oder entfolgen. @return bool ob jetzt gefolgt wird */
     public function folgen(int $kaeuferId, int $anbieterinId): bool
     {
+        if (!$this->folgt($kaeuferId, $anbieterinId) && (new Blockaden($this->db))->zwischen($kaeuferId, $anbieterinId)) {
+            throw new AutomatFehler('Diesem Profil kannst du gerade nicht folgen.');
+        }
         if ($this->folgt($kaeuferId, $anbieterinId)) {
             $this->db->ausfuehren('DELETE FROM automat_folgen WHERE kaeufer_id = ? AND anbieterin_id = ?', [$kaeuferId, $anbieterinId]);
 
@@ -264,10 +288,15 @@ final class Profil
     {
         $sql = 'SELECT b.*, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id) AS herzen,
+                       (SELECT COUNT(*) FROM automat_kommentare c WHERE c.beitrag_id = b.id) AS kommentare,
                        (SELECT COUNT(*) FROM automat_herzen h WHERE h.beitrag_id = b.id AND h.kaeufer_id = ?) AS meins
                 FROM automat_beitraege b JOIN automat_anbieterinnen a ON a.id = b.anbieterin_id
                 WHERE a.aktiv = 1 AND a.alter_status = ?' . ($mitTest ? '' : ' AND a.ist_test = 0');
         $werte = [$kaeuferId ?? 0, Anbieterinnen::ALTER_GEPRUEFT];
+        if ($kaeuferId !== null) {
+            $sql .= ' AND b.anbieterin_id NOT IN (SELECT anbieterin_id FROM automat_blockaden WHERE kaeufer_id = ?)';
+            $werte[] = $kaeuferId;
+        }
         if ($nurGefolgt !== null) {
             $sql .= ' AND b.anbieterin_id IN (SELECT anbieterin_id FROM automat_folgen WHERE kaeufer_id = ?)';
             $werte[] = $nurGefolgt;

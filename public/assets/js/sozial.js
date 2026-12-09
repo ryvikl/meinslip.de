@@ -204,3 +204,8 @@
   document.addEventListener('click', function (e) { if (plus.open && !plus.contains(e.target)) plus.open = false; });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && plus.open) { plus.open = false; plus.querySelector('summary').focus(); } });
 })();
+
+// Drei-Punkte-Menüs: immer nur eines offen, Klick daneben schliesst.
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.mehr[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+});

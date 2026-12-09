@@ -21,6 +21,7 @@ $name = (string) $artikel['pseudonym'];
   <div class="artikel-text">
     <section class="karte">
       <p class="vorzeile"><a href="<?= e('/shop/' . $slug) ?>"><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
+      <?php $mehr = ['art' => 'artikel', 'id' => (int) $artikel['id'], 'zurueck' => '/shop/' . $slug . '/' . (int) $artikel['id']]; require __DIR__ . '/_mehr.php'; ?>
       <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
       <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>
         <span class="marke-klein stand stand--<?= e((string) $artikel['status']) ?>"><?= te('automatshop.status_' . $artikel['status']) ?></span>

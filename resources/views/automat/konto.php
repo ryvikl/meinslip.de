@@ -99,4 +99,14 @@ use MeinSlip\Http\Formularschutz;
 <form method="post" action="/konto/bild/loeschen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatprofil.bild_entfernen') ?></button></form>
 <?php endif; ?>
 <?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?>
+<?php if (!empty($blockiert)): ?>
+<h2 id="blockiert"><?= te('automatgemeinschaft.blockiert_titel') ?></h2>
+<ul class="blockliste karte">
+  <?php foreach ($blockiert as $x): ?>
+  <li><span><?= e((string) $x['pseudonym']) ?></span>
+    <form method="post" action="<?= e('/shop/' . $x['shop_slug'] . '/blockieren') ?>"><?= Formularschutz::feld() ?><input type="hidden" name="an" value="0"><input type="hidden" name="zurueck" value="/konto">
+      <button class="knopf klein zweit" type="submit"><?= te('automatgemeinschaft.freigeben') ?></button></form></li>
+  <?php endforeach; ?>
+</ul>
+<?php endif; ?>
 <form method="post" action="/konto/abmelden" class="knoepfe"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automat.konto_abmelden') ?></button></form>

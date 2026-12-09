@@ -21,6 +21,7 @@ $shop = '/shop/' . $b['shop_slug'];
       <strong><?= e((string) $b['pseudonym']) ?><?= haken($b['verifiziert_am'] ?? null) ?></strong>
     </a>
     <time><?= $wann ?></time>
+    <?php if (!$eigen): $mehr = ['art' => 'beitrag', 'id' => (int) $b['id'], 'zurueck' => $zurueck]; require __DIR__ . '/_mehr.php'; endif; ?>
   </header>
   <?php if (!empty($b['bild'])): ?>
   <div class="beitrag__bild" data-herz-flaeche><img src="<?= e($bildBasis . (int) $b['id']) ?>" alt="" loading="lazy"><span class="beitrag__puls" aria-hidden="true"></span></div>
@@ -28,14 +29,17 @@ $shop = '/shop/' . $b['shop_slug'];
   <div class="beitrag__fuss">
     <?php if ($eigen): ?>
     <span class="beitrag__herz beitrag__herz--zahl"><i aria-hidden="true"></i><b><?= (int) $b['herzen'] ?></b></span>
+    <a class="beitrag__kommentare" href="/beitrag/<?= (int) $b['id'] ?>#kommentare" aria-label="<?= te('automatgemeinschaft.kommentare') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><b><?= (int) ($b['kommentare'] ?? 0) ?></b></a>
     <form method="post" action="/mein-bereich/beitraege/<?= (int) $b['id'] ?>/loeschen"><?= Formularschutz::feld() ?><button class="beitrag__weg" type="submit"><?= te('automatprofil.loeschen') ?></button></form>
     <?php else: ?>
     <form method="post" action="/beitrag/<?= (int) $b['id'] ?>/herz" data-herz>
       <?= Formularschutz::feld() ?><input type="hidden" name="zurueck" value="<?= e($zurueck) ?>">
       <button class="beitrag__herz<?= (int) $b['meins'] > 0 ? ' beitrag__herz--an' : '' ?>" type="submit" aria-label="<?= te('automatprofil.herz') ?>" aria-pressed="<?= (int) $b['meins'] > 0 ? 'true' : 'false' ?>"><i aria-hidden="true"></i><b><?= (int) $b['herzen'] ?></b></button>
     </form>
+    <a class="beitrag__kommentare" href="/beitrag/<?= (int) $b['id'] ?>#kommentare" aria-label="<?= te('automatgemeinschaft.kommentare') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><b><?= (int) ($b['kommentare'] ?? 0) ?></b></a>
     <a class="beitrag__zum" href="<?= e($shop) ?>"><?= te('automatprofil.zum_shop') ?></a>
     <?php endif; ?>
   </div>
   <?php if (trim((string) $b['text']) !== ''): ?><p class="beitrag__text"><a href="<?= e($shop) ?>"><?= e((string) $b['pseudonym']) ?></a> <?= nl2br(e((string) $b['text'])) ?></p><?php endif; ?>
+  <?php if (empty($einzeln) && (int) ($b['kommentare'] ?? 0) > 0): ?><p class="beitrag__alle"><a href="/beitrag/<?= (int) $b['id'] ?>#kommentare"><?= te((int) $b['kommentare'] === 1 ? 'automatgemeinschaft.ein_kommentar' : 'automatgemeinschaft.alle_kommentare', ['anzahl' => (int) $b['kommentare']]) ?></a></p><?php endif; ?>
 </article>

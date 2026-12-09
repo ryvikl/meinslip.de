@@ -19,4 +19,16 @@ use MeinSlip\Http\Formularschutz;
     <div class="knoepfe"><button class="knopf zweit" type="submit"><?= te('automatbereich.passwort_aendern') ?></button></div>
   </form>
 </section>
+<?php if (!empty($blockiert)): ?>
+<section class="abschnitt" id="blockiert">
+  <h2><?= te('automatgemeinschaft.blockiert_titel') ?></h2>
+  <ul class="blockliste karte">
+    <?php foreach ($blockiert as $x): ?>
+    <li><span><?= e(trim((string) ($x['name'] ?? '')) !== '' ? (string) $x['name'] : t('automatshop.kaeufer_nr', ['nr' => (string) (int) $x['id']])) ?></span>
+      <form method="post" action="/mein-bereich/blockieren/<?= (int) $x['id'] ?>"><?= Formularschutz::feld() ?><input type="hidden" name="an" value="0"><input type="hidden" name="zurueck" value="/mein-bereich/einstellungen">
+        <button class="knopf klein zweit" type="submit"><?= te('automatgemeinschaft.freigeben') ?></button></form></li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+<?php endif; ?>
 <form method="post" action="/mein-bereich/abmelden" class="inline"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automatbereich.abmelden') ?></button></form>
