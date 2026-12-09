@@ -288,3 +288,9 @@ a.d-zahl:hover { transform: translateY(-2px); }
   .s-fakten { grid-template-columns: repeat(4, 1fr); }
 }
 .v-kopf + .karte { margin-top: 16px; }
+
+/* --- Artikelstatus: jeder Artikel trägt sein Badge ------------------------- */
+.stand.stand--online { background: #e3f7e8; color: #0b5a23; }
+.stand.stand--reserviert { background: #fff1d6; color: #7a4800; }
+.stand.stand--verkauft { background: #1d1d1f; color: #fff; }
+.stand.stand--entwurf { background: #e8e8ed; color: #424245; }

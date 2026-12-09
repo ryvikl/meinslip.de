@@ -31,7 +31,7 @@ $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/verwaltung.css?v=3">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=4">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
 <body class="<?= $admin !== null ? 'v' : 'v v--gast' ?>">

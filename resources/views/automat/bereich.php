@@ -57,7 +57,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <?php foreach ($artikel as $r): ?>
   <li><a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>">
     <?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
-    <?php if ($r['status'] !== Shop::ONLINE): ?><em><?= te('automatshop.status_' . $r['status']) ?></em><?php endif; ?>
+    <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
     <b><?= e(geld((int) $r['preis_cent'])) ?></b>
   </a></li>
   <?php endforeach; ?>

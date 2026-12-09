@@ -757,3 +757,9 @@ a.glocke-zeile:active { background: rgba(0,0,0,.04); }
 @media (min-width: 734px) { .standort__zeile--zwei { grid-template-columns: 1fr 1fr; } }
 .profil-form .standort { margin-top: 20px; }
 :target { scroll-margin-top: 80px; }
+
+/* --- Artikelstatus: jeder Artikel trägt sein Badge ------------------------- */
+.stand.stand--online { background: #e3f7e8; color: #0b5a23; }
+.stand.stand--reserviert { background: #fff1d6; color: #7a4800; }
+.stand.stand--verkauft { background: #1d1d1f; color: #fff; }
+.stand.stand--entwurf { background: #e8e8ed; color: #424245; }
