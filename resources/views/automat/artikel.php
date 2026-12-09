@@ -4,6 +4,7 @@ use MeinSlip\Http\Formularschutz;
 $slug = (string) $artikel['shop_slug'];
 $hier = '/shop/' . $slug . '/' . (int) $artikel['id'];
 $name = (string) $artikel['pseudonym'];
+$gast = $konto === null && ($anbieterinKonto ?? null) === null;
 ?>
 <p><a href="<?= e('/shop/' . $slug) ?>">← <?= te('automatshop.zurueck_zum_shop') ?></a></p>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
@@ -15,7 +16,7 @@ $name = (string) $artikel['pseudonym'];
       <?php foreach ($bilder as $b): ?><a href="/shop/bild/<?= (int) $b['id'] ?>" target="_blank" rel="noopener"><img src="/shop/bild/<?= (int) $b['id'] ?>" alt=""></a><?php endforeach; ?>
     </div>
     <?php endif; ?>
-    <?php if ($konto === null && $bilder !== []): ?><p class="leise"><?= te('automatshop.fotos_nur_mit_konto') ?></p><?php endif; ?>
+    <?php if ($gast && $bilder !== []): ?><p class="leise"><?= te('automatshop.fotos_nur_mit_konto') ?></p><?php endif; ?>
   </div>
 
   <div class="artikel-text">
@@ -32,12 +33,12 @@ $name = (string) $artikel['pseudonym'];
       <?php if (trim((string) ($artikel['versand'] ?? '')) !== ''): ?><p class="leise"><?= te('automatshop.versand') ?>: <?= e((string) $artikel['versand']) ?></p><?php endif; ?>
     </section>
 
-    <?php if ($konto === null): ?>
+    <?php if ($gast): ?>
     <section class="karte">
       <p><?= te('automatshop.fotos_nur_mit_konto') ?></p>
       <div class="zeile-knoepfe"><a class="knopf klein" href="<?= e('/konto/registrieren?weiter=' . $hier) ?>"><?= te('automatshop.konto_anlegen') ?></a><a class="knopf klein zweit" href="<?= e('/konto/anmelden?weiter=' . $hier) ?>"><?= te('automatshop.anmelden') ?></a></div>
     </section>
-    <?php elseif ($artikel['status'] === 'online'): ?>
+    <?php elseif ($konto !== null && $artikel['status'] === 'online'): ?>
     <section class="karte artikel-kauf">
       <div class="knoepfe">
         <a class="knopf" href="<?= e($hier . '/nachricht?kaufen=1') ?>"><?= te('automatshop.kaufen_anfragen') ?></a>

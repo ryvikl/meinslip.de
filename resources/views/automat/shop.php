@@ -26,7 +26,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
   <a href="<?= e('/shop/' . $slug . '?zeige=bewertungen') ?>"<?= $reiter === 'bewertungen' ? ' aria-current="true"' : '' ?>><?= te('automatwunsch.bewertungen') ?><?= (int) $sterne['anzahl'] > 0 ? ' ' . (int) $sterne['anzahl'] : '' ?></a>
 </nav>
 
-<?php if ($konto === null): ?><p class="leer leer--klein"><?= te('automatshop.fotos_nur_mit_konto') ?> <a href="<?= e('/konto/registrieren?weiter=/shop/' . $slug) ?>"><?= te('automatshop.konto_anlegen') ?></a></p><?php endif; ?>
+<?php if ($konto === null && ($anbieterinKonto ?? null) === null): ?><p class="leer leer--klein"><?= te('automatshop.fotos_nur_mit_konto') ?> <a href="<?= e('/konto/registrieren?weiter=/shop/' . $slug) ?>"><?= te('automatshop.konto_anlegen') ?></a></p><?php endif; ?>
 
 <?php if ($reiter === 'artikel'): ?>
 <?php if ($artikel === []): ?><p class="leer"><?= te('automatshop.shop_leer') ?></p><?php endif; ?>

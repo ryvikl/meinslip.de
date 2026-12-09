@@ -208,7 +208,8 @@ final class ShopRouten
         if ($artikel === null) {
             return Response::text('Nicht gefunden', 404);
         }
-        $scharf = $this->k->kaeufer() !== null;
+        // Scharf sieht, wer ein Konto hat: Käufer wie Anbieterin.
+        $scharf = $this->k->kaeufer() !== null || $this->k->anbieterin() !== null;
         $pfad = Medien::pfad((string) ($scharf ? $bild['datei'] : $bild['vorschau']));
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
