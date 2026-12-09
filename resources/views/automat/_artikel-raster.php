@@ -16,6 +16,7 @@
         <?php if ($r['status'] !== 'online'): ?><span class="artikel-karte__status"><?= te('automatshop.status_' . $r['status']) ?></span><?php endif; ?>
       </span>
       <span class="artikel-karte__titel"><?= e((string) $r['titel']) ?></span>
+      <?php if (($r['ort'] ?? null) !== null): ?><span class="artikel-karte__ort"><?= e((string) $r['ort']) ?><?php if (isset($r['entfernung'])): ?> · <?= te('automatsuche.km', ['anzahl' => (string) max(1, (int) round($r['entfernung']))]) ?><?php endif; ?><?php if (!empty($r['uebergabe'])): ?> · <?= te('automatsuche.uebergabe_kurz') ?><?php endif; ?></span><?php endif; ?>
       <span class="artikel-karte__fuss">
         <b><?= e(geld((int) $r['preis_cent'])) ?></b>
         <?php if (isset($r['pseudonym'])): ?><span><?= e((string) $r['pseudonym']) ?></span><?php endif; ?>
