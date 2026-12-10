@@ -138,6 +138,8 @@ final class Profil
             });
         }
 
+        Fassungen::erzeugen($ergebnis['pfad']);
+
         return ['bild' => basename($ergebnis['pfad']), 'vorschau' => basename($ergebnis['vorschau_pfad'])];
     }
 
@@ -145,6 +147,7 @@ final class Profil
     {
         $pfad = $name === null ? null : Medien::pfad($name);
         if ($pfad !== null) {
+            Fassungen::loeschen($pfad);
             @unlink($pfad);
         }
     }

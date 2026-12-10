@@ -11,9 +11,9 @@
 <ul class="shop-raster">
   <?php foreach ($shops as $s): ?>
   <li><a class="shop-karte" href="<?= e('/shop/' . $s['shop_slug']) ?>">
-    <span class="shop-karte__bild"><?php if ($s['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $s['titelbild'] ?>" alt="" loading="lazy"><?php endif; ?></span>
+    <span class="shop-karte__bild"><?php if ($s['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $s['titelbild'] ?>?g=480" alt="" loading="lazy"><?php endif; ?></span>
     <span class="shop-karte__text<?= !empty($s['profilbild']) ? ' shop-karte__text--bild' : '' ?>">
-      <?php if (!empty($s['profilbild'])): ?><span class="profil__bild profil__bild--klein"><img src="/shop/bild/profil/<?= (int) $s['id'] ?>" alt="" loading="lazy"></span><?php endif; ?>
+      <?php if (!empty($s['profilbild'])): ?><span class="profil__bild profil__bild--klein"><img src="/shop/bild/profil/<?= (int) $s['id'] ?>?g=160" alt="" loading="lazy"></span><?php endif; ?>
       <strong><?= e((string) $s['pseudonym']) ?><?= haken($s['verifiziert_am'] ?? null) ?></strong>
       <span class="leise"><?= te('automatshop.artikel_anzahl', ['anzahl' => (string) (int) $s['online']]) ?></span>
     </span>

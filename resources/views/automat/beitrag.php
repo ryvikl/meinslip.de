@@ -8,7 +8,7 @@ use MeinSlip\Http\Formularschutz;
  */
 $zurueck = '/beitrag/' . (int) $b['id'];
 $bildBasis = '/shop/bild/beitrag/';
-$profilbildUrl = !empty($b['profilbild']) ? '/shop/bild/profil/' . (int) $b['anbieterin_id'] : null;
+$profilbildUrl = !empty($b['profilbild']) ? '/shop/bild/profil/' . (int) $b['anbieterin_id'] . '?g=160' : null;
 $einzeln = true;
 $seit = static function (string $zeit): string {
     $sek = max(0, time() - (int) strtotime($zeit . ' UTC'));
@@ -30,7 +30,7 @@ $seit = static function (string $zeit): string {
       <?php foreach ($kommentare as $c):
           $vonShop = $c['anbieterin_id'] !== null;
           $name = $vonShop ? (string) $c['pseudonym'] : (string) ($c['kaeufer_name'] ?? '');
-          $bild = $vonShop ? (!empty($c['shop_bild']) ? '/shop/bild/profil/' . (int) $c['anbieterin_id'] : null) : (!empty($c['kaeufer_bild']) ? '/kaeufer/bild/' . (int) $c['kaeufer_id'] : null);
+          $bild = $vonShop ? (!empty($c['shop_bild']) ? '/shop/bild/profil/' . (int) $c['anbieterin_id'] . '?g=160' : null) : (!empty($c['kaeufer_bild']) ? '/kaeufer/bild/' . (int) $c['kaeufer_id'] . '?g=160' : null);
           $meiner = (!$vonShop && ($konto ?? null) !== null && (int) $konto['id'] === (int) $c['kaeufer_id']) || ($vonShop && $eigen);
       ?>
       <li id="kommentar-<?= (int) $c['id'] ?>">

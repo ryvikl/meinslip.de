@@ -91,6 +91,29 @@ if (!function_exists('haken')) {
     }
 }
 
+if (!function_exists('bild_g')) {
+    /**
+     * Haengt die gewuenschte Kante an eine Bild-Adresse: 160 fuer kleine
+     * Profilbilder, 480 fuer Kacheln, 960 fuer Beitraege in der Liste.
+     */
+    function bild_g(?string $url, int $kante): ?string
+    {
+        return $url === null ? null : $url . (str_contains($url, '?') ? '&' : '?') . 'g=' . $kante;
+    }
+}
+
+if (!function_exists('bild_quellen')) {
+    /**
+     * Attribute fuer ein grosses Foto: Der Browser waehlt selbst zwischen
+     * 480, 960 und dem Original, je nach Breite und Pixeldichte.
+     */
+    function bild_quellen(string $url, string $sizes): string
+    {
+        return 'src="' . e((string) bild_g($url, 960)) . '" srcset="' . e(bild_g($url, 480) . ' 480w, ' . bild_g($url, 960) . ' 960w, ' . $url . ' 1600w')
+            . '" sizes="' . e($sizes) . '"';
+    }
+}
+
 if (!function_exists('marke')) {
     /** Der Schriftzug mit farbigem zweiten Teil. Produktname, wird nicht uebersetzt. */
     function marke(): string

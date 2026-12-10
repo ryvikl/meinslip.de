@@ -237,6 +237,6 @@ final class AnbieterinProfilRouten
 
         return $pfad === null
             ? Response::text('Nicht gefunden', 404)
-            : Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store']);
+            : Kontext::bildAntwort($pfad, Kontext::BILD_SCHARF);
     }
 }

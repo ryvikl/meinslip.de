@@ -11,7 +11,7 @@ $angemeldet = ($konto ?? null) !== null;
   <div class="wisch__stapel">
     <?php foreach (array_reverse($stapel) as $r): ?>
     <article class="wisch__karte" data-karte data-id="<?= (int) $r['id'] ?>">
-      <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="" draggable="false"><?php endif; ?>
+      <?php if ($r['titelbild'] !== null): ?><img <?= bild_quellen('/shop/bild/' . (int) $r['titelbild'], '(max-width: 560px) 92vw, 440px') ?> alt="" draggable="false"><?php endif; ?>
       <span class="wisch__marke wisch__marke--ja" aria-hidden="true"><?= te('automatprofil.merken') ?></span>
       <span class="wisch__marke wisch__marke--nein" aria-hidden="true"><?= te('automatprofil.weiter') ?></span>
       <div class="wisch__text">

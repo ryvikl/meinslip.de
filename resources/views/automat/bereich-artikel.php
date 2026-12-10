@@ -52,7 +52,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   <label for="fotos"><?= te('automatshop.fotos') ?> <span class="leise"><?= te('automatshop.fotos_hinweis') ?></span></label>
   <?php if ($bilder !== []): ?>
   <ul class="foto-leiste">
-    <?php foreach ($bilder as $b): ?><li><img src="/mein-bereich/artikel-bild/<?= (int) $b['id'] ?>" alt=""><button class="knopf klein zweit" type="submit" form="foto-<?= (int) $b['id'] ?>"><?= te('automatshop.foto_entfernen') ?></button></li><?php endforeach; ?>
+    <?php foreach ($bilder as $b): ?><li><img src="/mein-bereich/artikel-bild/<?= (int) $b['id'] ?>?g=480" alt=""><button class="knopf klein zweit" type="submit" form="foto-<?= (int) $b['id'] ?>"><?= te('automatshop.foto_entfernen') ?></button></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
   <input id="fotos" name="fotos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>

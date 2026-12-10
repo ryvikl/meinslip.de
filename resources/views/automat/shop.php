@@ -6,7 +6,8 @@ use MeinSlip\Http\Formularschutz;
  */
 $slug = (string) $shop['shop_slug'];
 $p = $shop;
-$bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'] : null;
+$bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'] . '?g=480' : null;
+$bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'] . '?g=160' : null;
 ?>
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
@@ -34,7 +35,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 <ul class="kacheln-drei">
   <?php foreach ($artikel as $r): ?>
   <li<?= $r['status'] === 'verkauft' ? ' class="weg"' : '' ?>><a href="<?= e('/shop/' . $slug . '/' . (int) $r['id']) ?>">
-    <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
+    <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>?g=480" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
     <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
     <b><?= e(geld((int) $r['preis_cent'])) ?></b>
   </a></li>
@@ -43,7 +44,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 <?php elseif ($reiter === 'beitraege'): ?>
 <?php if ($beitraege === []): ?><p class="leer"><?= te('automatprofil.keine_beitraege') ?></p><?php endif; ?>
 <div class="strom">
-  <?php foreach ($beitraege as $b): $b += ['pseudonym' => $shop['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/shop/bild/beitrag/'; $profilbildUrl = $bildUrl; $zurueck = '/shop/' . $slug; $eigen = false; require __DIR__ . '/_beitrag.php'; endforeach; ?>
+  <?php foreach ($beitraege as $b): $b += ['pseudonym' => $shop['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/shop/bild/beitrag/'; $profilbildUrl = $bildKlein; $zurueck = '/shop/' . $slug; $eigen = false; require __DIR__ . '/_beitrag.php'; endforeach; ?>
 </div>
 <?php endif; ?>
 

@@ -8,7 +8,8 @@ use MeinSlip\Http\Formularschutz;
  * @var array $artikel @var array $beitraege @var array $zahlen @var string $reiter
  */
 $p = $ich;
-$bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) : null;
+$bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) . '&g=480' : null;
+$bildKlein = bild_g(!empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) : null, 160);
 ?>
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
@@ -48,7 +49,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 </form>
 <?php if ($beitraege === []): ?><p class="leer"><?= te('automatprofil.keine_beitraege_eigen') ?></p><?php endif; ?>
 <div class="strom">
-  <?php foreach ($beitraege as $b): $b += ['pseudonym' => $ich['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/mein-bereich/bild/beitrag/'; $profilbildUrl = $bildUrl; $zurueck = '/timeline'; $eigen = true; require __DIR__ . '/_beitrag.php'; endforeach; ?>
+  <?php foreach ($beitraege as $b): $b += ['pseudonym' => $ich['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/mein-bereich/bild/beitrag/'; $profilbildUrl = $bildKlein; $zurueck = '/timeline'; $eigen = true; require __DIR__ . '/_beitrag.php'; endforeach; ?>
 </div>
 
 <?php elseif ($reiter === 'artikel'): ?>
@@ -56,7 +57,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 <ul class="kacheln-drei">
   <?php foreach ($artikel as $r): ?>
   <li><a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>">
-    <?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
+    <?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>?g=480" alt="<?= e((string) $r['titel']) ?>" loading="lazy"><?php else: ?><span><?= e((string) $r['titel']) ?></span><?php endif; ?>
     <em class="stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></em>
     <b><?= e(geld((int) $r['preis_cent'])) ?></b>
   </a></li>

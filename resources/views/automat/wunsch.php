@@ -7,7 +7,7 @@ $name = (string) $shop['pseudonym'];
 ?>
 <p><a href="<?= e('/shop/' . $slug) ?>">← <?= te('automatshop.zurueck_zum_shop') ?></a></p>
 <section class="nachricht-kopf">
-  <h1 class="chat-kopf"><span class="profil__bild profil__bild--klein"><?php if (!empty($shop['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $shop['id'] ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= te('automatwunsch.anfragen') ?></h1>
+  <h1 class="chat-kopf"><span class="profil__bild profil__bild--klein"><?php if (!empty($shop['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $shop['id'] ?>?g=160" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= te('automatwunsch.anfragen') ?></h1>
   <p class="leise"><?= te('automatwunsch.anfragen_kurz', ['name' => $name]) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>

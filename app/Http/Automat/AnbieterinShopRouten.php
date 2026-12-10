@@ -228,7 +228,7 @@ final class AnbieterinShopRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store']);
+        return Kontext::bildAntwort($pfad, Kontext::BILD_SCHARF);
     }
 
     private function bildLoeschen(array $ich, int $id): Response

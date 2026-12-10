@@ -11,13 +11,13 @@ $sek = max(0, time() - (int) strtotime((string) $s['angelegt_am'] . ' UTC'));
 $wann = $sek < 3600 ? te('automatprofil.vor_min', ['anzahl' => max(1, intdiv($sek, 60))]) : te('automatprofil.vor_std', ['anzahl' => intdiv($sek, 3600)]);
 ?>
 <section class="story" data-story data-weiter="<?= e($weiter) ?>">
-  <img class="story__bild" src="/shop/bild/story/<?= (int) $s['id'] ?>" alt="">
+  <img class="story__bild" <?= bild_quellen('/shop/bild/story/' . (int) $s['id'], '(max-width: 560px) 100vw, 480px') ?> alt="">
   <ol class="story__balken" aria-label="<?= te('automatstory.fortschritt', ['n' => $n, 'anzahl' => $anzahl]) ?>">
     <?php for ($i = 1; $i <= $anzahl; $i++): ?><li<?= $i < $n ? ' class="voll"' : ($i === $n ? ' class="laeuft"' : '') ?>><i></i></li><?php endfor; ?>
   </ol>
   <header class="story__kopf">
     <a href="<?= e('/shop/' . $slug) ?>">
-      <span class="profil__bild profil__bild--klein"><?php if (!empty($shop['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $shop['id'] ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $shop['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
+      <span class="profil__bild profil__bild--klein"><?php if (!empty($shop['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $shop['id'] ?>?g=160" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $shop['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
       <strong><?= e((string) $shop['pseudonym']) ?><?= haken($shop['verifiziert_am'] ?? null) ?></strong>
     </a>
     <time><?= $wann ?></time>

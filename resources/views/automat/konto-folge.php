@@ -20,7 +20,7 @@ use MeinSlip\Http\Formularschutz;
   <?php foreach ($gefolgt as $g): $gn = (string) $g['pseudonym']; $gz = '/shop/' . $g['shop_slug']; ?>
   <li data-name="<?= e(mb_strtolower($gn)) ?>">
     <a class="folge__wer" href="<?= e($gz) ?>">
-      <span class="profil__bild<?= !empty($g['status_text']) ? ' profil__bild--ring' : '' ?>"><?php if (!empty($g['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $g['id'] ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($gn, 0, 1))) ?></b><?php endif; ?></span>
+      <span class="profil__bild<?= !empty($g['status_text']) ? ' profil__bild--ring' : '' ?>"><?php if (!empty($g['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $g['id'] ?>?g=160" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($gn, 0, 1))) ?></b><?php endif; ?></span>
       <span class="folge__text"><strong><?= e($gn) ?><?= haken($g['verifiziert_am'] ?? null) ?></strong><?php if (!empty($g['status_text'])): ?><small><?= e((string) $g['status_text']) ?></small><?php endif; ?></span>
     </a>
     <form method="post" action="<?= e($gz . '/folgen') ?>"><?= Formularschutz::feld() ?><input type="hidden" name="zurueck" value="/konto/folge-ich">
