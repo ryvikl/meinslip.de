@@ -23,6 +23,29 @@ final class KennzahlenTest extends Testfall
         return $id;
     }
 
+    public function testMarktplatzZaehltNurSichtbareShopsUndArtikel(): void
+    {
+        $a = new Anbieterinnen($this->db);
+        $sichtbar = $a->anlegen(['pseudonym' => 'Mila', 'alter_status' => Anbieterinnen::ALTER_GEPRUEFT, 'aktiv' => 1]);
+        $offen = $a->anlegen(['pseudonym' => 'Neu', 'alter_status' => Anbieterinnen::ALTER_OFFEN, 'aktiv' => 1]);
+        $this->db->ausfuehren("UPDATE automat_anbieterinnen SET shop_slug = 'mila' WHERE id = ?", [$sichtbar]);
+        $this->db->ausfuehren("UPDATE automat_anbieterinnen SET shop_slug = 'neu' WHERE id = ?", [$offen]);
+        $shop = new \MeinSlip\Domain\Automat\Shop($this->db);
+        $artikel = ['beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => \MeinSlip\Domain\Automat\Shop::ONLINE];
+        $shop->anlegen($sichtbar, ['titel' => 'Eins'] + $artikel);
+        $shop->anlegen($offen, ['titel' => 'Unsichtbar'] + $artikel);
+        (new \MeinSlip\Domain\Automat\Kaeuferkonten($this->db))->registrieren('kunde@example.invalid', 'geheim-12345', true);
+
+        $m = (new Kennzahlen($this->db))->marktplatz(false);
+
+        self::assertSame(1, $m['mitglieder']);
+        self::assertSame(1, $m['mitglieder_neu']);
+        self::assertSame(1, $m['shops']);
+        self::assertSame(1, $m['shops_offen']);
+        self::assertSame(1, $m['artikel']);
+        self::assertSame(0, $m['unterhaltungen']);
+    }
+
     public function testUebersichtZaehltVerkaeufeNachTagUndLaesstTestdatenWeg(): void
     {
         $a = (new Anbieterinnen($this->db))->anlegen(['pseudonym' => 'Mila', 'alter_status' => Anbieterinnen::ALTER_GEPRUEFT, 'aktiv' => 1]);

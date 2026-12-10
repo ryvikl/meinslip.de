@@ -304,7 +304,8 @@ final class Statistik
             }
         }
 
-        // Trichter des Automaten: wie viele Besucher welche Station erreichen.
+        // Trichter: wie viele Besucher welche Station erreichen. Erst der Marktplatz
+        // (stöbern, Shop ansehen, registrieren), der Automat steht daneben.
         $station = fn (string $bedingung, array $werte = []): int => (int) $this->db->wert(
             "SELECT COUNT(DISTINCT besucher) FROM web_ereignisse WHERE art = 'seite' AND zeit >= ? AND zeit < ? AND {$bedingung}",
             array_merge([$von, $bis], $werte)
@@ -329,6 +330,8 @@ final class Statistik
             'scroll' => $scroll,
             'trichter' => [
                 'start' => $station("pfad = '/'"),
+                'stoebern' => $station("pfad IN ('/shops', '/entdecken', '/timeline', '/suche')"),
+                'shop' => $station("pfad LIKE '/shop/%'"),
                 'kaufen' => $station("pfad IN ('/kaufen', '/automat')"),
                 'code' => $station("pfad = '/s/*'"),
                 'registrieren' => $station("pfad = '/konto/registrieren'"),

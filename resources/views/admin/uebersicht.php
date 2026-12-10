@@ -3,6 +3,7 @@ use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
 /**
  * @var array $zahlen @var array $k @var bool $mitTest @var int $anfragenOffen @var int $bewerbungenOffen
+ * @var array $markt @var int $offenVerifizierung @var int $offenMeldungen
  * @var array $einstellungen @var ?string $vorschauLink @var int $testdaten @var int $konten @var string $umgebung
  */
 $live = $einstellungen['veroeffentlicht'] === '1';
@@ -12,10 +13,14 @@ $differenz = $k['verkauft_30'] - $k['verkauft_davor'];
 $hoch = max(1, max(array_column($k['tage'], 'anzahl')));
 $tagKurz = static fn (string $t): string => (new DateTimeImmutable($t))->format('d.m.');
 $aufgaben = array_values(array_filter([
+    [$markt['shops_offen'], te('automatadmin.dash_aufgabe_shops'), '/admin/anbieterinnen'],
+    [$offenVerifizierung, te('automatadmin.dash_aufgabe_verifizierung'), '/admin/verifizierung'],
+    [$offenMeldungen, te('automatadmin.dash_aufgabe_meldungen'), '/admin/meldungen'],
     [$anfragenOffen, te('automatadmin.dash_aufgabe_anfragen'), '/admin/anfragen'],
     [$bewerbungenOffen, te('automatadmin.dash_aufgabe_bewerbungen'), '/admin/bewerbungen'],
     [$k['entwurf'], te('automatadmin.dash_aufgabe_entwuerfe'), '/admin/stuecke?status=entwurf'],
-    [$k['ungeprueft'], te('automatadmin.dash_aufgabe_ungeprueft'), '/admin/anbieterinnen'],
+    // Neue Shops stehen oben schon, hier nur der Rest.
+    [max(0, $k['ungeprueft'] - $markt['shops_offen']), te('automatadmin.dash_aufgabe_ungeprueft'), '/admin/anbieterinnen'],
 ], static fn (array $a): bool => $a[0] > 0));
 $standortHoch = max(1, max(array_merge([0], array_map(static fn (array $o): int => (int) $o['im_automat'], $k['standorte']))));
 ?>
@@ -30,6 +35,31 @@ $standortHoch = max(1, max(array_merge([0], array_map(static fn (array $o): int 
   </div>
 </header>
 
+<h2 class="d-titel"><?= te('automatadmin.dash_markt') ?></h2>
+<section class="d-kennzahlen d-kennzahlen--gleich">
+  <div class="d-zahl">
+    <span><?= te('automatadmin.dash_mitglieder') ?></span>
+    <strong><?= (int) $markt['mitglieder'] ?></strong>
+    <small><?= te('automatadmin.dash_mitglieder_neu', ['anzahl' => (int) $markt['mitglieder_neu']]) ?></small>
+  </div>
+  <a class="d-zahl" href="/admin/anbieterinnen">
+    <span><?= te('automatadmin.dash_shops') ?></span>
+    <strong><?= (int) $markt['shops'] ?></strong>
+    <small><?= $markt['shops_offen'] > 0 ? te('automatadmin.dash_shops_offen', ['anzahl' => (int) $markt['shops_offen']]) : te('automatadmin.dash_shops_alle_geprueft') ?></small>
+  </a>
+  <a class="d-zahl" href="/admin/artikel">
+    <span><?= te('automatadmin.dash_artikel_online') ?></span>
+    <strong><?= (int) $markt['artikel'] ?></strong>
+    <small><?= te('automatadmin.dash_artikel_neu', ['anzahl' => (int) $markt['artikel_neu']]) ?></small>
+  </a>
+  <div class="d-zahl">
+    <span><?= te('automatadmin.dash_unterhaltungen') ?></span>
+    <strong><?= (int) $markt['unterhaltungen'] ?></strong>
+    <small><?= te('automatadmin.dash_unterhaltungen_aktiv', ['anzahl' => (int) $markt['unterhaltungen_aktiv']]) ?></small>
+  </div>
+</section>
+
+<h2 class="d-titel"><?= te('automatadmin.dash_automat') ?></h2>
 <section class="d-kennzahlen">
   <a class="d-zahl d-zahl--haupt" href="/admin/stuecke?status=verkauft">
     <span><?= te('automatadmin.dash_umsatz') ?></span>
