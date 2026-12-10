@@ -196,15 +196,25 @@ final class AnbieterinProfilRouten
 
     private function beitragAnlegen(Request $a, array $ich): Response
     {
+        // Aus der Timeline gepostet: dorthin zurueck, die Meldung liegt dann auf dem Wurzelpfad.
+        $ausTimeline = ($a->formular['zurueck'] ?? '') === '/timeline';
+        $fertig = function (string $text, string $art = 'ok') use ($ausTimeline): Response {
+            if (!$ausTimeline) {
+                return $this->zurueck(self::W, $text, $art);
+            }
+            Kontext::meldung($text, $art, '/');
+
+            return Response::weiterleitung('/timeline', 303);
+        };
         try {
             $this->profil()->beitragAnlegen((int) $ich['id'], (string) ($a->formular['text'] ?? ''), self::datei('bild'), null, ($a->formular['nur_follower'] ?? '') === '1');
         } catch (AutomatFehler $f) {
-            return $this->zurueck(self::W, $f->getMessage(), 'fehler');
+            return $fertig($f->getMessage(), 'fehler');
         }
 
         $this->k->push('follower', (int) $ich['id'], (string) $ich['pseudonym'], t('automatpush.beitrag'), '/timeline?nur=folge');
 
-        return $this->zurueck(self::W, t('automatprofil.beitrag_online'));
+        return $fertig(t('automatprofil.beitrag_online'));
     }
 
     private function beitragLoeschen(array $ich, int $id): Response

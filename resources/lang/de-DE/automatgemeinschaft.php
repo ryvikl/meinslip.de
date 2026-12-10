@@ -6,8 +6,6 @@ declare(strict_types=1);
 return [
     'kommentare' => 'Kommentare',
     'noch_keine' => 'Noch kein Kommentar. Fang du an.',
-    'ein_kommentar' => '1 Kommentar ansehen',
-    'alle_kommentare' => 'Alle :anzahl Kommentare ansehen',
     'schreiben' => 'Kommentar schreiben',
     'platzhalter' => 'Kommentieren …',
     'senden' => 'Senden',

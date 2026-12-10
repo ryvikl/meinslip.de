@@ -577,10 +577,7 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .strom-kopf { padding: 0 var(--rand) 14px; }
 .strom-kopf h1 { font-size: 30px; letter-spacing: -0.035em; margin: 0; }
 .strom { display: grid; gap: 18px; }
-.strom-seite .strom { gap: 26px; }
 .beitrag { background: var(--weiss); border-radius: 22px; overflow: hidden; }
-.strom-seite .beitrag { border-radius: 0; }
-@media (min-width: 560px) { .strom-seite .beitrag { border-radius: 22px; } }
 .beitrag__kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
 .beitrag__wer { display: flex; align-items: center; gap: 10px; color: var(--tinte) !important; text-decoration: none; font-size: 15px; }
 .beitrag__kopf time { font-size: 13px; color: var(--grau); white-space: nowrap; }
@@ -595,9 +592,8 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .beitrag__herz i { width: 26px; height: 26px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.7-7.5-10.5A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.8c0 5.8-7.5 10.5-7.5 10.5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.7-7.5-10.5A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.8c0 5.8-7.5 10.5-7.5 10.5z'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
 .beitrag__herz--an i { background: #ff2d55; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.5-4.7-7.5-10.5A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.8c0 5.8-7.5 10.5-7.5 10.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.5-4.7-7.5-10.5A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.8c0 5.8-7.5 10.5-7.5 10.5z'/%3E%3C/svg%3E"); }
 .beitrag__herz:active i { transform: scale(.82); }
-.beitrag__zum, .beitrag__weg { font: 600 14px var(--schrift); color: var(--grau) !important; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+.beitrag__weg { font: 600 14px var(--schrift); color: var(--grau) !important; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
 .beitrag__text, .schmal .beitrag__text { margin: 6px 14px 16px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
-.beitrag__text a { color: var(--tinte) !important; font-weight: 700; text-decoration: none; }
 .beitrag__fuss:last-child { padding-bottom: 12px; }
 .strom-mehr { text-align: center; margin-top: 26px; }
 
@@ -767,8 +763,6 @@ a.glocke-zeile:active { background: rgba(0,0,0,.04); }
 /* --- Kommentare, Melden, Blockieren ---------------------------------------- */
 .beitrag__kommentare { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; font-weight: 600; }
 .beitrag__kommentare svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.beitrag__alle { margin: 4px 16px 0; font-size: 14px; }
-.beitrag__alle a { color: #6e6e73; text-decoration: none; }
 .beitrag__kopf .mehr { margin-left: 4px; }
 .strom-zurueck { margin: 0 16px 12px; }
 .kommentare { margin: 8px 16px 40px; }
@@ -810,11 +804,9 @@ a.glocke-zeile:active { background: rgba(0,0,0,.04); }
 .blockliste form { margin: 0; }
 .blockliste .knopf { margin: 0; width: auto; }
 .beitrag { overflow: visible; }
-.beitrag__kopf time { margin-left: auto; }
 div.kommentar__fuss { margin-top: 3px; font-size: 12px; }
 .profil__knoepfe .mehr__blatt form { display: block; flex: none; }
 .profil__knoepfe .mehr summary { width: 44px; height: 44px; }
-.beitrag__fuss .beitrag__kommentare { margin: 0 auto 0 18px; }
 
 /* --- Stories --------------------------------------------------------------- */
 .story-leiste { display: flex; gap: 14px; margin: 0 0 14px; padding: 6px var(--rand) 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -1062,13 +1054,6 @@ html.als-app .plus__app { display: none !important; }
 .profil__knoepfe .mehr summary { width: 40px; height: 40px; border-radius: 11px; background: rgba(0,0,0,.07); color: var(--tinte); }
 .folge-liste__zeile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--weiss); }
 
-/* --- Timeline: Beiträge sichtbar voneinander trennen ---------------------- */
-.strom-mehr { padding: 0 var(--rand); }
-@media (max-width: 559px) {
-  .strom-seite .strom { gap: 0; border-bottom: 8px solid #ececef; }
-  .strom-seite .beitrag { border-top: 8px solid #ececef; padding: 6px 0 10px; }
-}
-@media (min-width: 560px) { .strom-seite .beitrag { border: 1px solid var(--linie); } }
 .schmal .profil .profil__oben + * { margin-top: 16px; }
 
 /* --- Folge ich: eigene Liste mit Suche und Knopf je Profil ----------------- */
@@ -1093,3 +1078,67 @@ html.als-app .plus__app { display: none !important; }
 .neuer-beitrag + .strom, .neuer-beitrag + .leer { margin-top: 18px; }
 .profil__knoepfe .knopf { padding-left: 10px; padding-right: 10px; }
 .schmal form.karte > .knopf + .leise { margin-top: 12px; }
+
+/* --- Beitrag: Bild links, rechts Name, Text, Medien und Zeichen ----------- */
+.beitrag { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 14px 14px 8px; }
+.beitrag__gesicht { position: relative; z-index: 1; align-self: start; display: block; border-radius: 50%; }
+.beitrag .profil__bild--klein { width: 40px; height: 40px; }
+.beitrag__kopf { justify-content: flex-start; gap: 8px; min-height: 22px; padding: 0; }
+.beitrag__wer { min-width: 0; }
+.beitrag__wer strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beitrag__kopf time { font-size: 14px; }
+.beitrag__ziel { color: inherit !important; text-decoration: none; }
+.beitrag__kopf .mehr { margin: -8px -6px -8px auto; }
+.beitrag__text, .schmal .beitrag__text { margin: 1px 0 0; font-size: 15px; line-height: 1.4; }
+.beitrag__bild, .beitrag__zu { margin-top: 10px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.07); }
+.beitrag__bild img { max-height: 520px; }
+.beitrag__marke { margin: 8px 0 0; }
+.beitrag__fuss { justify-content: flex-start; gap: 18px; padding: 4px 0 0; }
+.beitrag__fuss:last-child { padding-bottom: 0; }
+.beitrag__herz, .beitrag__kommentare { min-height: 38px; gap: 5px; color: #3a3a3c !important; font-size: 14px; font-weight: 400; }
+.beitrag__herz b, .beitrag__kommentare b { font-weight: 400; }
+.beitrag__herz i { width: 22px; height: 22px; }
+.beitrag__kommentare svg { width: 21px; height: 21px; stroke-width: 1.7; }
+.beitrag__loeschen { margin-left: auto !important; }
+/* Die ganze Karte führt zum Beitrag; alles Bedienbare liegt darüber. */
+.beitrag--link .beitrag__ziel::after { content: ""; position: absolute; inset: 0; }
+.beitrag--link .beitrag__wer, .beitrag--link .mehr, .beitrag--link .beitrag__fuss > *, .beitrag--link video, .beitrag--link .beitrag__zu a, .beitrag--link .beitrag__video-gast a { position: relative; z-index: 1; }
+.beitrag--link .mehr[open] { z-index: 5; }
+
+/* --- Timeline: eine Liste mit feinen Linien ------------------------------- */
+.strom-seite .strom { gap: 0; background: var(--weiss); border-radius: 22px; }
+.strom-seite .beitrag { border-radius: 0; background: none; }
+.strom-seite .beitrag + .beitrag { border-top: 1px solid var(--linie); }
+.strom-mehr { padding: 0 var(--rand); }
+.strom-hinweis { margin: 0 var(--rand) 12px; }
+.strom-kopf { padding-bottom: 12px; }
+.posten-zeile { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: inherit !important; text-decoration: none; }
+.posten-zeile .profil__bild--klein { width: 40px; height: 40px; }
+.posten-zeile span:last-child { display: grid; line-height: 1.3; font-size: 15px; }
+.posten-zeile em { font-style: normal; color: var(--grau); }
+@media (max-width: 559px) {
+  .strom-seite--liste { background: var(--weiss); padding-top: 14px; padding-bottom: 28px; }
+  .strom-seite--liste .strom { border-radius: 0; border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); }
+  .strom-seite--liste .beitrag { padding-left: 16px; padding-right: 16px; }
+  .strom-seite--liste .posten-zeile { border-top: 1px solid var(--linie); }
+}
+@media (min-width: 560px) {
+  .strom-seite .strom, .posten-zeile { background: var(--weiss); border: 1px solid var(--linie); border-radius: 22px; }
+  .posten-zeile { margin-bottom: 12px; }
+}
+
+/* --- Blatt zum Posten ------------------------------------------------------ */
+.blatt { width: 100%; max-width: 560px; max-height: none; margin: 8px auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--weiss); color: var(--tinte); height: calc(100dvh - 8px); overflow: auto; }
+.blatt::backdrop { background: rgba(0,0,0,.38); }
+.blatt__form { margin: 0; }
+.blatt__kopf { position: sticky; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--linie); background: var(--weiss); }
+.blatt__kopf h2 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+.blatt__zu { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: var(--tinte); font: 400 16px var(--schrift); cursor: pointer; }
+.blatt__kopf .knopf { justify-self: end; width: auto; margin: 0; }
+.blatt__feld { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 16px; }
+.blatt__feld .profil__bild--klein { width: 40px; height: 40px; }
+.blatt__feld strong { display: block; font-size: 15px; }
+.blatt__feld textarea { display: block; width: 100%; min-height: 96px; margin: 2px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none !important; outline: 0; resize: none; font: 400 16px/1.4 var(--schrift); color: var(--tinte); field-sizing: content; }
+.blatt__werkzeug { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.blatt__werkzeug .datei-knopf { margin: 0; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (min-width: 560px) { .blatt { margin: auto; height: auto; min-height: 320px; border-radius: 22px; } }
