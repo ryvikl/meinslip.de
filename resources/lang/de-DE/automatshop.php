@@ -24,7 +24,7 @@ return [
     'status_reserviert' => 'Reserviert',
     'status_verkauft' => 'Verkauft',
     'status_entwurf' => 'Entwurf',
-    'fotos_nur_mit_konto' => 'Fotos siehst du scharf, sobald du angemeldet bist.',
+    'fotos_nur_mit_konto' => 'Scharfe Fotos, Beiträge und Bewertungen siehst du, sobald du angemeldet bist.',
     'konto_anlegen' => 'Kostenloses Konto anlegen',
     'anmelden' => 'Anmelden',
     'kaufen_anfragen' => 'Kaufen anfragen',

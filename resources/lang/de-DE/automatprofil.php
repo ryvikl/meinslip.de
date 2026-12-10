@@ -133,6 +133,8 @@ return [
     'nachricht' => 'Nachricht',
     'fuer_dich' => 'Für dich',
     'timeline_leer' => 'Noch ist es hier still. Die ersten Beiträge kommen bald.',
+    'timeline_gast_titel' => 'Beiträge gibt es nur mit Konto',
+    'timeline_gast' => 'Melde dich an und sieh, was die Anbieterinnen gerade posten.',
     'timeline_leer_folge' => 'Du folgst noch niemandem, oder dort gibt es noch nichts Neues.',
     'shops_ansehen' => 'Shops ansehen',
     'aeltere' => 'Ältere Beiträge',

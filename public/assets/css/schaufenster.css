@@ -1186,3 +1186,10 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .zuschnitt .zuschnitt__zoom { display: block; width: min(100% - 64px, 300px); margin: 24px auto 0 !important; }
 .zuschnitt__zoom input { width: 100%; min-height: 32px; padding: 0; accent-color: #fff; }
 .zuschnitt__hinweis { margin: 10px 16px 24px; text-align: center; font-size: 14px; color: rgba(255,255,255,.7); }
+
+/* Timeline ohne Konto: Einladung statt Beiträge */
+.strom-gast { padding: 48px var(--rand, 22px); }
+.strom-gast p { margin: 0 0 8px; }
+.strom-gast strong { color: var(--tinte); font-size: 18px; }
+.strom-gast__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px !important; }
+.strom-gast__knoepfe .knopf { width: auto; margin: 0; }
