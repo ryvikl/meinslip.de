@@ -32,5 +32,12 @@ use MeinSlip\Http\Formularschutz;
   </ul>
 </section>
 <?php endif; ?>
+<section class="abschnitt" id="verbindungen">
+  <h2><?= te('automatapi.titel') ?></h2>
+  <div class="karte">
+    <p><?= te('automatapi.kurz') ?></p>
+    <div class="knoepfe"><a class="knopf zweit" href="/mein-bereich/verbindungen"><?= te('automatapi.einrichten') ?></a></div>
+  </div>
+</section>
 <?php require __DIR__ . '/_seiten-liste.php'; ?>
 <form method="post" action="/mein-bereich/abmelden" class="inline"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automatbereich.abmelden') ?></button></form>
