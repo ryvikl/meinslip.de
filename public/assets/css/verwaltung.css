@@ -308,6 +308,9 @@ a.d-zahl:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .sofort__stand--laeuft::before { animation: none; } }
 .knoepfe > .sofort__stand { margin-top: 0; }
 .sofort__marke { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+/* In einer Häkchen-Zeile gehört die Marke neben den Text, nicht in die schmale Spalte des Kästchens. */
+.haken > .sofort__marke { grid-column: 2; justify-self: start; margin-left: 0; white-space: nowrap; }
+.sofort__marke { white-space: nowrap; }
 .sofort__marke--ok { background: #e3f7e8; color: #0b5a23; }
 .sofort__marke--fehler { background: #ffecef; color: #a3122e; }
 .sofort-fehler { box-shadow: 0 0 0 2px #d6245a !important; }
