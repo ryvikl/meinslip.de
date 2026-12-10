@@ -123,6 +123,8 @@ return [
     'offline_nehmen' => 'Offline nehmen',
     'online_stellen' => 'Online stellen',
     'speichern_und_weiter' => 'Speichern',
+    'artikel_bearbeiten' => 'Artikel bearbeiten',
+    'artikel_eigen_hinweis' => 'Das ist dein Artikel. So sehen ihn Käufer.',
     'zurueck_zum_bereich' => 'Zurück zu Mein Bereich',
     'shop_artikel' => 'Shop-Artikel',
     'admin_artikel_hinweis' => 'Alle Artikel aus den Shops. „Offline nehmen“ setzt einen Artikel zurück auf Entwurf, die Anbieterin sieht das.',

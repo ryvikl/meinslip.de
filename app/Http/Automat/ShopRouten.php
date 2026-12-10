@@ -201,6 +201,7 @@ final class ShopRouten
             'titel' => $artikel['titel'] . ' · ' . $artikel['pseudonym'] . ' · MeinSlip',
             'artikel' => $artikel,
             'bilder' => $this->shopDb()->bilder($id),
+            'eigen' => $this->k->eigenerShop((int) $artikel['anbieterin_id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }

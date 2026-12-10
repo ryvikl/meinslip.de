@@ -1,6 +1,6 @@
 <?php
 use MeinSlip\Http\Formularschutz;
-/** @var array $artikel @var array $bilder @var ?array $meldung @var ?array $konto */
+/** @var array $artikel @var array $bilder @var ?array $meldung @var ?array $konto @var bool $eigen */
 $slug = (string) $artikel['shop_slug'];
 $hier = '/shop/' . $slug . '/' . (int) $artikel['id'];
 $name = (string) $artikel['pseudonym'];
@@ -33,7 +33,16 @@ $gast = $konto === null && ($anbieterinKonto ?? null) === null;
       <?php if (trim((string) ($artikel['versand'] ?? '')) !== ''): ?><p class="leise"><?= te('automatshop.versand') ?>: <?= e((string) $artikel['versand']) ?></p><?php endif; ?>
     </section>
 
-    <?php if ($gast): ?>
+    <?php if ($eigen ?? false): ?>
+    <?php /* Der eigene Artikel: bearbeiten statt anfragen. */ ?>
+    <section class="karte artikel-kauf">
+      <div class="knoepfe">
+        <a class="knopf" href="/mein-bereich/artikel/<?= (int) $artikel['id'] ?>"><?= te('automatshop.artikel_bearbeiten') ?></a>
+        <a class="knopf zweit" href="/mein-bereich/shop"><?= te('automatplus.verwalten') ?></a>
+      </div>
+      <p class="leise"><?= te('automatshop.artikel_eigen_hinweis') ?></p>
+    </section>
+    <?php elseif ($gast): ?>
     <section class="karte">
       <p><?= te('automatshop.fotos_nur_mit_konto') ?></p>
       <div class="zeile-knoepfe"><a class="knopf klein" href="<?= e('/konto/registrieren?weiter=' . $hier) ?>"><?= te('automatshop.konto_anlegen') ?></a><a class="knopf klein zweit" href="<?= e('/konto/anmelden?weiter=' . $hier) ?>"><?= te('automatshop.anmelden') ?></a></div>
