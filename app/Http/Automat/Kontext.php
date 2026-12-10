@@ -218,7 +218,8 @@ final class Kontext
 
         $this->reichweiteZaehlen($status);
 
-        return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+        // Rating: Kennzeichen fuer Erwachsenenangebote, das Jugendschutzfilter auswerten.
+        return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow', 'Rating' => 'RTA-5042-1996-1400-1577-RTA']);
     }
 
     /**
