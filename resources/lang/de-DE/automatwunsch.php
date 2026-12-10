@@ -8,6 +8,7 @@ return [
     'meine' => 'Meine Wünsche',
     'zum_konto' => 'Mein Konto',
     'erklaerung' => 'Käufer beschreiben, was sie sich von dir wünschen. Du nennst deinen Preis oder lehnst ab. Bezahlung und Versand klärt ihr im Chat.',
+    'kurz' => 'Wunsch',
     'anfragen' => 'Wunsch anfragen',
     'anfragen_kurz' => 'Sag :name, was du dir vorstellst.',
     'was' => 'Was wünschst du dir?',

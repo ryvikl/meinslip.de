@@ -213,7 +213,7 @@ final class ProfilRouten
         try {
             [, $uid] = (new Wuensche($this->k->db()))->anfragen((int) $konto['id'], (int) $shop['id'], (string) $a->eingabe('text', ''), (string) $a->eingabe('tragedauer', ''), (string) $a->eingabe('budget', ''));
         } catch (AutomatFehler $f) {
-            return self::sagen($ziel . '#wunsch', $f->getMessage(), 'fehler');
+            return self::sagen($ziel . '/wunsch', $f->getMessage(), 'fehler');
         }
         $this->k->push('anbieterin', (int) $shop['id'], (string) $konto['name'], t('automatpush.wunsch'), '/mein-bereich/wuensche');
 
