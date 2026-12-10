@@ -3,7 +3,7 @@ use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Domain\Automat\Zeit;
 use MeinSlip\Http\Formularschutz;
 /** @var array $liste @var ?string $filter @var array $standorte @var int $standortFilter */
-$klasse = ['entwurf' => 'warn', 'im_automat' => 'gut', 'verkauft' => '', 'archiviert' => ''];
+$klasse = ['entwurf' => 'warn', 'eingegangen' => 'warn', 'im_automat' => 'gut', 'verkauft' => '', 'archiviert' => ''];
 ?>
 <div class="zeile" style="justify-content:space-between"><h1><?= te('automatadmin.anbieterin_stuecke') ?></h1><a class="knopf klein" href="/admin/stuecke/neu"><?= te('automatadmin.stuecke_neues_stueck') ?></a></div>
 <nav class="zeile" aria-label="<?= te('automatadmin.stuecke_filter') ?>" style="margin-bottom:12px">
@@ -28,7 +28,7 @@ $klasse = ['entwurf' => 'warn', 'im_automat' => 'gut', 'verkauft' => '', 'archiv
 <tr>
   <td><input type="checkbox" name="i[]" value="<?= (int) $s['id'] ?>" form="druck" aria-label="<?= te('automatadmin.etikett_drucken_label', ['nummer' => (string) $s['artikelnummer']]) ?>" style="width:20px;height:20px"></td>
   <td><a href="/admin/stuecke/<?= (int) $s['id'] ?>"><?= e((string) $s['artikelnummer']) ?></a><?php if ((int) $s['ist_test']): ?> <span class="marke-klein test"><?= te('automatadmin.anbieterin_test') ?></span><?php endif; ?><?php if ($s['standort_name'] || $s['fach']): ?><br><span class="leise"><?= e((string) ($s['standort_name'] ?? '')) ?><?php if ($s['fach']): ?> · <?= te('automatadmin.stuecke_fach') ?> <?= e((string) $s['fach']) ?><?php endif; ?></span><?php endif; ?></td>
-  <td><?= e((string) $s['pseudonym']) ?><?php if ($s['alter_status'] !== 'geprueft'): ?><br><span class="marke-klein schlecht"><?= te('automatadmin.stuecke_nicht_geprueft') ?></span><?php endif; ?></td>
+  <td><?= e((string) $s['pseudonym']) ?><?php if (!empty($s['artikel_titel'])): ?><br><a class="leise" href="/mitarbeiter/scan/<?= (int) $s['id'] ?>"><?= e((string) $s['artikel_titel']) ?></a><?php endif; ?><?php if ($s['alter_status'] !== 'geprueft'): ?><br><span class="marke-klein schlecht"><?= te('automatadmin.stuecke_nicht_geprueft') ?></span><?php endif; ?></td>
   <td><?= trim((string) $s['nachricht_text']) !== '' ? 'Text' : '' ?><?= trim((string) $s['nachricht_text']) !== '' && $s['audio_datei'] ? ' + ' : '' ?><?= $s['audio_datei'] ? 'Audio' : '' ?><?= !Stuecke::hatInhalt($s) ? '<span class="marke-klein schlecht">leer</span>' : '' ?></td>
   <td><span class="marke-klein <?= $klasse[$s['status']] ?? '' ?>"><?= e(Stuecke::STATUS[$s['status']] ?? $s['status']) ?></span></td>
   <td><?= $s['eingeloest_am'] ? e(Zeit::anzeigen((string) $s['eingeloest_am'])) : '–' ?></td>

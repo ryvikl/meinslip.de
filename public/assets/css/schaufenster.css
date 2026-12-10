@@ -1445,3 +1445,11 @@ html.als-app .nur-browser { display: none !important; }
 .werkzeugliste li { padding: 8px 0; }
 .werkzeugliste li + li { border-top: 1px solid #e8e8ed; }
 .werkzeugliste code { font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* Automat: Kennzeichnung am Artikel und gesperrte Medien fuer Gaeste. */
+.automat-marke { background: var(--tinte); color: #fff; text-decoration: none; }
+.video-gesperrt { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; font-weight: 600; }
+.video-gesperrt span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tinte); color: #fff; }
+.scan-knopf { width: 100%; min-height: 64px; font-size: 19px; }
+.automat-qr svg { width: 220px; height: 220px; display: block; margin: 12px auto; background: #fff; }
+@media print { body:has(.automat-qr) * { visibility: hidden !important; } .automat-qr, .automat-qr * { visibility: visible !important; } .automat-qr { position: fixed; inset: 0 auto auto 0; } .automat-qr svg { width: 120mm; height: 120mm; margin: 0; } }

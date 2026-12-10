@@ -244,4 +244,9 @@ return [
     'menue_seiten' => 'Seiten',
     'menue_start' => 'Startseite',
     'menue_mehr' => 'Seiten und Rechtliches',
+    'nachricht_gast_titel' => 'Bilder und Videos siehst du mit Konto',
+    'nachricht_gast_text' => 'Text und Sprachnachricht sind für dich offen. Die Bilder und Videos von :name zeigen wir nur registrierten Nutzern scharf. Das Konto kostet nichts.',
+    'nachricht_bild_alt' => 'Bild :nr von :name',
+    'nachricht_bild_gesperrt_alt' => 'Verwischtes Bild. Mit Konto siehst du es scharf.',
+    'nachricht_video_gesperrt' => 'Video ansehen: bitte registrieren',
 ];

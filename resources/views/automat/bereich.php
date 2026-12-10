@@ -70,7 +70,7 @@ $bildKlein = bild_g(!empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' 
 <ul class="liste-stuecke">
 <?php foreach ($stuecke as $s): ?>
   <li class="karte">
-    <a href="/mein-bereich/stuecke/<?= (int) $s['id'] ?>"><strong><?= e((string) $s['artikelnummer']) ?></strong></a>
+    <a href="/mein-bereich/stuecke/<?= (int) $s['id'] ?>"><strong><?= e((string) $s['artikelnummer']) ?></strong></a><?php if (!empty($s['artikel_titel'])): ?> <?= e((string) $s['artikel_titel']) ?><?php endif; ?>
     <span class="leise"> · <?= e(Stuecke::STATUS[$s['status']] ?? $s['status']) ?><?= $s['standort_name'] ? ' · ' . e((string) $s['standort_name']) : '' ?></span>
     <br>
     <?php if ($s['eingeloest_am'] !== null): ?><span class="marke-klein gut"><?= te('automatbereich.nachricht_geoeffnet') ?></span>

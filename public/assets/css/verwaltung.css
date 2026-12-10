@@ -364,3 +364,4 @@ a.d-zahl:hover { transform: translateY(-2px); }
   table.als-karten tr.ganz td::before { display: none; }
   table.als-karten tbody tr:hover td { background: none; }
 }
+

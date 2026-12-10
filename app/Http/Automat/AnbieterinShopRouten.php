@@ -11,6 +11,7 @@ use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Shop;
+use MeinSlip\Domain\Automat\Stuecke;
 use MeinSlip\Http\Formularschutz;
 
 /**
@@ -36,6 +37,9 @@ final class AnbieterinShopRouten
         $router->post($w . '/artikel/{id}', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->speichern($a, $ich, (int) $p['id'])));
         $router->post($w . '/artikel/{id}/status', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->status($a, $ich, (int) $p['id'])));
         $router->post($w . '/artikel/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->loeschen($ich, (int) $p['id'])));
+        $router->post($w . '/artikel/{id}/automat', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->automatAnmelden($a, $ich, (int) $p['id'])));
+        $router->post($w . '/artikel/{id}/automat-zurueck', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->automatZurueck($ich, (int) $p['id'])));
+        $router->get($w . '/stuecke/{id}/etikett', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->etikett($ich, (int) $p['id'])));
         $router->get($w . '/artikel-bild/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->bild($ich, (int) $p['id'])));
         $router->post($w . '/artikel-bild/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->bildLoeschen($ich, (int) $p['id'])));
 
@@ -114,7 +118,8 @@ final class AnbieterinShopRouten
             'ich' => $ich,
             'slug' => $this->shop()->slugFuer((int) $ich['id']),
             'basis' => $this->k->basisUrl(),
-            'artikel' => $this->shop()->artikelVon((int) $ich['id']),
+            'artikel' => $artikel = $this->shop()->artikelVon((int) $ich['id']),
+            'automat' => (new Stuecke($this->k->db()))->zuArtikeln(array_map(static fn (array $r): int => (int) $r['id'], $artikel)),
             'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::ANBIETERIN, (int) $ich['id']),
         ]);
     }
@@ -134,8 +139,56 @@ final class AnbieterinShopRouten
             'artikel' => $artikel,
             'w' => $w,
             'bilder' => $artikel === null ? [] : $this->shop()->bilder((int) $artikel['id']),
+            'stueck' => $artikel === null ? null : (new Stuecke($this->k->db()))->zuArtikel((int) $artikel['id']),
+            'automaten' => (new \MeinSlip\Domain\Automat\Standorte($this->k->db()))->sichtbare($this->k->istVorschau() || (int) ($ich['ist_test'] ?? 0) === 1),
             'fehler' => $fehler,
         ], $fehler === null ? 200 : 422);
+    }
+
+    // --- Automat -------------------------------------------------------------------------
+
+    /** Meldet den Artikel fuer den Automaten an und fuehrt gleich zur Nachricht samt Etikett. */
+    private function automatAnmelden(Request $a, array $ich, int $id): Response
+    {
+        $artikel = $this->eigenerArtikel($ich, $id);
+        if ($artikel === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        try {
+            $stueck = (new Stuecke($this->k->db()))->ausArtikel($artikel, (int) $a->eingabe('standort_id', '0'));
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::W . '/artikel/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return $this->zurueck(self::W . '/stuecke/' . $stueck, t('automatbereich.automat_angemeldet'));
+    }
+
+    private function automatZurueck(array $ich, int $id): Response
+    {
+        $stuecke = new Stuecke($this->k->db());
+        $stueck = $this->eigenerArtikel($ich, $id) === null ? null : $stuecke->zuArtikel($id);
+        if ($stueck === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        try {
+            $stuecke->zurueckziehen((int) $stueck['id'], (int) $ich['id']);
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::W . '/artikel/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return $this->zurueck(self::W . '/artikel/' . $id, t('automatbereich.automat_zurueckgezogen'));
+    }
+
+    /** Das Etikett zum Ausdrucken: Der QR-Code kommt an den Artikel, bevor er zu uns geht. */
+    private function etikett(array $ich, int $id): Response
+    {
+        $s = (new Stuecke($this->k->db()))->finden($id);
+        if ($s === null || (int) $s['anbieterin_id'] !== (int) $ich['id']) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $html = $this->k->ansicht->rendern('admin.etiketten', ['liste' => [$s + ['url' => $this->k->basisUrl() . '/s/' . $s['code']]]]);
+
+        return Response::html($html, 200, ['Cache-Control' => 'no-store']);
     }
 
     private function speichern(Request $a, array $ich, ?int $id): Response

@@ -124,6 +124,7 @@ final class Medien
         $pfad = self::pfad((string) $medium['datei']);
         if ($pfad !== null) {
             @unlink($pfad);
+            @unlink($pfad . '.unscharf.jpg');
         }
     }
 
@@ -132,6 +133,36 @@ final class Medien
         foreach ($this->zuStueck($stueckId) as $m) {
             $this->loeschen((int) $m['id']);
         }
+    }
+
+    /**
+     * Stark verwischte Fassung eines Bildes fuer Gaeste. Sie wird einmal
+     * gerechnet und daneben abgelegt. Aus 24 Pixeln Breite laesst sich
+     * nichts zuruckrechnen, deshalb ist das mehr als ein Weichzeichner.
+     */
+    public static function unscharf(string $original): ?string
+    {
+        $ziel = $original . '.unscharf.jpg';
+        if (is_file($ziel)) {
+            return $ziel;
+        }
+        $roh = @file_get_contents($original);
+        $bild = $roh === false ? false : @imagecreatefromstring($roh);
+        if ($bild === false) {
+            return null;
+        }
+        $b = imagesx($bild);
+        $h = imagesy($bild);
+        $klein = imagescale($bild, 24, max(1, (int) round(24 * $h / max(1, $b))));
+        $gross = $klein === false ? false : imagescale($klein, 480, max(1, (int) round(480 * $h / max(1, $b))), IMG_BICUBIC);
+        if ($gross === false) {
+            return null;
+        }
+        for ($i = 0; $i < 6; $i++) {
+            imagefilter($gross, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+
+        return imagejpeg($gross, $ziel, 70) ? $ziel : null;
     }
 
     public static function pfad(string $name): ?string

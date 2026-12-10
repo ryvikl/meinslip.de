@@ -63,6 +63,40 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 <?php endforeach; ?>
 
 <?php if ($artikel !== null): ?>
+<section class="abschnitt" id="automat">
+  <h2><?= te('automatbereich.automat_titel') ?></h2>
+  <div class="karte">
+  <?php if (($stueck ?? null) === null): ?>
+    <p><?= te('automatbereich.automat_text') ?></p>
+    <ol class="anleitung">
+      <li><?= te('automatbereich.automat_schritt_1') ?></li>
+      <li><?= te('automatbereich.automat_schritt_2') ?></li>
+      <li><?= te('automatbereich.automat_schritt_3') ?></li>
+    </ol>
+    <?php if (($automaten ?? []) === []): ?>
+    <p class="leise"><?= te('automatbereich.automat_keiner') ?></p>
+    <?php else: ?>
+    <form method="post" action="/mein-bereich/artikel/<?= (int) $artikel['id'] ?>/automat"><?= Formularschutz::feld() ?>
+      <label for="standort_id"><?= te('automatbereich.automat_welcher') ?></label>
+      <select id="standort_id" name="standort_id" required>
+        <?php foreach ($automaten as $o): ?><option value="<?= (int) $o['id'] ?>"><?= e((string) $o['name']) ?></option><?php endforeach; ?>
+      </select>
+      <div class="knoepfe"><button class="knopf zweit" type="submit"><?= te('automatbereich.automat_anmelden') ?></button></div>
+    </form>
+    <?php endif; ?>
+  <?php else: ?>
+    <p><span class="marke-klein automat-marke"><?= te('automatbereich.automat_marke') ?> · <?= te('automatbereich.stueck_status_' . $stueck['status']) ?></span><?= $stueck['standort_name'] ? ' ' . e((string) $stueck['standort_name']) : '' ?></p>
+    <p class="leise"><?= te('automatbereich.stueck_hinweis_' . $stueck['status']) ?></p>
+    <div class="zeile-knoepfe">
+      <a class="knopf klein zweit" href="/mein-bereich/stuecke/<?= (int) $stueck['id'] ?>"><?= te('automatbereich.automat_nachricht') ?></a>
+      <a class="knopf klein zweit" href="/mein-bereich/stuecke/<?= (int) $stueck['id'] ?>/etikett" target="_blank" rel="noopener"><?= te('automatbereich.automat_etikett') ?></a>
+      <?php if ($stueck['status'] === \MeinSlip\Domain\Automat\Stuecke::ENTWURF): ?>
+      <form method="post" action="/mein-bereich/artikel/<?= (int) $artikel['id'] ?>/automat-zurueck"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatbereich.automat_zurueck') ?></button></form>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+  </div>
+</section>
 <form method="post" action="/mein-bereich/artikel/<?= (int) $artikel['id'] ?>/loeschen" class="nach-karte"><?= Formularschutz::feld() ?>
   <button class="knopf klein zweit" type="submit" data-frage="<?= te('automatshop.frage_artikel_loeschen') ?>" onclick="return confirm(this.dataset.frage)"><?= te('automatshop.artikel_loeschen') ?></button>
 </form>

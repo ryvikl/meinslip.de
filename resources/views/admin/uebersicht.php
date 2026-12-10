@@ -18,6 +18,7 @@ $aufgaben = array_values(array_filter([
     [$offenMeldungen, te('automatadmin.dash_aufgabe_meldungen'), '/admin/meldungen'],
     [$anfragenOffen, te('automatadmin.dash_aufgabe_anfragen'), '/admin/anfragen'],
     [$bewerbungenOffen, te('automatadmin.dash_aufgabe_bewerbungen'), '/admin/bewerbungen'],
+    [$zahlen['eingegangen'] ?? 0, te('automatadmin.dash_aufgabe_eingegangen'), '/admin/stuecke?status=eingegangen'],
     [$k['entwurf'], te('automatadmin.dash_aufgabe_entwuerfe'), '/admin/stuecke?status=entwurf'],
     // Neue Shops stehen oben schon, hier nur der Rest.
     [max(0, $k['ungeprueft'] - $markt['shops_offen']), te('automatadmin.dash_aufgabe_ungeprueft'), '/admin/anbieterinnen'],

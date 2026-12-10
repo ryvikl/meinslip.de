@@ -20,12 +20,15 @@ use MeinSlip\Core\Database;
 final class Stuecke
 {
     public const ENTWURF = 'entwurf';
+    /** Bei uns angekommen und gegengescannt, aber noch nicht im Automaten. */
+    public const EINGEGANGEN = 'eingegangen';
     public const IM_AUTOMAT = 'im_automat';
     public const VERKAUFT = 'verkauft';
     public const ARCHIVIERT = 'archiviert';
 
     public const STATUS = [
         self::ENTWURF => 'Entwurf',
+        self::EINGEGANGEN => 'Angekommen',
         self::IM_AUTOMAT => 'Im Automaten',
         self::VERKAUFT => 'Verkauft',
         self::ARCHIVIERT => 'Archiviert',
@@ -60,6 +63,7 @@ final class Stuecke
     public function alle(?string $status = null, ?int $standortId = null): array
     {
         $sql = 'SELECT s.*, a.pseudonym, a.alter_status, o.name AS standort_name, (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
+                (SELECT r.titel FROM automat_artikel r WHERE r.id = s.artikel_id) AS artikel_titel,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id) AS anfragen,
                 (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id AND q.erledigt = 0) AS anfragen_offen
                 FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
@@ -77,11 +81,35 @@ final class Stuecke
         return $this->db->alle($sql . ' ORDER BY s.id DESC', $werte);
     }
 
+    /**
+     * Was an diesen Automaten unterwegs ist, angekommen ist oder drin liegt.
+     *
+     * @param list<int> $standortIds
+     * @return list<array<string,mixed>>
+     */
+    public function fuerStandorte(array $standortIds): array
+    {
+        if ($standortIds === []) {
+            return [];
+        }
+
+        return $this->db->alle(
+            'SELECT s.id, s.artikelnummer, s.status, s.standort_id, s.preis_cent, a.pseudonym, o.name AS standort_name,
+             (SELECT r.titel FROM automat_artikel r WHERE r.id = s.artikel_id) AS artikel_titel
+             FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
+             LEFT JOIN automat_standorte o ON o.id = s.standort_id
+             WHERE s.status IN (?, ?, ?) AND s.standort_id IN (' . implode(',', array_fill(0, count($standortIds), '?')) . ')
+             ORDER BY s.id DESC',
+            array_merge([self::ENTWURF, self::EINGEGANGEN, self::IM_AUTOMAT], array_map('intval', $standortIds))
+        );
+    }
+
     /** @return array<string,mixed>|null */
     public function finden(int $id): ?array
     {
         return $this->db->eine(
             'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv, o.name AS standort_name,
+             (SELECT r.titel FROM automat_artikel r WHERE r.id = s.artikel_id) AS artikel_titel,
              (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
              FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
              LEFT JOIN automat_standorte o ON o.id = s.standort_id WHERE s.id = ?',
@@ -98,6 +126,7 @@ final class Stuecke
 
         return $this->db->eine(
             'SELECT s.*, a.pseudonym, a.alter_status, a.vorstellung, a.aktiv AS anbieterin_aktiv, o.name AS standort_name,
+             (SELECT r.titel FROM automat_artikel r WHERE r.id = s.artikel_id) AS artikel_titel,
              (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
              FROM automat_stuecke s JOIN automat_anbieterinnen a ON a.id = s.anbieterin_id
              LEFT JOIN automat_standorte o ON o.id = s.standort_id WHERE s.code = ?',
@@ -148,8 +177,8 @@ final class Stuecke
     public function vonAnbieterin(int $anbieterinId): array
     {
         return $this->db->alle(
-            'SELECT s.id, s.artikelnummer, s.status, s.eingeloest_am, s.im_automat_am, s.nachricht_text, s.audio_datei, s.ist_test,
-             o.name AS standort_name,
+            'SELECT s.id, s.artikelnummer, s.status, s.eingeloest_am, s.im_automat_am, s.nachricht_text, s.audio_datei, s.ist_test, s.artikel_id,
+             o.name AS standort_name, (SELECT r.titel FROM automat_artikel r WHERE r.id = s.artikel_id) AS artikel_titel,
              (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl,
              (SELECT COUNT(*) FROM automat_anfragen q WHERE q.stueck_id = s.id) AS anfragen
              FROM automat_stuecke s LEFT JOIN automat_standorte o ON o.id = s.standort_id
@@ -168,7 +197,7 @@ final class Stuecke
     public static function anbieterinDarfBearbeiten(array $stueck, int $anbieterinId): bool
     {
         return (int) $stueck['anbieterin_id'] === $anbieterinId
-            && $stueck['status'] === self::ENTWURF
+            && in_array($stueck['status'], [self::ENTWURF, self::EINGEGANGEN], true)
             && $stueck['eingeloest_am'] === null;
     }
 
@@ -271,6 +300,7 @@ final class Stuecke
         if ($geaendert !== 1) {
             return false;
         }
+        $this->artikelVerkauft($id);
         $this->protokollieren($id, 'eingeloest');
 
         return true;
@@ -280,6 +310,144 @@ final class Stuecke
     public static function gehoert(array $stueck, ?int $kaeuferId): bool
     {
         return $kaeuferId !== null && $stueck['eingeloest_am'] !== null && (int) ($stueck['kaeufer_id'] ?? 0) === $kaeuferId;
+    }
+
+    // --- Artikel aus dem Shop im Automaten -----------------------------------
+
+    /**
+     * Die Anbieterin meldet einen ihrer Artikel fuer einen Automaten an. Es
+     * entsteht ein Stueck mit eigenem QR-Code; der Artikel bleibt, wie er ist.
+     * Der Automat steht damit fest: Dessen Mitarbeiter nehmen das Stueck an.
+     *
+     * @param array<string,mixed> $artikel
+     */
+    public function ausArtikel(array $artikel, int $standortId): int
+    {
+        if ($this->db->wert('SELECT COUNT(*) FROM automat_standorte WHERE id = ? AND aktiv = 1', [$standortId]) == 0) {
+            throw new AutomatFehler('Bitte einen Automaten auswählen.');
+        }
+        if ((string) $artikel['status'] === Shop::VERKAUFT) {
+            throw new AutomatFehler('Verkaufte Artikel gehen nicht mehr in den Automaten.');
+        }
+        if ($this->zuArtikel((int) $artikel['id']) !== null) {
+            throw new AutomatFehler('Dieser Artikel ist schon für den Automaten angemeldet.');
+        }
+
+        return $this->db->einfuegen('automat_stuecke', [
+            'anbieterin_id' => (int) $artikel['anbieterin_id'],
+            'artikel_id' => (int) $artikel['id'],
+            'standort_id' => $standortId,
+            'artikelnummer' => $this->naechsteArtikelnummer(),
+            'preis_cent' => (int) $artikel['preis_cent'],
+            'code' => $this->eindeutigerCode(),
+            'nachricht_text' => '',
+            'notiz_intern' => '',
+            'status' => self::ENTWURF,
+            'ist_test' => (int) ($artikel['ist_test'] ?? 0),
+            'angelegt_am' => Zeit::jetzt(),
+        ]);
+    }
+
+    /** Das laufende Stueck zu einem Artikel. Archivierte zaehlen nicht. @return array<string,mixed>|null */
+    public function zuArtikel(int $artikelId): ?array
+    {
+        return $this->zuArtikeln([$artikelId])[$artikelId] ?? null;
+    }
+
+    /**
+     * @param list<int> $artikelIds
+     * @return array<int,array<string,mixed>> Artikel-ID => Stueck
+     */
+    public function zuArtikeln(array $artikelIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $artikelIds))));
+        if ($ids === []) {
+            return [];
+        }
+        $zeilen = $this->db->alle(
+            'SELECT s.id, s.artikel_id, s.artikelnummer, s.status, s.code, s.standort_id, s.nachricht_text, s.audio_datei, o.name AS standort_name,
+             (SELECT COUNT(*) FROM automat_medien m WHERE m.stueck_id = s.id) AS medien_anzahl
+             FROM automat_stuecke s LEFT JOIN automat_standorte o ON o.id = s.standort_id
+             WHERE s.status <> ? AND s.artikel_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY s.id ASC',
+            array_merge([self::ARCHIVIERT], $ids)
+        );
+        $aus = [];
+        foreach ($zeilen as $z) {
+            $aus[(int) $z['artikel_id']] = $z;
+        }
+
+        return $aus;
+    }
+
+    /** Solange das Stueck noch bei der Anbieterin liegt, kann sie es zurueckziehen. */
+    public function zurueckziehen(int $id, int $anbieterinId): void
+    {
+        $geaendert = $this->db->ausfuehren(
+            'UPDATE automat_stuecke SET status = ? WHERE id = ? AND anbieterin_id = ? AND status = ? AND artikel_id IS NOT NULL',
+            [self::ARCHIVIERT, $id, $anbieterinId, self::ENTWURF]
+        )->rowCount();
+        if ($geaendert !== 1) {
+            throw new AutomatFehler('Das Stück ist schon bei uns angekommen und lässt sich nicht mehr zurückziehen.');
+        }
+        $this->protokollieren($id, 'zurueckgezogen');
+    }
+
+    /** Der Admin hat das Stueck in der Hand und scannt es gegen. */
+    public function eingangBestaetigen(int $id): void
+    {
+        $geaendert = $this->db->ausfuehren(
+            'UPDATE automat_stuecke SET status = ?, eingegangen_am = ? WHERE id = ? AND status = ?',
+            [self::EINGEGANGEN, Zeit::jetzt(), $id, self::ENTWURF]
+        )->rowCount();
+        if ($geaendert !== 1) {
+            throw new AutomatFehler('Der Eingang lässt sich nur für angemeldete Stücke bestätigen.');
+        }
+        $this->protokollieren($id, 'eingegangen');
+    }
+
+    /** Legt das Stueck in einen Automaten. Es gelten die Regeln von statusSetzen(). */
+    public function einlegen(int $id, int $standortId): void
+    {
+        if ($this->db->wert('SELECT COUNT(*) FROM automat_standorte WHERE id = ?', [$standortId]) == 0) {
+            throw new AutomatFehler('Unbekannter Automat.');
+        }
+        $stueck = $this->finden($id) ?? throw new AutomatFehler('Stück nicht gefunden.');
+        if (!in_array($stueck['status'], [self::ENTWURF, self::EINGEGANGEN, self::IM_AUTOMAT], true)) {
+            throw new AutomatFehler('Dieses Stück ist verkauft oder archiviert.');
+        }
+        $this->db->transaktion(function () use ($id, $standortId): void {
+            $this->db->ausfuehren('UPDATE automat_stuecke SET standort_id = ? WHERE id = ?', [$standortId, $id]);
+            $this->statusSetzen($id, self::IM_AUTOMAT);
+        });
+        $this->protokollieren($id, 'eingelegt');
+    }
+
+    /**
+     * Der erste Scan eines Stuecks aus dem Automaten heisst: Es wurde gekauft.
+     * Auch hier entscheidet der UPDATE mit Bedingung, wer der Erste war.
+     */
+    public function alsVerkauftMerken(int $id): bool
+    {
+        $jetzt = Zeit::jetzt();
+        $geaendert = $this->db->ausfuehren(
+            'UPDATE automat_stuecke SET status = ?, verkauft_am = CASE WHEN verkauft_am IS NULL THEN ? ELSE verkauft_am END WHERE id = ? AND status = ?',
+            [self::VERKAUFT, $jetzt, $id, self::IM_AUTOMAT]
+        )->rowCount();
+        if ($geaendert !== 1) {
+            return false;
+        }
+        $this->artikelVerkauft($id);
+        $this->protokollieren($id, 'verkauft');
+
+        return true;
+    }
+
+    private function artikelVerkauft(int $stueckId): void
+    {
+        $this->db->ausfuehren(
+            'UPDATE automat_artikel SET status = ?, geaendert_am = ? WHERE id = (SELECT artikel_id FROM automat_stuecke WHERE id = ?)',
+            [Shop::VERKAUFT, Zeit::jetzt(), $stueckId]
+        );
     }
 
     public function protokollieren(int $stueckId, string $art): void

@@ -314,7 +314,7 @@ final class OeffentlicheRouten
     {
         $ziel = (string) $a->eingabe('weiter', '/konto');
 
-        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/stuecke|/folge-ich|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht|/wunsch)?)$#', $ziel) ? $ziel : '/konto';
+        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/stuecke|/folge-ich|/nachrichten(/\d{1,10})?)?|mitarbeiter(/(automat|scan)/\d{1,10})?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht|/wunsch)?)$#', $ziel) ? $ziel : '/konto';
     }
 
     private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response
@@ -519,6 +519,7 @@ final class OeffentlicheRouten
         return $this->k->seite('automat.konto', [
             'titel' => 'Mein Konto · MeinSlip',
             'konto' => $konto,
+            'mitarbeiter' => MitarbeiterRouten::automatenVon($this->k) !== null,
             'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->vonKaeufer((int) $konto['id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
@@ -590,6 +591,13 @@ final class OeffentlicheRouten
         return $konto === null ? null : (int) $konto['id'];
     }
 
+    /**
+     * Die Seite hinter dem QR-Code. Sie ist offen: Text und Sprachnachricht
+     * sieht und hoert jeder, der den Code in der Hand hat. Bilder und Videos
+     * gibt es scharf nur mit Konto, Gaeste sehen sie verwischt.
+     *
+     * Der erste Scan eines Stuecks aus dem Automaten heisst: verkauft.
+     */
     private function stueckSeite(Request $a, string $code): Response
     {
         if (!$this->k->istSichtbar()) {
@@ -600,53 +608,47 @@ final class OeffentlicheRouten
         if ($stueck === null) {
             return $this->k->seite('automat.code', ['zustand' => 'unbekannt'], 404);
         }
+        // Wer diesen Automaten befuellt, scannt zum Nachverfolgen, nicht zum
+        // Lesen — und sein Scan darf das Stueck nie als verkauft markieren.
+        $personal = in_array((int) ($stueck['standort_id'] ?? 0), MitarbeiterRouten::automatenVon($this->k) ?? [], true);
+        if ($personal && $a->eingabe('ansehen') !== '1') {
+            return Response::weiterleitung(MitarbeiterRouten::W . '/scan/' . (int) $stueck['id']);
+        }
+        if (!Stuecke::einloesbar($stueck)) {
+            return $this->k->seite('automat.code', ['stueck' => $stueck, 'code' => (string) $stueck['code'], 'konto' => $this->k->kaeufer(), 'zustand' => 'gesperrt'], 404);
+        }
 
         $stuecke = new Stuecke($this->k->db());
-        $daten = ['stueck' => $stueck, 'code' => (string) $stueck['code'], 'konto' => $this->k->kaeufer()];
-
-        if (Stuecke::gehoert($stueck, $this->kaeuferId())) {
-            $stuecke->protokollieren((int) $stueck['id'], 'erneut_geoeffnet');
-
-            return $this->nachrichtSeite($a, $stueck);
+        $id = (int) $stueck['id'];
+        $echt = !$personal && $this->k->admin() === null && !Statistik::istBot((string) $a->kopfzeile('user-agent'));
+        if ($echt) {
+            $kaeuferId = $this->kaeuferId();
+            if ($kaeuferId !== null && $stueck['eingeloest_am'] === null) {
+                // Das erste Konto, das scannt, behaelt das Stueck unter "Meine Stücke".
+                $stuecke->einloesen($id, $kaeuferId);
+                $stueck = $this->stueck($code) ?? $stueck;
+            } elseif (!$stuecke->alsVerkauftMerken($id)) {
+                $stuecke->protokollieren($id, Stuecke::gehoert($stueck, $kaeuferId) ? 'erneut_geoeffnet' : 'aufgerufen');
+            }
         }
 
-        if ($stueck['eingeloest_am'] !== null) {
-            $stuecke->protokollieren((int) $stueck['id'], 'bereits_eingeloest');
-
-            return $this->k->seite('automat.code', $daten + ['zustand' => 'eingeloest'], 410);
-        }
-
-        if (!Stuecke::einloesbar($stueck)) {
-            return $this->k->seite('automat.code', $daten + ['zustand' => 'gesperrt'], 404);
-        }
-
-        $stuecke->protokollieren((int) $stueck['id'], 'aufgerufen');
-
-        return $this->k->seite('automat.code', $daten + ['zustand' => 'bereit']);
+        return $this->nachrichtSeite($a, $stueck);
     }
 
+    /** Frueher wurde per Knopf eingeloest. Alte Seiten landen einfach wieder auf dem Stueck. */
     private function oeffnen(Request $a, string $code): Response
     {
-        if (!$this->k->istSichtbar()) {
-            return $this->bald();
-        }
         $stueck = $this->stueck($code);
-        if ($stueck === null) {
-            return $this->k->seite('automat.code', ['zustand' => 'unbekannt'], 404);
-        }
-        $ziel = '/s/' . $stueck['code'];
-        $kaeuferId = $this->kaeuferId();
 
-        if ($kaeuferId === null) {
-            return Response::weiterleitung('/konto/registrieren?weiter=' . rawurlencode($ziel), 303);
-        }
-        if (!Formularschutz::gueltig($a) || !Stuecke::einloesbar($stueck) || Stuecke::gehoert($stueck, $kaeuferId)) {
-            return Response::weiterleitung($ziel, 303);
-        }
+        return $stueck === null
+            ? $this->k->seite('automat.code', ['zustand' => 'unbekannt'], 404)
+            : Response::weiterleitung('/s/' . $stueck['code'], 303);
+    }
 
-        (new Stuecke($this->k->db()))->einloesen((int) $stueck['id'], $kaeuferId);
-
-        return Response::weiterleitung($ziel, 303);
+    /** Scharf sieht, wer ein Konto hat: Käufer wie Anbieterin. */
+    private function mitKonto(): bool
+    {
+        return $this->k->kaeufer() !== null || $this->k->anbieterin() !== null;
     }
 
     /** @param array<string,mixed> $stueck */
@@ -663,10 +665,20 @@ final class OeffentlicheRouten
             'code' => (string) $stueck['code'],
             'medien' => (new Medien($this->k->db()))->zuStueck((int) $stueck['id']),
             'weitere' => $weitere,
+            'scharf' => $this->mitKonto(),
+            'meins' => Stuecke::gehoert($stueck, $this->kaeuferId()),
             'mehrGezeigt' => $a->eingabe('mehr') === '1',
             'antwortGesendet' => $a->eingabe('antwort') === '1',
             'fehler' => null,
         ], $status);
+    }
+
+    /** Stueck, dessen Seite gerade offen ist: im Automaten oder verkauft, mit Inhalt. */
+    private function offenesStueck(string $code): ?array
+    {
+        $stueck = $this->stueck($code);
+
+        return $stueck !== null && Stuecke::einloesbar($stueck) ? $stueck : null;
     }
 
     /** Stueck nur fuer das Konto, das es eingeloest hat. */
@@ -679,7 +691,7 @@ final class OeffentlicheRouten
 
     private function audio(Request $a, string $code): Response
     {
-        $stueck = $this->eigenesStueck($code);
+        $stueck = $this->offenesStueck($code);
         $pfad = $stueck === null ? null : Audio::pfad($stueck['audio_datei'] ?? null);
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
@@ -693,7 +705,7 @@ final class OeffentlicheRouten
 
     private function medium(Request $a, string $code, int $id): Response
     {
-        $stueck = $this->eigenesStueck($code);
+        $stueck = $this->offenesStueck($code);
         $medium = $stueck === null ? null : (new Medien($this->k->db()))->finden($id);
         if ($medium === null || (int) $medium['stueck_id'] !== (int) $stueck['id']) {
             return Response::text('Nicht gefunden', 404);
@@ -701,6 +713,13 @@ final class OeffentlicheRouten
         $pfad = Medien::pfad((string) $medium['datei']);
         if ($pfad === null) {
             return Response::text('Nicht gefunden', 404);
+        }
+        if (!$this->mitKonto()) {
+            // Gaeste bekommen nur die verwischte Fassung, Videos gar nicht.
+            $unscharf = $medium['art'] === Medien::BILD ? Medien::unscharf($pfad) : null;
+
+            return $unscharf === null ? Response::text('Nicht gefunden', 404)
+                : Response::dateiBereich($unscharf, 'image/jpeg', null, ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
         }
 
         return Response::dateiBereich($pfad, (string) $medium['typ'], $a->kopfzeile('range'), [
