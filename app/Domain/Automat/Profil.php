@@ -410,7 +410,8 @@ final class Profil
      */
     public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20): array
     {
-        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, a.pseudonym, a.shop_slug, a.profilbild, a.ort, a.verifiziert_am,
+        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, r.uebergabe, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
+                       COALESCE(r.ort, a.ort) AS ort,
                        (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
                 FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND a.aktiv = 1 AND a.alter_status = ?" . ($mitTest ? '' : ' AND a.ist_test = 0 AND r.ist_test = 0');

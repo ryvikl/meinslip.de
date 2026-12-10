@@ -631,6 +631,10 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .wisch__text h2 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; color: #fff; }
 .wisch__text p { margin: 4px 0 10px; font-size: 15px; color: #e8e8ed; }
 .wisch__text a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.wisch__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.wisch__tags li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.94); color: #1d1d1f; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.wisch__tags li.gut { background: #e3f7e8; color: #0b5a23; }
+.wisch__tags svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .wisch__marke { position: absolute; top: 26px; padding: 6px 14px; border: 3px solid; border-radius: 12px; font-size: 22px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: 0; }
 .wisch__marke--ja { left: 20px; color: #30d158; transform: rotate(-14deg); opacity: var(--ja, 0); }
 .wisch__marke--nein { right: 20px; color: #ff453a; transform: rotate(14deg); opacity: var(--nein, 0); }

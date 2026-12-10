@@ -16,7 +16,13 @@ $angemeldet = ($konto ?? null) !== null;
       <span class="wisch__marke wisch__marke--nein" aria-hidden="true"><?= te('automatprofil.weiter') ?></span>
       <div class="wisch__text">
         <h2><?= e((string) $r['titel']) ?></h2>
-        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= haken($r['verifiziert_am'] ?? null) ?><?= !empty($r['ort']) ? ' · ' . e((string) $r['ort']) : '' ?></p>
+        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= haken($r['verifiziert_am'] ?? null) ?></p>
+        <?php if (!empty($r['ort']) || !empty($r['uebergabe'])): ?>
+        <ul class="wisch__tags">
+          <?php if (!empty($r['ort'])): ?><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg><span class="versteckt"><?= te('automatsuche.ort') ?>: </span><?= e((string) $r['ort']) ?></li><?php endif; ?>
+          <?php if (!empty($r['uebergabe'])): ?><li class="gut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><?= te('automatsuche.uebergabe_tag') ?></li><?php endif; ?>
+        </ul>
+        <?php endif; ?>
         <a href="<?= e('/shop/' . $r['shop_slug'] . '/' . (int) $r['id']) ?>"><?= te('automatprofil.ansehen') ?></a>
       </div>
     </article>
