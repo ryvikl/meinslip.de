@@ -1088,3 +1088,8 @@ html.als-app .plus__app { display: none !important; }
 .folge form { flex: none; margin: 0; }
 .schmal .folge__knopf { min-height: 34px; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: rgba(0,0,0,.07); color: var(--tinte); font: 600 14px/1 var(--schrift); cursor: pointer; }
 .folge__knopf:active { opacity: .6; }
+
+/* --- Abstände: neuer Beitrag und Liste kleben nicht mehr aneinander -------- */
+.neuer-beitrag + .strom, .neuer-beitrag + .leer { margin-top: 18px; }
+.profil__knoepfe .knopf { padding-left: 10px; padding-right: 10px; }
+.schmal form.karte > .knopf + .leise { margin-top: 12px; }
