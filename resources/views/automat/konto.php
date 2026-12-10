@@ -21,7 +21,7 @@ $mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeuf
   <div><strong><?= te('automatprofil.profilbild') ?></strong><p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p></div>
 </div>
 <?php endif; ?>
-<form method="post" action="/konto/profil" class="karte profil-form">
+<form method="post" action="/konto/profil" class="karte profil-form" data-sichern>
   <?= Formularschutz::feld() ?>
   <?php if (!$mitShop): ?>
   <label for="benutzername"><?= te('automatprofil.benutzername') ?></label>
@@ -69,7 +69,7 @@ $mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeuf
       </div>
     </div>
   </fieldset>
-  <button class="knopf" type="submit"><?= te('automatshop.speichern') ?></button>
+  <button class="knopf" type="submit" data-sichern-knopf><?= te('automatshop.speichern') ?></button>
 </form>
 <?php if (!$mitShop): ?><?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?><?php endif; ?>
 <?php if (!empty($blockiert)): ?>

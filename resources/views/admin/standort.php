@@ -5,7 +5,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 ?>
 <h1><?= $standort === null ? te('automatbereich.neuer_standort') : e((string) $standort['name']) ?></h1>
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
-<form method="post" action="/admin/standorte/<?= $standort === null ? 'neu' : (int) $standort['id'] ?>">
+<form method="post" action="/admin/standorte/<?= $standort === null ? 'neu' : (int) $standort['id'] ?>"<?= $standort === null ? '' : ' data-sichern' ?>>
   <?= Formularschutz::feld() ?>
   <div class="zwei-spalten">
     <section class="karte">
@@ -26,7 +26,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
       <label class="haken"><input type="checkbox" name="aktiv" value="1" <?= !empty($w['aktiv']) ? 'checked' : '' ?>><span><?= te('automatbereich.auf_website_zeigen') ?></span></label>
     </section>
   </div>
-  <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
+  <button class="knopf" type="submit" style="max-width:320px"<?= $standort === null ? '' : ' data-sichern-knopf' ?>><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>
 <?php if ($standort !== null): ?>
 <section class="karte" style="margin-top:24px">

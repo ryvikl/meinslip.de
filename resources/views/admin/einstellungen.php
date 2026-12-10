@@ -1,6 +1,6 @@
 <?php use MeinSlip\Http\Formularschutz; /** @var array $e */ ?>
 <h1><?= te('automatadmin.einstellungen_einstellungen') ?></h1>
-<form method="post" action="/admin/einstellungen">
+<form method="post" action="/admin/einstellungen" data-sichern>
   <?= Formularschutz::feld() ?>
   <div class="zwei-spalten">
     <section class="karte">
@@ -22,5 +22,5 @@
       <textarea id="datenschutz" name="datenschutz" style="min-height:260px"><?= e($e['datenschutz']) ?></textarea>
     </section>
   </div>
-  <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
+  <button class="knopf" type="submit" style="max-width:320px" data-sichern-knopf><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>

@@ -9,7 +9,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
 <h1><?= $anbieterin === null ? te('automatadmin.anbieterin_neu') : e((string) $anbieterin['pseudonym']) ?>
 <?php if ($anbieterin !== null && (int) $anbieterin['ist_test']): ?><span class="marke-klein test"><?= te('automatadmin.anbieterin_test') ?></span><?php endif; ?></h1>
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
-<form method="post" action="/admin/anbieterinnen/<?= $anbieterin === null ? 'neu' : (int) $anbieterin['id'] ?>">
+<form method="post" action="/admin/anbieterinnen/<?= $anbieterin === null ? 'neu' : (int) $anbieterin['id'] ?>"<?= $anbieterin === null ? '' : ' data-sichern' ?>>
   <?= Formularschutz::feld() ?>
   <div class="zwei-spalten">
     <section class="karte">
@@ -35,7 +35,7 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
       <textarea id="kontakt_intern" name="kontakt_intern" maxlength="2000"><?= $v('kontakt_intern') ?></textarea>
     </section>
   </div>
-  <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
+  <button class="knopf" type="submit" style="max-width:320px"<?= $anbieterin === null ? '' : ' data-sichern-knopf' ?>><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>
 <?php if ($anbieterin !== null): ?>
 <section class="karte" style="margin-top:24px" id="zugang">

@@ -294,3 +294,21 @@ a.d-zahl:hover { transform: translateY(-2px); }
 .stand.stand--reserviert { background: #fff1d6; color: #7a4800; }
 .stand.stand--verkauft { background: #1d1d1f; color: #fff; }
 .stand.stand--entwurf { background: #e8e8ed; color: #424245; }
+
+/* Sofort-Speichern: Der Knopf weicht dem Stand, am Feld erscheint kurz eine Marke. */
+.sofort--an [data-sichern-knopf] { display: none; }
+.sofort__stand { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 18px 0 0; color: var(--grau, #6e6e73); font-size: 14px; line-height: 1.4; }
+.sofort__stand::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .45; }
+.sofort__stand--ok { color: #0b5a23; }
+.sofort__stand--fehler { color: #a3122e; }
+.sofort__stand--offen { color: #7a4f00; }
+.sofort__stand--ok::before, .sofort__stand--fehler::before, .sofort__stand--offen::before { opacity: 1; }
+.sofort__stand--laeuft::before { animation: sofort-puls .9s ease-in-out infinite alternate; }
+@keyframes sofort-puls { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sofort__stand--laeuft::before { animation: none; } }
+.knoepfe > .sofort__stand { margin-top: 0; }
+.sofort__marke { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+.sofort__marke--ok { background: #e3f7e8; color: #0b5a23; }
+.sofort__marke--fehler { background: #ffecef; color: #a3122e; }
+.sofort-fehler { box-shadow: 0 0 0 2px #d6245a !important; }
+.nach-karte { display: block; margin-top: 6px; }

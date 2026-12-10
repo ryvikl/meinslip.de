@@ -45,7 +45,7 @@ $ereignisText = ['aufgerufen' => t('automatadmin.ev_aufgerufen'), 'eingeloest' =
 </section>
 <?php endif; ?>
 
-<form method="post" enctype="multipart/form-data" action="/admin/stuecke/<?= $stueck === null ? 'neu' : (int) $stueck['id'] ?>">
+<form method="post" enctype="multipart/form-data" action="/admin/stuecke/<?= $stueck === null ? 'neu' : (int) $stueck['id'] ?>"<?= $stueck === null ? '' : ' data-sichern' ?>>
   <?= Formularschutz::feld() ?>
   <div class="zwei-spalten">
     <section class="karte">
@@ -90,7 +90,7 @@ $ereignisText = ['aufgerufen' => t('automatadmin.ev_aufgerufen'), 'eingeloest' =
       <?php endif; ?>
     </section>
   </div>
-  <button class="knopf" type="submit" style="max-width:320px"><?= te('automatadmin.anbieterin_speichern') ?></button>
+  <button class="knopf" type="submit" style="max-width:320px"<?= $stueck === null ? '' : ' data-sichern-knopf' ?>><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>
 <?php if ($stueck !== null && $stueck['audio_datei']): ?>
 <form method="post" action="/admin/stuecke/<?= (int) $stueck['id'] ?>/audio-loeschen" style="margin-top:10px"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit" data-frage="<?= te('automatadmin.frage_audio_weg') ?>" onclick="return confirm(this.dataset.frage)"><?= te('automatadmin.stueck_audiodatei_entfernen') ?></button></form>
