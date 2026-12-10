@@ -147,6 +147,7 @@ final class ProfilRouten
             'beitraege' => array_slice($beitraege, 0, 20),
             'mehr' => $mehr,
             'nurFolge' => $nurFolge,
+            'meldung' => Kontext::meldungHolen('/'),
             'stories' => $vor > 0 ? [] : (new Stories($this->k->db()))->leiste($this->k->istVorschau(), $konto === null ? null : (int) $konto['id']),
         ]);
     }

@@ -299,3 +299,22 @@ document.addEventListener('click', function (e) {
     }).catch(function () { knopf.hidden = true; });
   });
 })();
+
+// Blatt zum Posten: öffnet über der Seite; ohne Skript führt der Link zum eigenen Bereich.
+(function () {
+  document.addEventListener('click', function (e) {
+    var auf = e.target.closest('[data-blatt-auf]');
+    if (auf) {
+      var blatt = document.getElementById(auf.getAttribute('data-blatt-auf'));
+      if (!blatt || !blatt.showModal) return;
+      e.preventDefault();
+      blatt.showModal();
+      var feld = blatt.querySelector('textarea');
+      if (feld) feld.focus();
+      return;
+    }
+    var zu = e.target.closest('[data-blatt-zu]');
+    if (zu) { zu.closest('dialog').close(); return; }
+    if (e.target.matches && e.target.matches('dialog.blatt')) e.target.close();
+  });
+})();
