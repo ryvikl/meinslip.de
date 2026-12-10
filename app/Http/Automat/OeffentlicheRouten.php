@@ -293,7 +293,7 @@ final class OeffentlicheRouten
     {
         $ziel = (string) $a->eingabe('weiter', '/konto');
 
-        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/stuecke|/folge-ich|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht)?)$#', $ziel) ? $ziel : '/konto';
+        return preg_match('#^/(s/[a-z2-9]{22}|konto(/merkliste|/stuecke|/folge-ich|/nachrichten(/\d{1,10})?)?|shops|shop/[a-z0-9-]{1,80}(/\d{1,10}|/nachricht|/wunsch)?)$#', $ziel) ? $ziel : '/konto';
     }
 
     private function kontoFormular(string $vorlage, Request $a, ?string $fehler = null, int $status = 200): Response

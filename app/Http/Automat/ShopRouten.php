@@ -39,6 +39,7 @@ final class ShopRouten
         $router->get('/shop/bild/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->bild((int) $p['id'])));
         $router->get('/shop/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->shop((string) $p['slug'], $a)));
         $router->get('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'])));
+        $router->get('/shop/{slug}/wunsch', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wunschSeite((string) $p['slug'])));
         $router->get('/shop/{slug}/{id}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->zumChat((string) $p['slug'], (int) $p['id'], $a->eingabe('kaufen') === '1')));
         $router->get('/konto/merkliste', fn (Request $a): Response => $this->sichtbar(fn () => $this->merkliste()));
         $router->post('/shop/{slug}/nachricht', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->schreiben($a, (string) $p['slug'], null)));
@@ -221,6 +222,32 @@ final class ShopRouten
     // --- Schreiben ---------------------------------------------------------------------
 
     /** Nachricht an eine Anbieterin, optional zu einem Artikel oder als Kaufanfrage. */
+    /** Eigene Seite fuer die Wunschbestellung, erreichbar ueber den Knopf im Profil. */
+    private function wunschSeite(string $slug): Response
+    {
+        $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
+        if ($shop === null) {
+            return Response::text('Nicht gefunden', 404);
+        }
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            // Anbieterinnen koennen nichts bestellen, Gaeste melden sich erst an.
+            return Response::weiterleitung($this->k->anbieterin() !== null ? '/shop/' . $slug : '/konto/anmelden?weiter=' . rawurlencode('/shop/' . $slug . '/wunsch'), 303);
+        }
+        if (($ohne = $this->ohneBenutzername($konto)) !== null) {
+            return $ohne;
+        }
+        if (empty($shop['wuensche_an']) || !empty($shop['pause'])) {
+            return Response::weiterleitung('/shop/' . $slug, 303);
+        }
+
+        return $this->k->seite('automat.wunsch', [
+            'titel' => t('automatwunsch.anfragen') . ' · ' . $shop['pseudonym'],
+            'shop' => $shop,
+            'meldung' => Kontext::meldungHolen('/'),
+        ]);
+    }
+
     /**
      * "Nachricht" im Profil fuehrt direkt in die Unterhaltung mit diesem Shop.
      * Sie wird hier angelegt, taucht aber in beiden Postfaechern erst auf,

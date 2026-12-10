@@ -17,6 +17,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
     <button class="knopf klein<?= $folgt ? ' zweit' : '' ?>" type="submit"><?= te($folgt ? 'automatprofil.folge_ich' : 'automatprofil.folgen') ?></button>
   </form>
   <a class="knopf klein zweit" href="<?= e('/shop/' . $slug . '/nachricht') ?>"><?= te('automatprofil.nachricht') ?></a>
+  <?php if (!empty($shop['wuensche_an']) && empty($shop['pause']) && ($konto !== null || ($anbieterinKonto ?? null) === null)): ?><a class="knopf klein zweit" href="<?= e('/shop/' . $slug . '/wunsch') ?>"><?= te('automatwunsch.kurz') ?></a><?php endif; ?>
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
@@ -77,23 +78,5 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 </ul>
 <?php endif; ?>
 
-<?php if ($konto !== null && !empty($shop['wuensche_an']) && empty($shop['pause'])): ?>
-<details class="karte wunsch" id="wunsch">
-  <summary><strong><?= te('automatwunsch.anfragen') ?></strong><span class="leise"><?= te('automatwunsch.anfragen_kurz', ['name' => (string) $shop['pseudonym']]) ?></span></summary>
-  <form method="post" action="<?= e('/shop/' . $slug . '/wunsch') ?>">
-    <?= Formularschutz::feld() ?>
-    <label for="wunsch-text"><?= te('automatwunsch.was') ?></label>
-    <textarea id="wunsch-text" name="text" minlength="10" maxlength="1500" required placeholder="<?= te('automatwunsch.was_platzhalter') ?>"></textarea>
-    <div class="standort__zeile standort__zeile--zwei">
-      <div><label for="tragedauer"><?= te('automatwunsch.tragedauer') ?></label>
-        <select id="tragedauer" name="tragedauer"><?php foreach (\MeinSlip\Domain\Automat\Wuensche::TRAGEDAUER as $t): ?><option><?= e($t) ?></option><?php endforeach; ?></select></div>
-      <div><label for="budget"><?= te('automatwunsch.budget') ?></label>
-        <input id="budget" name="budget" type="text" inputmode="decimal" maxlength="8" placeholder="40"></div>
-    </div>
-    <button class="knopf" type="submit"><?= te('automatwunsch.absenden') ?></button>
-    <p class="leise"><?= te('automatwunsch.hinweis') ?></p>
-  </form>
-</details>
-<?php endif; ?>
 
 </div>
