@@ -1267,3 +1267,26 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .status-blatt__fuss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
 .status-blatt__fuss .knopf { width: auto; margin: 0; }
 .status-blatt__weg { padding: 8px 0; border: 0; background: none; color: var(--grau); font: 500 15px var(--schrift); cursor: pointer; }
+
+/* --- Profil unten wie bei Instagram -----------------------------------------
+ * Reiter, Raster und Beiträge laufen am Handy von Rand zu Rand. Das Raster
+ * zeigt Hochformat, die Beiträge sehen aus wie in der Timeline. */
+.kacheln-drei a { aspect-ratio: 3 / 4; }
+.profil-unten .strom { gap: 0; background: var(--weiss); border-radius: 22px; }
+.profil-unten .beitrag { border-radius: 0; background: none; }
+.profil-unten .beitrag + .beitrag { border-top: 1px solid var(--linie); }
+@media (max-width: 559px) {
+  .profil-unten { margin-left: calc(var(--rand) * -1); margin-right: calc(var(--rand) * -1); }
+  .profil-unten > .reiter { margin-bottom: 0; }
+  .profil-unten .kacheln-drei { gap: 2px; margin-top: 2px; }
+  .profil-unten .kacheln-drei li a { border-radius: 0; }
+  .profil-unten .strom { border-radius: 0; border-bottom: 1px solid var(--linie); }
+  .profil-unten .beitrag { padding-left: 16px; padding-right: 16px; }
+  .profil-unten .posten-zeile { background: var(--weiss); border-bottom: 1px solid var(--linie); }
+  /* Alles, was kein Raster und keine Liste ist, behält seinen Rand. */
+  .profil-unten > .leer, .profil-unten > .liste-stuecke, .profil-unten > .bewertungen, .profil-unten > form, .profil-unten > noscript > form { margin-left: var(--rand); margin-right: var(--rand); }
+  .profil-unten > .liste-stuecke, .profil-unten > .bewertungen, .profil-unten > form { margin-top: 16px; }
+}
+@media (min-width: 560px) {
+  .profil-unten .strom, .profil-unten .posten-zeile { background: var(--weiss); border: 1px solid var(--linie); border-radius: 22px; }
+}

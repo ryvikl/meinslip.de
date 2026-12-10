@@ -22,6 +22,8 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
+<?php // Ab hier über die volle Breite, wie bei Instagram: Reiter, Raster, Beiträge. ?>
+<div class="profil-unten">
 <?php if (empty($gast)): ?>
 <nav class="reiter" id="inhalte" aria-label="<?= te('automatprofil.inhalte') ?>">
   <a href="<?= e('/shop/' . $slug) ?>"<?= $reiter === 'artikel' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.artikel') ?></a>
@@ -45,9 +47,11 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
 </ul>
 <?php elseif ($reiter === 'beitraege'): ?>
 <?php if ($beitraege === []): ?><p class="leer"><?= te('automatprofil.keine_beitraege') ?></p><?php endif; ?>
+<?php if ($beitraege !== []): ?>
 <div class="strom">
   <?php foreach ($beitraege as $b): $b += ['pseudonym' => $shop['pseudonym'], 'shop_slug' => $slug]; $bildBasis = '/shop/bild/beitrag/'; $profilbildUrl = $bildKlein; $zurueck = '/shop/' . $slug; $eigen = false; require __DIR__ . '/_beitrag.php'; endforeach; ?>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php if ($reiter === 'bewertungen'): ?>
@@ -80,6 +84,5 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
-
-
+</div>
 </div>

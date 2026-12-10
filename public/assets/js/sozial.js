@@ -428,9 +428,10 @@ document.addEventListener('click', function (e) {
     var nachmessen = function () { [80, 250, 500, 900].forEach(function (ms) { setTimeout(hoehe, ms); }); };
     document.addEventListener('focusin', nachmessen); document.addEventListener('focusout', nachmessen);
   }
-  // »Status« im Plus-Menü: /mein-bereich#status öffnet das Blatt.
+  // »Status« und »Beitrag« im Plus-Menü: /mein-bereich#status und #neu öffnen ihr Blatt.
   function perAnker() {
-    var blatt = location.hash === '#status' ? document.getElementById('status-blatt') : null;
+    var welches = { '#status': 'status-blatt', '#neu': 'neuer-beitrag' }[location.hash];
+    var blatt = welches ? document.getElementById(welches) : null;
     if (blatt && blatt.showModal && !blatt.open) { oeffnen(blatt); history.replaceState(null, '', location.pathname + location.search); }
   }
   window.addEventListener('hashchange', perAnker); perAnker();

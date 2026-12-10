@@ -5,12 +5,6 @@ $letzte = $beitraege === [] ? 0 : (int) $beitraege[count($beitraege) - 1]['id'];
 // Das Beitrags-Partial belegt $mehr selbst (Drei-Punkte-Menue), darum hier festhalten.
 $weitere = (bool) $mehr;
 $ich = $anbieterinKonto ?? null;
-$ichBild = '';
-if ($ich !== null) {
-    $ichBild = '<span class="profil__bild profil__bild--klein">' . (!empty($ich['profilbild'])
-        ? '<img src="/mein-bereich/bild/profil?v=' . e(substr(md5((string) $ich['profilbild']), 0, 8)) . '&amp;g=160" alt="">'
-        : '<b aria-hidden="true">' . e(mb_strtoupper(mb_substr((string) $ich['pseudonym'], 0, 1))) . '</b>') . '</span>';
-}
 ?>
 <section class="strom-seite strom-seite--liste">
   <header class="strom-kopf">
@@ -31,34 +25,7 @@ if ($ich !== null) {
     <?php endforeach; ?>
   </ul>
   <?php endif; ?>
-  <?php if ($ich !== null): ?>
-  <a class="posten-zeile" href="/mein-bereich#neu" data-blatt-auf="neuer-beitrag">
-    <?= $ichBild ?>
-    <span><strong><?= e((string) $ich['pseudonym']) ?></strong><em><?= te('automatprofil.was_gibts_neues') ?></em></span>
-  </a>
-  <dialog class="blatt" id="neuer-beitrag" aria-labelledby="neuer-beitrag-titel">
-    <form method="post" action="/mein-bereich/beitraege" enctype="multipart/form-data" class="blatt__form">
-      <?= Formularschutz::feld() ?><input type="hidden" name="zurueck" value="/timeline">
-      <header class="blatt__kopf">
-        <button type="button" class="blatt__zu" data-blatt-zu><?= te('automatprofil.abbrechen') ?></button>
-        <h2 id="neuer-beitrag-titel"><?= te('automatprofil.neuer_beitrag') ?></h2>
-        <button class="knopf klein" type="submit"><?= te('automatprofil.posten') ?></button>
-      </header>
-      <div class="blatt__feld">
-        <?= $ichBild ?>
-        <div>
-          <strong><?= e((string) $ich['pseudonym']) ?></strong>
-          <label for="blatt-text" class="versteckt"><?= te('automatprofil.neuer_beitrag') ?></label>
-          <textarea id="blatt-text" name="text" maxlength="1000" rows="3" placeholder="<?= te('automatprofil.was_gibts_neues') ?>"></textarea>
-          <div class="blatt__werkzeug">
-            <label class="datei-knopf"><input type="file" name="bild" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"><span><?= te('automatmedien.foto_oder_video') ?></span></label>
-            <label class="haekchen"><input type="checkbox" name="nur_follower" value="1"> <?= te('automatmedien.nur_follower') ?></label>
-          </div>
-        </div>
-      </div>
-    </form>
-  </dialog>
-  <?php endif; ?>
+  <?php if ($ich !== null): $postenZurueck = '/timeline'; require __DIR__ . '/_neuer-beitrag.php'; endif; ?>
   <?php if (!empty($gast)): ?>
   <div class="leer strom-gast">
     <p><strong><?= te('automatprofil.timeline_gast_titel') ?></strong></p>
