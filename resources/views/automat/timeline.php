@@ -59,7 +59,13 @@ if ($ich !== null) {
     </form>
   </dialog>
   <?php endif; ?>
-  <?php if ($beitraege === []): ?>
+  <?php if (!empty($gast)): ?>
+  <div class="leer strom-gast">
+    <p><strong><?= te('automatprofil.timeline_gast_titel') ?></strong></p>
+    <p><?= te('automatprofil.timeline_gast') ?></p>
+    <p class="strom-gast__knoepfe"><a class="knopf" href="/konto/registrieren?weiter=/timeline"><?= te('automatshop.konto_anlegen') ?></a> <a class="knopf zweit" href="/konto/anmelden?weiter=/timeline"><?= te('automatshop.anmelden') ?></a></p>
+  </div>
+  <?php elseif ($beitraege === []): ?>
   <p class="leer"><?= te($nurFolge ? 'automatprofil.timeline_leer_folge' : 'automatprofil.timeline_leer') ?> <a href="/shops"><?= te('automatprofil.shops_ansehen') ?></a></p>
   <?php endif; ?>
   <?php if ($beitraege !== []): ?>
