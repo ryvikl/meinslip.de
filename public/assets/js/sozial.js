@@ -318,3 +318,27 @@ document.addEventListener('click', function (e) {
     if (e.target.matches && e.target.matches('dialog.blatt')) e.target.close();
   });
 })();
+
+// Teilen: das Blatt des Geräts, sonst landet der Link in der Zwischenablage.
+(function () {
+  function hinweis(text) {
+    var h = document.createElement('p');
+    h.className = 'kurzhinweis'; h.setAttribute('role', 'status'); h.textContent = text;
+    document.body.appendChild(h);
+    setTimeout(function () { h.remove(); }, 2200);
+  }
+  document.addEventListener('click', function (e) {
+    var k = e.target.closest('[data-teilen]');
+    if (!k) return;
+    var url = new URL(k.getAttribute('href'), location.origin).href;
+    if (navigator.share) {
+      e.preventDefault();
+      navigator.share({ title: k.getAttribute('data-titel') || document.title, url: url }).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      e.preventDefault();
+      navigator.clipboard.writeText(url).then(function () { hinweis(k.getAttribute('data-kopiert') || url); }, function () { location.href = url; });
+    }
+  });
+})();

@@ -74,6 +74,8 @@ return [
     'profil_bearbeiten' => 'Profil bearbeiten',
     'ansehen' => 'Ansehen',
     'einstellungen' => 'Einstellungen',
+    'teilen' => 'Profil teilen',
+    'link_kopiert' => 'Link kopiert',
     'status' => 'Status',
     'status_platzhalter' => 'Was gibt es Neues?',
     'status_hinweis' => '(kurz, bis 140 Zeichen)',
