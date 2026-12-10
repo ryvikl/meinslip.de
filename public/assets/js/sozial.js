@@ -265,16 +265,65 @@ document.addEventListener('click', function (e) {
   document.querySelectorAll('details.mehr[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
 });
 
-// Stories blaettern nach sechs Sekunden von selbst weiter. Halten pausiert.
+// Stories blaettern nach sechs Sekunden von selbst weiter.
+// Außen tippen blättert, in der Mitte tippen hält zehn Sekunden an, jeder
+// weitere Tipp (auch auf die Uhr unten links) legt zehn drauf. Gedrückt
+// halten pausiert, solange der Finger liegt.
 (function () {
   var s = document.querySelector('[data-story]');
-  if (!s || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!s) return;
+  // Kein Kontextmenü und keine Bildvorschau beim langen Drücken.
+  s.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  s.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   var rest = 6000, seit = Date.now(), uhr = null, balken = s.querySelector('.laeuft i');
-  function los() { seit = Date.now(); uhr = setTimeout(function () { location.replace(s.dataset.weiter); }, rest); if (balken) balken.style.animationPlayState = 'running'; }
+  function los() { if (uhr !== null) return; seit = Date.now(); uhr = setTimeout(function () { location.replace(s.dataset.weiter); }, rest); if (balken) balken.style.animationPlayState = 'running'; }
   function halt() { if (uhr === null) return; clearTimeout(uhr); uhr = null; rest -= Date.now() - seit; if (balken) balken.style.animationPlayState = 'paused'; }
-  s.addEventListener('pointerdown', halt);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { s.addEventListener(n, function () { if (uhr === null && rest > 0) los(); }); });
-  document.addEventListener('visibilitychange', function () { document.hidden ? halt() : (uhr === null && los()); });
+
+  // Pause auf Zeit
+  var mitte = s.querySelector('[data-story-halt]'), anzeige = s.querySelector('[data-story-uhr]'), zahl = s.querySelector('[data-story-rest]');
+  var pauseBis = 0, takt = null, SCHRITT = 10000, HOECHSTENS = 60000;
+  function zeigen() {
+    var offen = pauseBis - Date.now();
+    if (offen <= 0) { weiter(); return; }
+    zahl.textContent = Math.ceil(offen / 1000);
+  }
+  function weiter() {
+    pauseBis = 0; clearInterval(takt); takt = null;
+    anzeige.hidden = true; s.classList.remove('ist-pause');
+    if (!gedrueckt && !document.hidden) los();
+  }
+  function pause() {
+    halt();
+    var jetzt = Date.now();
+    pauseBis = Math.min(jetzt + HOECHSTENS, Math.max(pauseBis, jetzt) + SCHRITT);
+    anzeige.hidden = false; s.classList.add('ist-pause');
+    if (takt === null) takt = setInterval(zeigen, 200);
+    zeigen();
+  }
+  if (mitte && anzeige) {
+    mitte.hidden = false; s.classList.add('mit-pause');
+    mitte.addEventListener('click', pause);
+    anzeige.addEventListener('click', pause);
+  }
+
+  // Gedrückt halten: pausiert, und das Loslassen blättert dann nicht.
+  var gedrueckt = false, unten = 0, lang = false;
+  s.addEventListener('pointerdown', function () { gedrueckt = true; unten = Date.now(); lang = false; halt(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) {
+    s.addEventListener(n, function () {
+      if (!gedrueckt) return;
+      gedrueckt = false; lang = Date.now() - unten > 350;
+      if (pauseBis === 0 && rest > 0) los();
+    });
+  });
+  s.addEventListener('click', function (e) {
+    if (lang && e.target.closest('.story__seite, [data-story-uhr]')) { e.preventDefault(); e.stopPropagation(); }
+    lang = false;
+  }, true);
+
+  document.addEventListener('visibilitychange', function () { if (document.hidden) halt(); else if (pauseBis === 0) los(); });
   var bild = s.querySelector('.story__bild');
   bild.complete ? los() : bild.addEventListener('load', los);
 })();
@@ -349,18 +398,36 @@ document.addEventListener('click', function (e) {
   }, { passive: false });
 })();
 
-// Blatt zum Posten: öffnet über der Seite; ohne Skript führt der Link zum eigenen Bereich.
+// Blätter (Posten, Status): öffnen über der Seite; ohne Skript führt der Link zum eigenen Bereich.
 (function () {
+  function oeffnen(blatt) {
+    blatt.showModal();
+    if (window.MSSeiteHalten) window.MSSeiteHalten();
+    var feld = blatt.querySelector('textarea');
+    if (feld) { feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length); wachsen(feld); }
+  }
+  // Textfelder, die mit dem Text höher werden.
+  function wachsen(feld) { if (!feld.hasAttribute('data-waechst')) return; feld.style.height = 'auto'; feld.style.height = feld.scrollHeight + 'px'; }
+  document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('textarea[data-waechst]')) wachsen(e.target); });
+  // Mit offener Tastatur zählt die sichtbare Höhe, sonst rutscht der Knopf unter die Tasten.
+  if (window.visualViewport) {
+    var hoehe = function () { document.documentElement.style.setProperty('--sichthoehe', window.visualViewport.height + 'px'); };
+    window.visualViewport.addEventListener('resize', hoehe); hoehe();
+  }
+  // »Status« im Plus-Menü: /mein-bereich#status öffnet das Blatt.
+  function perAnker() {
+    var blatt = location.hash === '#status' ? document.getElementById('status-blatt') : null;
+    if (blatt && blatt.showModal && !blatt.open) { oeffnen(blatt); history.replaceState(null, '', location.pathname + location.search); }
+  }
+  window.addEventListener('hashchange', perAnker); perAnker();
+
   document.addEventListener('click', function (e) {
     var auf = e.target.closest('[data-blatt-auf]');
     if (auf) {
       var blatt = document.getElementById(auf.getAttribute('data-blatt-auf'));
       if (!blatt || !blatt.showModal) return;
       e.preventDefault();
-      blatt.showModal();
-      if (window.MSSeiteHalten) window.MSSeiteHalten();
-      var feld = blatt.querySelector('textarea');
-      if (feld) feld.focus();
+      oeffnen(blatt);
       return;
     }
     var zu = e.target.closest('[data-blatt-zu]');

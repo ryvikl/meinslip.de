@@ -1,6 +1,7 @@
 <?php
 /**
- * Eine Story, bildschirmfuellend. Links und rechts tippen blaettert.
+ * Eine Story, bildschirmfuellend. Links und rechts tippen blaettert, in der
+ * Mitte tippen haelt sie zehn Sekunden an; jeder weitere Tipp legt zehn drauf.
  *
  * @var array $shop @var array $s @var int $n @var int $anzahl
  */
@@ -25,6 +26,8 @@ $wann = $sek < 3600 ? te('automatprofil.vor_min', ['anzahl' => max(1, intdiv($se
   </header>
   <?php if ($zurueck !== null): ?><a class="story__seite story__seite--links" href="<?= e($zurueck) ?>" aria-label="<?= te('automatstory.zurueck') ?>"></a><?php endif; ?>
   <a class="story__seite story__seite--rechts" href="<?= e($weiter) ?>" aria-label="<?= te('automatstory.weiter') ?>"></a>
+  <button type="button" class="story__seite story__seite--mitte" data-story-halt aria-label="<?= te('automatstory.anhalten') ?>" hidden></button>
+  <button type="button" class="story__uhr" data-story-uhr aria-label="<?= te('automatstory.laenger') ?>" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><span data-story-rest></span></button>
   <?php if (!empty($s['text'])): ?><p class="story__text"><?= e((string) $s['text']) ?></p><?php endif; ?>
   <?php if (($konto ?? null) === null && ($anbieterinKonto ?? null) === null): ?><p class="story__gast"><a href="<?= e('/konto/registrieren?weiter=/story/' . $slug) ?>"><?= te('automatstory.scharf_mit_konto') ?></a></p><?php endif; ?>
 </section>
