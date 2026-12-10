@@ -40,7 +40,7 @@ foreach ($punkte as [$ziel, $name, $zahl]) {
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/verwaltung.css?v=6">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=7">
 <script src="/assets/js/verwaltung.js?v=1" defer></script>
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>

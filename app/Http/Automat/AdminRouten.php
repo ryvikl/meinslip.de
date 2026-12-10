@@ -14,6 +14,7 @@ use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\Anfragen;
 use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
+use MeinSlip\Domain\Automat\Betreiber;
 use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Kennzahlen;
@@ -107,6 +108,8 @@ final class AdminRouten
         $router->post($w . '/medien/{id}/loeschen', $this->schreibend(fn (Request $a, array $p): Response => $this->mediumLoeschen((int) $p['id'])));
         $router->get($w . '/medien/{id}', $this->geschuetzt(fn (Request $a, array $p): Response => $this->mediumZeigen($a, (int) $p['id'])));
         $router->get($w . '/stuecke/{id}/audio', $this->geschuetzt(fn (Request $a, array $p): Response => $this->audioHoeren($a, (int) $p['id'])));
+        $router->post($w . '/standorte/{id}/betreiber', $this->schreibend(fn (Request $a, array $p): Response => $this->betreiberZuweisen($a, (int) $p['id'])));
+        $router->post($w . '/standorte/{id}/betreiber/{konto}/entfernen', $this->schreibend(fn (Request $a, array $p): Response => $this->betreiberEntfernen((int) $p['id'], (int) $p['konto'])));
         $router->get($w . '/etiketten', $this->geschuetzt(fn (Request $a): Response => $this->etiketten($a)));
 
         $router->get($w . '/artikel', $this->geschuetzt(fn (Request $a): Response => $this->k->adminSeite('admin.artikel', [
@@ -471,6 +474,7 @@ final class AdminRouten
             'w' => $eingabe ?? $standort ?? ['aktiv' => 1, 'reihenfolge' => 0],
             'fehler' => $fehler,
             'stuecke' => $id === null ? [] : (new Stuecke($this->k->db()))->alle(Stuecke::IM_AUTOMAT, $id),
+            'betreiber' => $id === null ? [] : (new Betreiber($this->k->db()))->vonStandort($id),
         ], $fehler === null ? 200 : 422);
     }
 
@@ -656,6 +660,26 @@ final class AdminRouten
         }
 
         return $this->zurueck(self::WURZEL . '/stuecke/' . $id, 'Neuer Code erzeugt. Das alte Etikett funktioniert nicht mehr, bitte neu drucken.');
+    }
+
+    // --- Betreiber eines Automaten ----------------------------------------------------
+
+    private function betreiberZuweisen(Request $a, int $id): Response
+    {
+        try {
+            (new Betreiber($this->k->db()))->zuweisen($id, (string) $a->eingabe('email', ''));
+        } catch (AutomatFehler $f) {
+            return $this->zurueck(self::WURZEL . '/standorte/' . $id, $f->getMessage(), 'fehler');
+        }
+
+        return $this->zurueck(self::WURZEL . '/standorte/' . $id, 'Mitarbeiter zugewiesen.');
+    }
+
+    private function betreiberEntfernen(int $id, int $konto): Response
+    {
+        (new Betreiber($this->k->db()))->entfernen($id, $konto);
+
+        return $this->zurueck(self::WURZEL . '/standorte/' . $id, 'Mitarbeiter entfernt.');
     }
 
     private function etiketten(Request $a): Response

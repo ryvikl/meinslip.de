@@ -310,4 +310,12 @@ return [
     'stat_e_scroll' => 'Bis :pct % gescrollt',
     'stat_e_aktiv' => ':sekunden s aktiv',
     'stat_e_wut' => 'Wutklick',
+    'dash_aufgabe_eingegangen' => 'Stücke, die angekommen sind und in einen Automaten müssen',
+    'befuellen_link' => 'Befüllen',
+    'betreiber_titel' => 'Mitarbeiter',
+    'betreiber_text' => 'Wer diesen Automaten befüllt. Die Person braucht ein Konto bei MeinSlip und arbeitet dann unter /mitarbeiter.',
+    'betreiber_email' => 'E-Mail des Kontos',
+    'betreiber_zuweisen' => 'Zuweisen',
+    'betreiber_entfernen' => 'Entfernen',
+    'betreiber_keine' => 'Noch niemand. Bis dahin befüllst nur du.',
 ];

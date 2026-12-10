@@ -12,6 +12,15 @@ $id = (int) $stueck['id'];
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 
+<?php if (!empty($stueck['artikel_id'])): ?>
+<div class="karte">
+  <p><strong><?= e((string) ($stueck['artikel_titel'] ?? '')) ?></strong><br><span class="leise"><?= te('automatbereich.stueck_hinweis_' . $stueck['status']) ?></span></p>
+  <div class="zeile-knoepfe">
+    <a class="knopf klein zweit" href="/mein-bereich/stuecke/<?= $id ?>/etikett" target="_blank" rel="noopener"><?= te('automatbereich.automat_etikett') ?></a>
+    <a class="knopf klein zweit" href="/mein-bereich/artikel/<?= (int) $stueck['artikel_id'] ?>#automat"><?= te('automatbereich.automat_zum_artikel') ?></a>
+  </div>
+</div>
+<?php endif; ?>
 <?php if ($bearbeitbar): ?>
 <p class="leise"><?= te('automatbereich.bearbeiten_hinweis') ?></p>
 <form method="post" enctype="multipart/form-data" action="/mein-bereich/stuecke/<?= $id ?>" class="karte" data-sichern>

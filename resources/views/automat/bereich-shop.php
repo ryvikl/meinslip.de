@@ -35,6 +35,7 @@ $ganz = preg_replace('#^https?://#', '', $basis) . $adresse;
       <a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>"><strong><?= e((string) $r['titel']) ?></strong></a>
       <div class="leise"><?= e(geld((int) $r['preis_cent'])) ?></div>
       <span class="marke-klein stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></span>
+      <?php if (isset($automat[(int) $r['id']])): $st = $automat[(int) $r['id']]; ?><a class="marke-klein automat-marke" href="/mein-bereich/stuecke/<?= (int) $st['id'] ?>"><?= te('automatbereich.automat_marke') ?> · <?= te('automatbereich.stueck_status_' . $st['status']) ?></a><?php endif; ?>
       <form method="post" action="/mein-bereich/artikel/<?= (int) $r['id'] ?>/status" class="inline artikel-zeile__knoepfe"><?= Formularschutz::feld() ?>
         <?php if ($r['status'] === Shop::ONLINE): ?>
         <button class="knopf klein zweit" name="status" value="<?= Shop::RESERVIERT ?>"><?= te('automatshop.als_reserviert') ?></button>

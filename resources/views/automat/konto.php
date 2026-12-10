@@ -11,7 +11,7 @@ $mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeuf
   <p class="leise"><?= te('automat.konto_angemeldet_als') ?> <?= e((string) $konto['email']) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a><a class="knopf klein zweit" href="/mein-bereich/verbindungen"><?= te('automatapi.titel') ?></a><?php if (!$mitShop): ?><a class="knopf klein zweit" href="#verkaufen"><?= te('automatshop.eroeffnen_knopf') ?></a><?php endif; ?></p>
+<p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a><a class="knopf klein zweit" href="/mein-bereich/verbindungen"><?= te('automatapi.titel') ?></a><?php if (!empty($mitarbeiter)): ?><a class="knopf klein zweit" href="/mitarbeiter"><?= te('automatmitarbeiter.konto_link') ?></a><?php endif; ?><?php if (!$mitShop): ?><a class="knopf klein zweit" href="#verkaufen"><?= te('automatshop.eroeffnen_knopf') ?></a><?php endif; ?></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
 <?php if ($mitShop): ?>
 <p class="hinweis"><?= te('automatprofil.aus_shop') ?> <a href="/mein-bereich/profil"><?= te('automatprofil.aus_shop_link') ?></a></p>

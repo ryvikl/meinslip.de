@@ -1,6 +1,7 @@
 <?php
 use MeinSlip\Http\Formularschutz;
-/** @var array $medien @var array $stueck @var string $code @var int $weitere @var bool $mehrGezeigt @var bool $antwortGesendet @var ?string $fehler */
+/** @var array $medien @var array $stueck @var string $code @var int $weitere @var bool $mehrGezeigt @var bool $antwortGesendet @var ?string $fehler @var bool $scharf @var bool $meins */
+$weiter = rawurlencode('/s/' . $code);
 $name = (string) $stueck['pseudonym'];
 $text = trim((string) $stueck['nachricht_text']);
 ?>
@@ -20,21 +21,40 @@ $text = trim((string) $stueck['nachricht_text']);
 <?php endif; ?>
 
 <?php $bilder = array_values(array_filter($medien, fn ($m) => $m['art'] === 'bild')); $videos = array_values(array_filter($medien, fn ($m) => $m['art'] === 'video')); ?>
+<?php if (!$scharf && ($bilder !== [] || $videos !== [])): ?>
+<div class="karte">
+  <p style="margin:0 0 6px"><strong><?= te('automat.nachricht_gast_titel') ?></strong></p>
+  <p class="leise" style="margin:0"><?= te('automat.nachricht_gast_text', ['name' => $name]) ?></p>
+  <div class="knoepfe">
+    <a class="knopf" href="/konto/registrieren?weiter=<?= e($weiter) ?>"><?= te('automat.anmelden_kostenlos_registrieren') ?></a>
+    <a class="knopf zweit" href="/konto/anmelden?weiter=<?= e($weiter) ?>"><?= te('automat.code_ich_habe_schon_ein') ?></a>
+  </div>
+</div>
+<?php endif; ?>
 <?php if ($bilder !== []): ?>
-<div class="galerie">
-  <?php foreach ($bilder as $i => $m): ?>
-  <a href="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>" target="_blank" rel="noopener"><img src="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>" alt="Bild <?= $i + 1 ?> von <?= e($name) ?>" loading="lazy"></a>
+<div class="galerie<?= $scharf ? '' : ' galerie--gesperrt' ?>">
+  <?php foreach ($bilder as $i => $m): $quelle = '/s/' . e($code) . '/medien/' . (int) $m['id']; ?>
+  <?php if ($scharf): ?>
+  <a href="<?= $quelle ?>" target="_blank" rel="noopener"><img src="<?= $quelle ?>" alt="<?= te('automat.nachricht_bild_alt', ['nr' => (string) ($i + 1), 'name' => $name]) ?>" loading="lazy"></a>
+  <?php else: ?>
+  <a href="/konto/registrieren?weiter=<?= e($weiter) ?>"><img src="<?= $quelle ?>" alt="<?= te('automat.nachricht_bild_gesperrt_alt') ?>" loading="lazy"></a>
+  <?php endif; ?>
   <?php endforeach; ?>
 </div>
 <?php endif; ?>
 <?php foreach ($videos as $m): ?>
+<?php if ($scharf): ?>
 <div class="karte" style="padding:10px">
   <video controls playsinline preload="metadata" controlslist="nodownload" src="/s/<?= e($code) ?>/medien/<?= (int) $m['id'] ?>"></video>
 </div>
+<?php else: ?>
+<a class="karte video-gesperrt" href="/konto/registrieren?weiter=<?= e($weiter) ?>"><span aria-hidden="true">▶</span><?= te('automat.nachricht_video_gesperrt') ?></a>
+<?php endif; ?>
 <?php endforeach; ?>
 
 <?php if ($fehler !== null): ?><div class="hinweis fehler" role="alert"><?= e($fehler) ?></div><?php endif; ?>
 
+<?php if ($meins): ?>
 <section class="abschnitt" id="mehr">
   <?php if ($mehrGezeigt): ?>
   <div class="karte">
@@ -68,3 +88,4 @@ $text = trim((string) $stueck['nachricht_text']);
   <?php endif; ?>
 </section>
 <p class="leise"><?= te('automat.nachricht_du_findest_dieses_stueck') ?> <a href="/konto"><?= te('automat.code_meine_stuecke') ?></a>.</p>
+<?php endif; ?>

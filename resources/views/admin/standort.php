@@ -29,6 +29,23 @@ $v = static fn (string $k): string => e((string) ($w[$k] ?? ''));
   <button class="knopf" type="submit" style="max-width:320px"<?= $standort === null ? '' : ' data-sichern-knopf' ?>><?= te('automatadmin.anbieterin_speichern') ?></button>
 </form>
 <?php if ($standort !== null): ?>
+<section class="karte" style="margin-top:24px" id="betreiber">
+  <h2><?= te('automatadmin.betreiber_titel') ?></h2>
+  <p class="leise"><?= te('automatadmin.betreiber_text') ?></p>
+  <?php if ($betreiber === []): ?><p class="leise"><?= te('automatadmin.betreiber_keine') ?></p><?php endif; ?>
+  <ul><?php foreach ($betreiber as $b): ?>
+    <li><?= e((string) $b['email']) ?><?= trim((string) ($b['name'] ?? '')) !== '' ? ' · ' . e((string) $b['name']) : '' ?>
+      <form method="post" action="/admin/standorte/<?= (int) $standort['id'] ?>/betreiber/<?= (int) $b['id'] ?>/entfernen" class="inline"><?= Formularschutz::feld() ?><button class="knopf klein zweit" type="submit"><?= te('automatadmin.betreiber_entfernen') ?></button></form></li>
+  <?php endforeach; ?></ul>
+  <form method="post" action="/admin/standorte/<?= (int) $standort['id'] ?>/betreiber"><?= Formularschutz::feld() ?>
+    <label for="betreiber-email"><?= te('automatadmin.betreiber_email') ?></label>
+    <input id="betreiber-email" name="email" type="email" required style="max-width:320px">
+    <button class="knopf klein" type="submit"><?= te('automatadmin.betreiber_zuweisen') ?></button>
+  </form>
+  <p><a href="/mitarbeiter/automat/<?= (int) $standort['id'] ?>"><?= te('automatadmin.befuellen_link') ?></a></p>
+</section>
+<?php endif; ?>
+<?php if ($standort !== null): ?>
 <section class="karte" style="margin-top:24px">
   <h2><?= te('automatbereich.gerade_im_automaten') ?></h2>
   <?php if ($stuecke === []): ?><p class="leise"><?= te('automatadmin.stueck_keine') ?></p><?php endif; ?>
