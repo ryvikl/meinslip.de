@@ -14,7 +14,7 @@ $id = (int) $stueck['id'];
 
 <?php if ($bearbeitbar): ?>
 <p class="leise"><?= te('automatbereich.bearbeiten_hinweis') ?></p>
-<form method="post" enctype="multipart/form-data" action="/mein-bereich/stuecke/<?= $id ?>" class="karte">
+<form method="post" enctype="multipart/form-data" action="/mein-bereich/stuecke/<?= $id ?>" class="karte" data-sichern>
   <?= Formularschutz::feld() ?>
   <label for="nachricht_text"><?= te('automatbereich.deine_nachricht') ?></label>
   <textarea id="nachricht_text" name="nachricht_text" maxlength="5000" style="min-height:200px"><?= e((string) $stueck['nachricht_text']) ?></textarea>
@@ -25,7 +25,7 @@ $id = (int) $stueck['id'];
   <label for="video"><?= te('automatadmin.stueck_video') ?> <span class="leise"><?= te('automatadmin.stueck_mp4_mov_webm_max') ?></span></label>
   <input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/webm">
   <p class="leise"><?= te('automatbereich.fotos_hinweis') ?></p>
-  <div class="knoepfe"><button class="knopf" type="submit"><?= te('automatbereich.speichern') ?></button></div>
+  <div class="knoepfe"><button class="knopf" type="submit" data-sichern-knopf><?= te('automatbereich.speichern') ?></button></div>
 </form>
 <?php else: ?>
 <section class="karte">

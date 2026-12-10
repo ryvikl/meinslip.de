@@ -85,7 +85,8 @@ if (Env::bool('MARKTPLATZ_AKTIV', false)) {
 }
 
 try {
-    $antwort = $router->behandeln(Request::ausGlobalen());
+    // Sofort-Speichern bekommt statt Weiterleitung und Meldung eine kurze Antwort.
+    $antwort = AutomatKontext::sofortAntwort($router->behandeln(Request::ausGlobalen()));
 } catch (Throwable $fehler) {
     error_log('[MeinSlip] ' . $fehler->getMessage() . ' @ ' . $fehler->getFile() . ':' . $fehler->getLine());
 

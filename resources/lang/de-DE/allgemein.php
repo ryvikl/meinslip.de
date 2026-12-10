@@ -96,6 +96,17 @@ return [
     'zurueck' => 'Zurück',
     'abbrechen' => 'Abbrechen',
     'speichern' => 'Speichern',
+    // Sofort-Speichern: Formulare sichern sich, sobald ein Feld verlassen wird.
+    'sofort_bereit' => 'Änderungen speichern sich von selbst.',
+    'sofort_offen' => 'Noch nicht gespeichert',
+    'sofort_laeuft' => 'Speichert …',
+    'sofort_ok' => 'Gespeichert',
+    'sofort_fehler' => 'Das hat nicht geklappt. Versuch es noch einmal.',
+    'sofort_offline' => 'Keine Verbindung. Nicht gespeichert.',
+    'sofort_fehlt' => 'Noch nicht gespeichert: „:feld“ fehlt noch.',
+    'sofort_unvollstaendig' => 'Noch nicht gespeichert: Da fehlt eine Angabe.',
+    'sofort_hochladen' => 'Lädt hoch …',
+    'sofort_abgemeldet' => 'Du bist abgemeldet. Die Seite lädt neu.',
     'schliessen' => 'Schließen',
     'zum_inhalt' => 'Zum Inhalt springen',
 

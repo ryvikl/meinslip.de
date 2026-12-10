@@ -261,6 +261,7 @@ final class Kontext
     /** @param array<string,mixed> $daten */
     public function seite(string $vorlage, array $daten = [], int $status = 200): Response
     {
+        self::sofortFehlerMerken($daten);
         $einstellungen = $this->einstellungen()->alle();
 
         $html = $this->ansicht->rendern($vorlage, $daten + [
@@ -345,6 +346,7 @@ final class Kontext
     /** @param array<string,mixed> $daten */
     public function adminSeite(string $vorlage, array $daten = [], int $status = 200): Response
     {
+        self::sofortFehlerMerken($daten);
         $admin = $this->admin();
         // Die Seitenleiste zeigt, was liegen geblieben ist.
         $offen = ['anfragen' => 0, 'bewerbungen' => 0];
@@ -410,7 +412,64 @@ final class Kontext
     /** Kurze Rueckmeldung ueber eine Weiterleitung hinweg. */
     public static function meldung(string $text, string $art = 'ok', string $pfad = '/admin'): void
     {
+        if (self::sofort()) {
+            // Beim Sofort-Speichern geht die Meldung direkt in die Antwort.
+            // Als Cookie stünde sie sonst erst auf der nächsten Seite.
+            self::$sofortMeldung = ['art' => $art === 'fehler' ? 'fehler' : 'ok', 'text' => $text];
+
+            return;
+        }
         self::cookie('ms_meldung', $art . '|' . $text, 60, $pfad);
+    }
+
+    /** @var array{art:string,text:string}|null */
+    private static ?array $sofortMeldung = null;
+
+    /**
+     * Sofort-Speichern: Das Skript schickt ein Formular im Hintergrund ab,
+     * sobald ein Feld verlassen wird, und kennzeichnet das mit X-Sofort.
+     */
+    public static function sofort(): bool
+    {
+        // Beim Verlassen der Seite kann das Skript keine Kopfzeile mitgeben,
+        // dann steht das Kennzeichen als Feld im Formular.
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && (($_SERVER['HTTP_X_SOFORT'] ?? '') === '1' || ($_POST['_sofort'] ?? '') === '1');
+    }
+
+    /** Zeigt eine Seite ihr Formular mit Fehler erneut, ist das die Meldung. */
+    private static function sofortFehlerMerken(array $daten): void
+    {
+        if (self::sofort() && is_string($daten['fehler'] ?? null) && $daten['fehler'] !== '') {
+            self::$sofortMeldung = ['art' => 'fehler', 'text' => $daten['fehler']];
+        }
+    }
+
+    /**
+     * Macht aus der üblichen Antwort (Meldung plus Weiterleitung oder das
+     * Formular mit Fehler) eine kurze JSON-Antwort für das Skript. Ohne
+     * X-Sofort bleibt die Antwort, wie sie ist.
+     */
+    public static function sofortAntwort(Response $antwort): Response
+    {
+        if (!self::sofort()) {
+            return $antwort;
+        }
+        $m = self::$sofortMeldung;
+        self::$sofortMeldung = null;
+        $ziel = (string) ($antwort->kopfzeilen['Location'] ?? '');
+        $neu = false;
+        if ($m === null && $ziel !== '' && str_contains($ziel, 'anmelden')) {
+            // Die Sitzung ist abgelaufen: Die Seite muss neu geladen werden.
+            $m = ['art' => 'fehler', 'text' => t('allgemein.sofort_abgemeldet')];
+            $neu = true;
+        } elseif ($m === null && $antwort->status >= 400) {
+            $m = ['art' => 'fehler', 'text' => t('allgemein.sofort_fehler')];
+        }
+        $m ??= ['art' => 'ok', 'text' => t('allgemein.sofort_ok')];
+        $ok = $m['art'] === 'ok';
+
+        return Response::json(['ok' => $ok, 'text' => mb_substr($m['text'], 0, 300), 'neu' => $neu], $ok ? 200 : 422);
     }
 
     /** @return array{art:string,text:string}|null */

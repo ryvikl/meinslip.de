@@ -32,7 +32,7 @@ $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/verwaltung.css?v=4">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=5">
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
 <body class="<?= $admin !== null ? 'v' : 'v v--gast' ?>">
@@ -57,5 +57,6 @@ $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?= $inhalt ?>
 </main>
+<?php require dirname(__DIR__) . '/_sofort.php'; ?>
 </body>
 </html>

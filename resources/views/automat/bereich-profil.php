@@ -11,7 +11,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <?php $bm = ['bild' => $bildUrl, 'anfang' => mb_strtoupper(mb_substr((string) $ich['pseudonym'], 0, 1)), 'hoch' => '/mein-bereich/profilbild', 'weg' => '/mein-bereich/profilbild/loeschen', 'zurueck' => 'profil']; require __DIR__ . '/_bild-menue.php'; ?>
   <div><strong><?= te('automatprofil.profilbild') ?></strong><p class="leise"><?= te('automatprofil.profilbild_hinweis') ?></p></div>
 </div>
-<form method="post" action="/mein-bereich/profil" class="karte">
+<form method="post" action="/mein-bereich/profil" class="karte" data-sichern>
   <?= Formularschutz::feld() ?>
   <label for="pseudonym"><?= te('automatbereich.pseudonym') ?></label>
   <input id="pseudonym" type="text" value="<?= e((string) $ich['pseudonym']) ?>" disabled>
@@ -48,6 +48,6 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <label class="haken"><input type="checkbox" name="pause" value="1"<?= !empty($ich['pause']) ? ' checked' : '' ?>><span><?= te('automatprofil.pause') ?></span></label>
   <label for="kontakt"><?= te('automatbereich.kontakt') ?> <span class="leise"><?= te('automatbereich.kontakt_hinweis') ?></span></label>
   <textarea id="kontakt" name="kontakt" maxlength="2000" style="min-height:80px"><?= e((string) $ich['kontakt_intern']) ?></textarea>
-  <div class="knoepfe"><button class="knopf" type="submit"><?= te('automatbereich.speichern') ?></button></div>
+  <div class="knoepfe"><button class="knopf" type="submit" data-sichern-knopf><?= te('automatbereich.speichern') ?></button></div>
 </form>
 <?php $v = ['am' => $ich['verifiziert_am'] ?? null, 'angefragt' => $ich['verifizierung_angefragt_am'] ?? null, 'aktion' => '/mein-bereich/verifizierung', 'text' => 'automatprofil.verifizierung_anbieterin']; require __DIR__ . '/_verifizierung.php'; ?>
