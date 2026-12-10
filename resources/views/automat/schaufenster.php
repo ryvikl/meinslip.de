@@ -19,7 +19,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=47">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=48">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -173,23 +173,23 @@ if (!empty(($anbieterinKonto ?? [])['profilbild'])) {
 $postfach = ($anbieterinKonto ?? null) !== null ? '/mein-bereich/nachrichten' : '/konto/nachrichten';
 $imPostfach = str_contains($ort, '/nachrichten');
 $ungelesen = (int) (($zaehler ?? [])['nachrichten'] ?? 0);
-// Angemeldet braucht niemand den Weg zur Startseite, dafuer das Postfach.
-$erster = $drin
-    ? [$postfach, te('automatshop.nachrichten'), 'M4 5h16v11H9l-5 4z', $imPostfach, $ungelesen]
-    : ['/', te('automat.tab_start'), 'M3 11.5L12 4l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', $ort === '/', 0];
+// Die Leiste unten gibt es nur angemeldet. Gäste sehen eine gewöhnliche
+// Website: Navigation oben, auf dem Handy im Menü am Logo, dazu der Fuß.
 $tabs = [
-    $erster,
+    [$postfach, te('automatshop.nachrichten'), 'M4 5h16v11H9l-5 4z', $imPostfach, $ungelesen],
     ['/timeline', te('automatprofil.timeline'), 'M4 5h16v14H4zM4 10h16M9 10v9', str_starts_with($ort, '/timeline'), 0],
     ['/entdecken', te('automatprofil.entdecken'), 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', str_starts_with($ort, '/entdecken'), 0],
     ['/shops', te('automatshop.nav_shops'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6', str_starts_with($ort, '/shop'), 0],
     [$profilZiel, te('automat.tab_profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', !$imPostfach && (str_starts_with($ort, '/konto') || str_starts_with($ort, '/mein-bereich')), 0],
 ];
 ?>
+<?php if ($drin): ?>
 <nav class="tabs" aria-label="<?= te('automat.tab_leiste') ?>">
   <?php foreach ($tabs as $i => [$ziel, $name, $pfad, $an, $zahl]): ?>
   <a href="<?= e($ziel) ?>"<?= $an ? ' aria-current="page"' : '' ?><?= $i === 2 ? ' class="tabs__mitte"' : '' ?>><i><?php if ($i === 4 && $eigenesBild !== null): ?><img class="tabs__bild" src="<?= e($eigenesBild) ?>" alt="" width="27" height="27"><?php else: ?><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $pfad ?>"/></svg><?php endif; ?><?php if ($i === 0 && $drin): ?><b class="zahl" data-zahl="nachrichten"<?= $zahl > 0 ? '' : ' hidden' ?>><?= $zahl > 99 ? '99+' : $zahl ?></b><?php endif; ?></i><span><?= $name ?></span></a>
   <?php endforeach; ?>
 </nav>
+<?php endif; ?>
 <aside class="einwilligung" data-einwilligung hidden aria-label="<?= te('automat.einwilligung_titel') ?>">
   <p><strong><?= te('automat.einwilligung_titel') ?></strong> <?= te('automat.einwilligung_text') ?> <a href="/datenschutz"><?= te('automat.einwilligung_mehr') ?></a></p>
   <div class="einwilligung__knoepfe">
@@ -217,7 +217,7 @@ $tabs = [
 <script src="/assets/js/zuschnitt.js?v=1" defer></script>
 <script src="/assets/js/sozial.js?v=19" defer></script>
 <?php require dirname(__DIR__) . '/_sofort.php'; ?>
-<script src="/assets/js/pwa.js?v=4" defer></script>
+<script src="/assets/js/pwa.js?v=5" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
 </html>

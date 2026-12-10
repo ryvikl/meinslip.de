@@ -1,7 +1,7 @@
 <?php
 /**
  * Die Seiten der Website und was sonst im Fuß steht, als Listen.
- * Gebraucht vom Logo-Menü der App und von den Einstellungen; dort fehlt der Fuß.
+ * Gebraucht vom Logo-Menü und von den Einstellungen: Angemeldet fehlt der Fuß.
  *
  * Setzt $seitenWeb und $seitenRecht: Listen aus [Ziel, Name, Pfad des Zeichens, Zusatz].
  * Der Zusatz »browser« blendet den Eintrag in der installierten App aus.
@@ -16,6 +16,11 @@ $seitenWeb = [
     ['/automat', te('automat.finden_automat_finden'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4', ''],
 ];
 if (($konto ?? null) === null && ($anbieterinKonto ?? null) === null) {
+    // Gäste haben keine Leiste unten: Timeline und Entdecken stehen hier.
+    array_splice($seitenWeb, 2, 0, [
+        ['/entdecken', te('automatprofil.entdecken'), 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', ''],
+        ['/timeline', te('automatprofil.timeline'), 'M4 5h16v14H4zM4 10h16M9 10v9', ''],
+    ]);
     $seitenWeb[] = ['/konto/anmelden', te('automat.nav_anmelden'), 'M14 4h5v16h-5M10 8l4 4-4 4M14 12H4', ''];
     $seitenWeb[] = ['/konto/registrieren', te('automat.anmelden_kostenlos_registrieren'), 'M10 12a4 4 0 100-8 4 4 0 000 8zM3 21a7 7 0 0114 0M19 8v6M16 11h6', ''];
 }

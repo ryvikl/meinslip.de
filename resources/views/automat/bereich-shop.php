@@ -7,14 +7,7 @@ $adresse = '/shop/' . $slug;
 // Die Adresse so, wie man sie weitergibt: mit Domain, ohne https://.
 $ganz = preg_replace('#^https?://#', '', $basis) . $adresse;
 ?>
-<?php /* In der App führt die Leiste unten zurück, der Kopf entfällt dort. */ ?>
-<div class="nur-browser">
-<p><a href="/mein-bereich">← <?= te('automatshop.zurueck_zum_bereich') ?></a></p>
-<section class="nachricht-kopf">
-  <div class="vorzeile"><?= te('automatbereich.mein_bereich') ?></div>
-  <h1><?= te('automatshop.mein_shop') ?></h1>
-</section>
-</div>
+<?php /* Kein Kopf: Hierher kommt nur, wer angemeldet ist, und die Leiste unten führt zurück. */ ?>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 
 <section class="karte">

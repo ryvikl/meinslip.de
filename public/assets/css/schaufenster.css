@@ -707,6 +707,7 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .fuss nav a[href="/app"] { display: none; }
   body { overscroll-behavior-y: none; }
 }
+html.als-app .fuss nav a[href="/app"] { display: none; }
 .einbau-wege ol { list-style: decimal; }
 .einbau-seite__unter { margin-top: 16px; }
 .bald a.pille { color: #1d1d1f; text-decoration: none; margin-top: 8px; }
@@ -1239,13 +1240,24 @@ html.als-app .plus__app { display: none !important; }
 .seitenliste a::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid #c7c7cc; border-top: 2px solid #c7c7cc; transform: rotate(45deg); }
 .seitenliste svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .seitenliste + .leise, .schmal .seitenliste + .leise { margin: 10px 0 22px; font-size: 13px; }
-/* Läuft als App: kein Fuß, das Logo zeigt, dass es ein Menü öffnet. */
-@media (display-mode: standalone) {
-  .fuss, .nur-browser { display: none !important; }
-  .marke[data-seitenmenue]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transform: translateY(-3px) rotate(45deg); }
-}
-html.als-app .fuss, html.als-app .nur-browser { display: none !important; }
-html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transform: translateY(-3px) rotate(45deg); }
+/* Angemeldet, ob im Browser oder in der App: kein Fuß, keine einleitenden
+   Seitenköpfe, das Logo zeigt, dass es ein Menü öffnet. Gäste sehen alles. */
+body[data-angemeldet] .fuss, body[data-angemeldet] .nur-gast { display: none !important; }
+.marke[data-seitenmenue]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transform: translateY(-3px) rotate(45deg); }
+/* Gäste haben keine Leiste unten: Nichts hält Platz dafür frei. Ab Tablet steht
+   ihre Navigation oben, das Logo führt dann einfach zur Startseite. */
+body:not([data-angemeldet]) { padding-bottom: 0; }
+body:not([data-angemeldet]) .einwilligung, body:not([data-angemeldet]) .einbau { bottom: calc(12px + env(safe-area-inset-bottom)); }
+body:not([data-angemeldet]) .kurzhinweis { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+body:not([data-angemeldet]) .wisch { min-height: calc(100svh - 52px); }
+body:not([data-angemeldet]) .story { height: calc(100dvh - 52px - env(safe-area-inset-bottom)); }
+@media (min-width: 834px) { body:not([data-angemeldet]) .marke[data-seitenmenue]::after { content: none; } }
+.marke[data-seitenmenue], .leiste .pille { white-space: nowrap; }
+/* Sehr schmal: »Anmelden« steht im Menü am Logo, oben bleibt »Registrieren«. */
+@media (max-width: 359px) { body:not([data-angemeldet]) .leiste__konto { display: none; } body:not([data-angemeldet]) .leiste__konto + .pille { margin-left: auto; } }
+/* Läuft als App: Der Weg zur App-Seite entfällt, sie ist ja schon da. */
+@media (display-mode: standalone) { .nur-browser { display: none !important; } }
+html.als-app .nur-browser { display: none !important; }
 
 /* --- Profilbild zuschneiden ------------------------------------------------ */
 .zuschnitt { background: #111; color: #fff; }
@@ -1343,9 +1355,6 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .shop-adresse__teilen, .schmal .shop-adresse__teilen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px auto; border-radius: 50%; background: var(--hell); color: var(--tinte); }
 .shop-adresse__teilen:active { background: rgba(0,0,0,.1); }
 .shop-adresse__teilen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* In der App beginnt die Seite gleich mit der Karte. */
-html.als-app .nur-browser + .karte { margin-top: 0; }
-@media (display-mode: standalone) { .nur-browser + .karte { margin-top: 0; } }
 
 /* ------------------------------------------------------------------
  * Startseite: Bilder aus der App im Handy-Rahmen
