@@ -14,7 +14,7 @@ $bildKlein = bild_g(!empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' 
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?php if ($ich['alter_status'] !== Anbieterinnen::ALTER_GEPRUEFT): ?><div class="hinweis" role="status"><?= te('automatbereich.noch_nicht_geprueft') ?></div><?php endif; ?>
-<?php $storyLink = null; $zahlLinks = ['beitraege' => '/mein-bereich#inhalte', 'artikel' => '/mein-bereich?zeige=artikel#inhalte', 'follower' => '/mein-bereich/follower']; $bildMenue = ['hoch' => '/mein-bereich/profilbild', 'weg' => '/mein-bereich/profilbild/loeschen']; require __DIR__ . '/_profil-kopf.php'; ?>
+<?php $storyLink = null; $zahlLinks = ['beitraege' => '/mein-bereich#inhalte', 'artikel' => '/mein-bereich?zeige=artikel#inhalte', 'follower' => '/mein-bereich/follower']; $bildMenue = ['hoch' => '/mein-bereich/profilbild', 'weg' => '/mein-bereich/profilbild/loeschen']; $statusBearbeiten = true; require __DIR__ . '/_profil-kopf.php'; ?>
 
 <div class="profil__knoepfe">
   <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
@@ -23,12 +23,6 @@ $bildKlein = bild_g(!empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' 
   <a class="knopf klein zweit" href="/mein-bereich/wuensche"><?= te('automatwunsch.titel') ?><?= !empty($wuenscheOffen) ? ' (' . (int) $wuenscheOffen . ')' : '' ?></a>
 </div>
 
-<form method="post" action="/mein-bereich/status" id="status-form" class="status-zeile">
-  <?= Formularschutz::feld() ?>
-  <label for="status"><?= te('automatprofil.status') ?></label>
-  <input id="status" name="status" type="text" maxlength="140" value="<?= e((string) ($ich['status_text'] ?? '')) ?>" placeholder="<?= te('automatprofil.status_platzhalter') ?>">
-  <button class="knopf klein" type="submit"><?= te('automatprofil.setzen') ?></button>
-</form>
 
 <nav class="reiter" id="inhalte" aria-label="<?= te('automatprofil.inhalte') ?>">
   <a href="/mein-bereich"<?= $reiter === 'beitraege' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.beitraege') ?></a>

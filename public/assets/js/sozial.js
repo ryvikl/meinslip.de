@@ -398,18 +398,36 @@ document.addEventListener('click', function (e) {
   }, { passive: false });
 })();
 
-// Blatt zum Posten: öffnet über der Seite; ohne Skript führt der Link zum eigenen Bereich.
+// Blätter (Posten, Status): öffnen über der Seite; ohne Skript führt der Link zum eigenen Bereich.
 (function () {
+  function oeffnen(blatt) {
+    blatt.showModal();
+    if (window.MSSeiteHalten) window.MSSeiteHalten();
+    var feld = blatt.querySelector('textarea');
+    if (feld) { feld.focus(); feld.setSelectionRange(feld.value.length, feld.value.length); wachsen(feld); }
+  }
+  // Textfelder, die mit dem Text höher werden.
+  function wachsen(feld) { if (!feld.hasAttribute('data-waechst')) return; feld.style.height = 'auto'; feld.style.height = feld.scrollHeight + 'px'; }
+  document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('textarea[data-waechst]')) wachsen(e.target); });
+  // Mit offener Tastatur zählt die sichtbare Höhe, sonst rutscht der Knopf unter die Tasten.
+  if (window.visualViewport) {
+    var hoehe = function () { document.documentElement.style.setProperty('--sichthoehe', window.visualViewport.height + 'px'); };
+    window.visualViewport.addEventListener('resize', hoehe); hoehe();
+  }
+  // »Status« im Plus-Menü: /mein-bereich#status öffnet das Blatt.
+  function perAnker() {
+    var blatt = location.hash === '#status' ? document.getElementById('status-blatt') : null;
+    if (blatt && blatt.showModal && !blatt.open) { oeffnen(blatt); history.replaceState(null, '', location.pathname + location.search); }
+  }
+  window.addEventListener('hashchange', perAnker); perAnker();
+
   document.addEventListener('click', function (e) {
     var auf = e.target.closest('[data-blatt-auf]');
     if (auf) {
       var blatt = document.getElementById(auf.getAttribute('data-blatt-auf'));
       if (!blatt || !blatt.showModal) return;
       e.preventDefault();
-      blatt.showModal();
-      if (window.MSSeiteHalten) window.MSSeiteHalten();
-      var feld = blatt.querySelector('textarea');
-      if (feld) feld.focus();
+      oeffnen(blatt);
       return;
     }
     var zu = e.target.closest('[data-blatt-zu]');

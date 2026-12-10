@@ -532,7 +532,6 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .schmal .profil p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
 .schmal .profil__ort { color: var(--grau); font-size: 14px; }
 .schmal .profil__pause { color: #b25000; font-size: 14px; font-weight: 500; }
-.schmal .profil__status { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 18px 18px 18px 6px; background: var(--weiss); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 .schmal .profil__bio { margin-top: 10px; }
 .profil__worte { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .profil__worte li { padding: 4px 11px; border-radius: 999px; background: var(--weiss); font-size: 13px; font-weight: 500; color: #424245; }
@@ -541,10 +540,6 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .profil__knoepfe form { flex: 1; display: flex; }
 .profil__knoepfe .knopf { justify-content: center; text-align: center; white-space: nowrap; }
 .profil__knoepfe .profil__zahnrad { flex: none; width: 44px; padding: 0; font-size: 18px; }
-.status-zeile { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 14px; }
-.schmal .status-zeile label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.schmal .status-zeile input { min-height: 44px; border-radius: 999px; padding: 8px 16px; font-size: 15px; }
-.schmal .status-zeile .knopf { margin-top: 0; }
 
 .reiter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 22px 0 16px; border-bottom: 1px solid var(--linie); }
 .reiter a { padding: 12px 4px; text-align: center; font-size: 14px; font-weight: 600; color: var(--grau) !important; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -1204,3 +1199,32 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .strom-gast strong { color: var(--tinte); font-size: 18px; }
 .strom-gast__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px !important; }
 .strom-gast__knoepfe .knopf { width: auto; margin: 0; }
+
+/* Status als Sprechblase über dem Profilbild */
+.profil--blase { padding-top: 46px; }
+.profil__kopfbild { position: relative; flex: none; }
+.schmal .profil__blase, .profil__blase { position: absolute; z-index: 2; left: -8px; bottom: calc(100% - 16px); display: block; min-width: 72px; max-width: 136px; margin: 0; padding: 8px 12px; border: 0; border-radius: 18px; background: var(--weiss, #fff); color: var(--tinte) !important; font: 500 12.5px/1.25 var(--schrift); text-align: center; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.08); cursor: pointer; }
+.profil__blase span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.profil__blase--leer { color: var(--grau) !important; }
+.profil__blase::before, .profil__blase::after { content: ""; position: absolute; border-radius: 50%; background: var(--weiss, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.profil__blase::before { left: 20px; bottom: -5px; width: 12px; height: 12px; }
+.profil__blase::after { left: 30px; bottom: -13px; width: 6px; height: 6px; }
+
+/* Status groß: Bild in der Mitte, Blase darüber */
+.status-blatt { max-width: none; margin: 0; border-radius: 0; height: var(--sichthoehe, 100dvh); }
+.status-blatt__form { display: flex; flex-direction: column; min-height: 100%; margin: 0; }
+.status-blatt__zu { align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; margin: calc(12px + env(safe-area-inset-top, 0px)) 0 0 16px; padding: 0; border: 0; border-radius: 50%; background: var(--weiss, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.08); cursor: pointer; }
+.status-blatt__zu svg { width: 22px; height: 22px; fill: none; stroke: var(--tinte); stroke-width: 2.2; stroke-linecap: round; }
+.status-blatt__mitte { flex: 1; display: grid; justify-items: center; align-content: center; gap: 0; padding: 12px 24px; }
+.status-blatt__blase { position: relative; z-index: 1; width: min(100%, 260px); margin-bottom: -14px; padding: 12px 14px; border-radius: 22px; background: var(--weiss, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 26px rgba(0,0,0,.12); }
+.status-blatt__blase::before, .status-blatt__blase::after { content: ""; position: absolute; border-radius: 50%; background: var(--weiss, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.status-blatt__blase::before { left: calc(50% - 44px); bottom: -6px; width: 14px; height: 14px; }
+.status-blatt__blase::after { left: calc(50% - 30px); bottom: -15px; width: 7px; height: 7px; }
+.schmal .status-blatt__blase textarea, .status-blatt__blase textarea { display: block; width: 100%; min-height: 0; max-height: 40vh; margin: 0; padding: 2px 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; resize: none; overflow: auto; font: 500 17px/1.3 var(--schrift); text-align: center; color: var(--tinte); }
+.status-blatt__blase p { margin: 0; font: 500 17px/1.3 var(--schrift); text-align: center; }
+.status-blatt__bild { width: 132px; height: 132px; }
+.status-blatt__bild b { font-size: 52px; }
+.status-blatt__name { margin: 14px 0 0; font-weight: 600; }
+.status-blatt__fuss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.status-blatt__fuss .knopf { width: auto; margin: 0; }
+.status-blatt__weg { padding: 8px 0; border: 0; background: none; color: var(--grau); font: 500 15px var(--schrift); cursor: pointer; }

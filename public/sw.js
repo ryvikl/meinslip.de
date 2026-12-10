@@ -11,7 +11,7 @@
  * der Server, damit nach einem Deploy niemand auf altem Stand hängt.
  */
 
-const VERSION = "v7";
+const VERSION = "v8";
 const HUELLE_CACHE = `meinslip-huelle-${VERSION}`;
 
 /*
