@@ -1152,6 +1152,30 @@ html.als-app .plus__app { display: none !important; }
 .blatt__werkzeug .datei-knopf { margin: 0; font-size: 14px; font-weight: 600; cursor: pointer; }
 @media (min-width: 560px) { .blatt { margin: auto; height: auto; min-height: 320px; border-radius: 22px; } }
 
+/* ---------- Blatt von unten (Kommentare): 70 % der Höhe, die Seite dahinter steht ---------- */
+.unten { --unten-hoehe: min(70dvh, calc(var(--sichthoehe, 100dvh) - 12px)); height: var(--unten-hoehe); margin: calc(var(--sichtoben, 0px) + var(--sichthoehe, 100dvh) - var(--unten-hoehe)) auto 0; overflow: hidden; transition: transform .2s ease; }
+.unten[open] { display: flex; flex-direction: column; animation: unten-rein .28s cubic-bezier(.2, .8, .2, 1); }
+.unten::backdrop { background: rgba(0,0,0,.45); }
+@keyframes unten-rein { from { transform: translateY(100%); } }
+.unten__kopf { position: relative; flex: none; padding: 20px 56px 12px; border-bottom: 1px solid var(--linie); text-align: center; touch-action: none; }
+.unten__kopf h2 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+.unten__griff { position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: #c7c7cc; }
+.unten__zu { position: absolute; right: 8px; top: 10px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tinte); cursor: pointer; }
+.unten__zu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.unten__inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.unten.laedt .unten__inhalt::before { content: ""; width: 26px; height: 26px; margin: 40px auto; border: 3px solid #e5e5ea; border-top-color: #8e8e93; border-radius: 50%; animation: unten-dreht .8s linear infinite; }
+@keyframes unten-dreht { to { transform: rotate(360deg); } }
+.unten .hinweis { flex: none; margin: 10px 16px 0; }
+.unten .kommentare { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.unten .kommentare h2 { display: none; }
+.unten .kommentare > .leise { margin: 0; padding: 28px 16px 0; text-align: center; }
+.unten .kommentare ul { flex: 1; min-height: 0; margin: 0; padding: 16px 16px 20px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: start; }
+.unten .kommentar-form { position: static; flex: none; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); border-radius: 0; box-shadow: none; }
+.unten .kommentar-form input[type=text] { padding: 9px 14px; border-radius: 999px; background: #f2f2f7; }
+.unten .kommentare > .leise:last-child { flex: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); }
+@media (min-width: 560px) { .unten { height: min(70vh, 640px); margin: auto; } .unten[open] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .unten, .unten[open] { animation: none; transition: none; } }
+
 /* --- Profil teilen: Zeichen rechts neben dem Namen ------------------------ */
 .profil__namenszeile { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
 .schmal .profil__rechts .profil__namenszeile .profil__name { margin: 0; min-width: 0; }
