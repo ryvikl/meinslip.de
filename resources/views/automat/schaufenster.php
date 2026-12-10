@@ -175,7 +175,7 @@ $tabs = [
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
 <script src="/assets/js/zuschnitt.js?v=1" defer></script>
-<script src="/assets/js/sozial.js?v=12" defer></script>
+<script src="/assets/js/sozial.js?v=13" defer></script>
 <script src="/assets/js/pwa.js?v=4" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

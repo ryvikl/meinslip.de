@@ -305,6 +305,50 @@ document.addEventListener('click', function (e) {
   });
 })();
 
+// Solange ein Blatt offen ist, bleibt die Seite dahinter stehen. Ein <dialog>
+// allein reicht dafür nicht: Auf dem iPhone lässt sich der Hintergrund sonst
+// weiter schieben, erst recht mit offener Tastatur.
+(function () {
+  var wurzel = document.documentElement, fest = false;
+  function offen() { return document.querySelector('dialog[open]'); }
+  function halten() {
+    var an = !!offen();
+    if (an === fest) return;
+    fest = an;
+    // Platz der Bildlaufleiste ausgleichen, damit am Rechner nichts springt.
+    var leiste = window.innerWidth - wurzel.clientWidth;
+    wurzel.style.overflow = an ? 'hidden' : '';
+    document.body.style.overflow = an ? 'hidden' : '';
+    document.body.style.paddingRight = an && leiste > 0 ? leiste + 'px' : '';
+  }
+  window.MSSeiteHalten = halten;
+
+  var dialoge = document.querySelectorAll('dialog');
+  if (!dialoge.length) return;
+  Array.prototype.forEach.call(dialoge, function (d) {
+    d.style.overscrollBehavior = 'contain';
+    d.addEventListener('close', halten);
+    if (window.MutationObserver) new MutationObserver(halten).observe(d, { attributes: true, attributeFilter: ['open'] });
+  });
+
+  // Wischen bewegt nur, was im Blatt selbst rollen kann (langer Text, hohes
+  // Blatt) oder ein Regler ist. Alles andere würde die Seite dahinter ziehen.
+  function darfRollen(el, blatt) {
+    for (; el && el.nodeType === 1; el = el.parentElement) {
+      if (el.matches('input[type=range]')) return true;
+      var art = getComputedStyle(el).overflowY;
+      if ((art === 'auto' || art === 'scroll' || el.tagName === 'TEXTAREA') && el.scrollHeight > el.clientHeight + 1) return true;
+      if (el === blatt) break;
+    }
+    return false;
+  }
+  document.addEventListener('touchmove', function (e) {
+    var blatt = offen();
+    if (!blatt || e.touches.length > 1) { if (blatt) e.preventDefault(); return; }
+    if (!darfRollen(e.target, blatt)) e.preventDefault();
+  }, { passive: false });
+})();
+
 // Blatt zum Posten: öffnet über der Seite; ohne Skript führt der Link zum eigenen Bereich.
 (function () {
   document.addEventListener('click', function (e) {
@@ -314,6 +358,7 @@ document.addEventListener('click', function (e) {
       if (!blatt || !blatt.showModal) return;
       e.preventDefault();
       blatt.showModal();
+      if (window.MSSeiteHalten) window.MSSeiteHalten();
       var feld = blatt.querySelector('textarea');
       if (feld) feld.focus();
       return;
