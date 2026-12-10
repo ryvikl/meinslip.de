@@ -251,4 +251,7 @@ return [
     'tab_leiste' => 'Schnellnavigation',
     'tab_start' => 'Start',
     'tab_profil' => 'Profil',
+    'menue_seiten' => 'Seiten',
+    'menue_start' => 'Startseite',
+    'menue_mehr' => 'Seiten und Rechtliches',
 ];

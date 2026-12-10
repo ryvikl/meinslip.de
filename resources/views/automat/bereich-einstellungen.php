@@ -31,4 +31,5 @@ use MeinSlip\Http\Formularschutz;
   </ul>
 </section>
 <?php endif; ?>
+<?php require __DIR__ . '/_seiten-liste.php'; ?>
 <form method="post" action="/mein-bereich/abmelden" class="inline"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automatbereich.abmelden') ?></button></form>
