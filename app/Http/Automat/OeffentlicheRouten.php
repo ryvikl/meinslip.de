@@ -76,6 +76,7 @@ final class OeffentlicheRouten
         $router->post('/s/{code}/mehr', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::MEHR));
         $router->post('/s/{code}/antwort', fn (Request $a, array $p): Response => $this->anfrage($a, (string) $p['code'], Anfragen::ANTWORT));
 
+        $router->post('/alter', fn (Request $a): Response => $this->alterAntwort($a));
         $router->post('/statistik', fn (Request $a): Response => $this->statistik($a));
         $router->post('/statistik/widerruf', fn (Request $a): Response => $this->statistikWiderruf($a));
 
@@ -132,6 +133,25 @@ final class OeffentlicheRouten
         }
 
         return $leer;
+    }
+
+    /**
+     * Antwort auf die Altersfrage. Ja gilt ein Jahr, Nein einen Tag; mit »neu«
+     * steht die Frage wieder da. Der Cookie ist fuer den Betrieb noetig und
+     * braucht keine Einwilligung.
+     */
+    private function alterAntwort(Request $a): Response
+    {
+        $antwort = (string) $a->eingabe('antwort', '');
+        if ($antwort === 'ja') {
+            Kontext::cookie(Kontext::ALTER_COOKIE, '1', 365 * 86400);
+        } elseif ($antwort === 'nein') {
+            Kontext::cookie(Kontext::ALTER_COOKIE, '0', 86400);
+        } else {
+            Kontext::cookie(Kontext::ALTER_COOKIE, '', -1);
+        }
+
+        return Response::weiterleitung(Kontext::eigenerPfad((string) $a->eingabe('zurueck', '/')), 303);
     }
 
     /** Widerruf der Einwilligung: loescht alles zu dieser Browserkennung. */

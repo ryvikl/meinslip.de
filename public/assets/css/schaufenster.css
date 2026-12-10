@@ -440,6 +440,20 @@ video { width: 100%; border-radius: 14px; display: block; background: #000; max-
 .foto-leiste .knopf { margin-top: 0 !important; width: 100%; }
 
 /* Einwilligung zur Statistik: unten, ruhig, beide Antworten gleich gross. */
+/* ---------- Altersfrage: liegt vor der ganzen Seite, bis sie beantwortet ist ---------- */
+.mit-alterstor { overflow: hidden; }
+.alterstor { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; overflow: auto; background: rgba(17,17,19,.9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.alterstor:focus { outline: 0; }
+.alterstor__karte { width: 100%; max-width: 360px; margin: 0; padding: 30px 24px 20px; border-radius: 26px; background: #fff; color: #1d1d1f; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.alterstor__zahl { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.alterstor h2 { margin: 18px 0 8px; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
+.alterstor p { margin: 0; font-size: 15px; line-height: 1.45; color: #6e6e73; }
+.alterstor__knoepfe { display: grid; gap: 10px; margin-top: 22px; }
+.alterstor__knoepfe .knopf { width: 100%; margin: 0; }
+.alterstor__nochmal { margin-top: 18px; padding: 8px 4px; border: 0; background: none; color: #1d1d1f; font: 600 15px var(--schrift); text-decoration: underline; cursor: pointer; }
+.alterstor p.alterstor__recht { margin-top: 18px; font-size: 13px; }
+.alterstor__recht a { color: inherit; }
+
 .einwilligung { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.92); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 12px 40px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06); color: #1d1d1f; }
 .einwilligung[hidden] { display: none; }
 .einwilligung p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: #424245; }

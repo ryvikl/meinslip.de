@@ -33,6 +33,8 @@ final class Kontext
     public const VORSCHAU_COOKIE = 'ms_vorschau';
     public const KONTO_COOKIE = 'ms_konto';
     public const ANBIETERIN_COOKIE = 'ms_anbieterin';
+    /** Antwort auf die Altersfrage: '1' = volljaehrig, '0' = nein. */
+    public const ALTER_COOKIE = 'ms_alter';
 
     private ?Database $db = null;
 
@@ -209,12 +211,41 @@ final class Kontext
             'konto' => $this->kaeufer(),
             'anbieterinKonto' => $this->anbieterin(),
             'zaehler' => $this->zaehler(),
+            'alterstor' => $this->alterstor(),
+            'alterZurueck' => self::eigenerPfad((string) ($_SERVER['REQUEST_URI'] ?? '/')),
             'standorte' => (new Standorte($this->db()))->sichtbare($this->istVorschau()),
         ]);
 
         $this->reichweiteZaehlen($status);
 
         return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    /**
+     * Die Altersfrage vor der Seite. Wer angemeldet ist, hat sein Alter schon
+     * bei der Registrierung bestaetigt. Impressum und Datenschutz bleiben frei
+     * lesbar.
+     *
+     * @return ?string null = kein Tor, 'frage' = noch nicht beantwortet, 'nein' = hat verneint
+     */
+    public function alterstor(): ?string
+    {
+        $antwort = $_COOKIE[self::ALTER_COOKIE] ?? null;
+        if ($antwort === '1' || $this->kaeufer() !== null || $this->anbieterin() !== null || $this->admin() !== null) {
+            return null;
+        }
+        $pfad = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+        if (in_array(rtrim($pfad, '/'), ['/impressum', '/datenschutz'], true)) {
+            return null;
+        }
+
+        return $antwort === '0' ? 'nein' : 'frage';
+    }
+
+    /** Ein Pfad auf dieser Seite, sonst die Startseite. Nichts, was woandershin fuehrt. */
+    public static function eigenerPfad(string $ziel): string
+    {
+        return preg_match('#^/(?![/\\\\])[^\\x00-\\x20\\\\]{0,300}$#', $ziel) === 1 ? $ziel : '/';
     }
 
     /**
