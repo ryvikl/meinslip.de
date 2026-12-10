@@ -3,6 +3,8 @@ use MeinSlip\Http\Formularschutz;
 /** Seite fuer Anbieterinnen. @var ?string $fehler @var bool $gesendet @var array $eingabe @var array $einstellungen */
 $w = static fn (string $k): string => e((string) ($eingabe[$k] ?? ''));
 $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
+$hatShop = ($anbieterinKonto ?? null) !== null;
+$shopZiel = $hatShop ? '/mein-bereich/shop' : ((($konto ?? null) !== null) ? '/konto#verkaufen' : '/konto/registrieren');
 ?>
 <section class="buehne buehne--dunkel held held--mitte">
   <div class="held__text">
@@ -10,11 +12,13 @@ $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
     <h1><?= te('automat.anbieterin_deine_getragene_waesche') ?> <em><?= te('automat.anbieterin_dein_pseudonym') ?></em></h1>
     <p class="einleitung"><?= te('automat.anbieterin_wir_verkaufen_sie_fuer') ?> <?= te('automat.anbieterin_kein_versand_keine_adresse') ?></p>
     <div class="knoepfe knoepfe--mitte">
-      <a class="pille pille--hell" href="#formular"><?= te('automat.anbieterin_jetzt_unverbindlich_melden') ?></a>
-      <a class="pfeil" href="#ablauf"><?= te('automat.anbieterin_so_funktionierts') ?></a>
+      <a class="pille pille--hell" href="<?= e($shopZiel) ?>"><?= te($hatShop ? 'automatstart.verkaufen_knopf_shop' : 'automatstart.verkaufen_knopf') ?></a>
+      <a class="pfeil" href="#ablauf"><?= te('automat.anbieterin_am_automaten_verkaufen') ?></a>
     </div>
   </div>
 </section>
+
+<?php $ohneMehr = true; require __DIR__ . '/_shop-eroeffnen.php'; ?>
 
 <section class="buehne">
   <div class="kacheln kacheln--vier">
@@ -26,6 +30,7 @@ $verguetung = trim((string) ($einstellungen['anbieterin_verguetung'] ?? ''));
 </section>
 
 <section class="buehne buehne--schmal" id="ablauf">
+  <p class="vorzeile zeig"><?= te('automatstart.automat_vorzeile') ?></p>
   <h2 class="gross zeig"><?= te('automat.anbieterin_so_laeuft_es_ab') ?></h2>
   <ol class="ablauf zeig">
     <li><?= te('automat.anbieterin_du_meldest_dich_ueber') ?></li>
