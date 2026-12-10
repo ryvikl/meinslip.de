@@ -8,18 +8,7 @@ use MeinSlip\Http\Formularschutz;
   <p class="leise"><?= te('automat.konto_angemeldet_als') ?> <?= e((string) $konto['email']) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<?php if (($gefolgt ?? []) !== []): ?>
-<h2><?= te('automatprofil.folge_liste') ?></h2>
-<ul class="folge-liste">
-  <?php foreach ($gefolgt as $g): ?>
-  <li><a href="<?= e('/shop/' . $g['shop_slug']) ?>">
-    <span class="profil__bild profil__bild--klein"><?php if (!empty($g['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $g['id'] ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $g['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
-    <span><strong><?= e((string) $g['pseudonym']) ?></strong><?php if (!empty($g['status_text'])): ?><small><?= e((string) $g['status_text']) ?></small><?php endif; ?></span>
-  </a></li>
-  <?php endforeach; ?>
-</ul>
-<?php endif; ?>
-<p><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
+<p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
 <div class="bild-wahl">
   <?php $bm = ['bild' => !empty($konto['profilbild']) ? '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr((string) $konto['profilbild'], 0, 8) : null, 'anfang' => mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1)), 'hoch' => '/konto/bild', 'weg' => '/konto/bild/loeschen']; require __DIR__ . '/_bild-menue.php'; ?>

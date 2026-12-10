@@ -13,7 +13,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?php if ($ich['alter_status'] !== Anbieterinnen::ALTER_GEPRUEFT): ?><div class="hinweis" role="status"><?= te('automatbereich.noch_nicht_geprueft') ?></div><?php endif; ?>
-<?php $storyLink = null; $bildMenue = ['hoch' => '/mein-bereich/profilbild', 'weg' => '/mein-bereich/profilbild/loeschen', 'zahn' => '/mein-bereich/einstellungen']; require __DIR__ . '/_profil-kopf.php'; ?>
+<?php $storyLink = null; $zahlLinks = ['beitraege' => '/mein-bereich#inhalte', 'artikel' => '/mein-bereich?zeige=artikel#inhalte', 'follower' => '/mein-bereich/follower']; $bildMenue = ['hoch' => '/mein-bereich/profilbild', 'weg' => '/mein-bereich/profilbild/loeschen', 'zahn' => '/mein-bereich/einstellungen']; require __DIR__ . '/_profil-kopf.php'; ?>
 
 <div class="profil__knoepfe">
   <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
@@ -29,7 +29,7 @@ $bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr(
   <button class="knopf klein" type="submit"><?= te('automatprofil.setzen') ?></button>
 </form>
 
-<nav class="reiter" aria-label="<?= te('automatprofil.inhalte') ?>">
+<nav class="reiter" id="inhalte" aria-label="<?= te('automatprofil.inhalte') ?>">
   <a href="/mein-bereich"<?= $reiter === 'beitraege' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.beitraege') ?></a>
   <a href="/mein-bereich?zeige=artikel"<?= $reiter === 'artikel' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.artikel') ?></a>
   <a href="/mein-bereich?zeige=stuecke"<?= $reiter === 'stuecke' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.automat') ?></a>

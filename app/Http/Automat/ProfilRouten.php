@@ -169,7 +169,8 @@ final class ProfilRouten
 
     private function folgen(Request $a, string $slug): Response
     {
-        $ziel = '/shop/' . $slug;
+        // Aus der Liste »Folge ich« geht es dorthin zurück, sonst ins Profil.
+        $ziel = $a->eingabe('zurueck') === '/konto/folge-ich' ? '/konto/folge-ich' : '/shop/' . $slug;
         $konto = $this->k->kaeufer();
         if ($konto === null) {
             return $this->anmeldenNoetig($a, $ziel);

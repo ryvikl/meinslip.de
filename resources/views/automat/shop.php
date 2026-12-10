@@ -10,7 +10,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
 ?>
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<?php $storyLink = !empty($hatStory) ? '/story/' . $slug : null; require __DIR__ . '/_profil-kopf.php'; ?>
+<?php $storyLink = !empty($hatStory) ? '/story/' . $slug : null; $zahlLinks = ['beitraege' => '/shop/' . $slug . '?zeige=beitraege#inhalte', 'artikel' => '/shop/' . $slug . '#inhalte']; require __DIR__ . '/_profil-kopf.php'; ?>
 
 <div class="profil__knoepfe">
   <form method="post" action="<?= e('/shop/' . $slug . '/folgen') ?>"><?= Formularschutz::feld() ?>
@@ -20,7 +20,7 @@ $bildUrl = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['id'
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
-<nav class="reiter" aria-label="<?= te('automatprofil.inhalte') ?>">
+<nav class="reiter" id="inhalte" aria-label="<?= te('automatprofil.inhalte') ?>">
   <a href="<?= e('/shop/' . $slug) ?>"<?= $reiter === 'artikel' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.artikel') ?></a>
   <a href="<?= e('/shop/' . $slug . '?zeige=beitraege') ?>"<?= $reiter === 'beitraege' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.beitraege') ?></a>
   <a href="<?= e('/shop/' . $slug . '?zeige=bewertungen') ?>"<?= $reiter === 'bewertungen' ? ' aria-current="true"' : '' ?>><?= te('automatwunsch.bewertungen') ?><?= (int) $sterne['anzahl'] > 0 ? ' ' . (int) $sterne['anzahl'] : '' ?></a>

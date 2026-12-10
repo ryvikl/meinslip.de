@@ -4,6 +4,7 @@ use MeinSlip\Domain\Automat\Profil;
  * Kopf eines Profils: Bild, Name, Zahlen, Status, Angaben.
  *
  * @var array $p Zeile der Anbieterin @var array $zahlen @var ?string $bildUrl
+ * @var array<string,?string> $zahlLinks Ziele der Zahlen: beitraege, artikel, follower
  */
 $worte = Profil::schlagworte($p['schlagworte'] ?? '');
 $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
@@ -16,13 +17,15 @@ $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
       <?php if ($bildUrl !== null): ?><img src="<?= e($bildUrl) ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e($anfang) ?></b><?php endif; ?>
     </<?= $mitStory ? 'a' : 'span' ?>>
     <?php endif; ?>
-    <dl class="profil__zahlen">
-      <div><dt><?= te('automatprofil.beitraege') ?></dt><dd><?= (int) $zahlen['beitraege'] ?></dd></div>
-      <div><dt><?= te('automatprofil.artikel') ?></dt><dd><?= (int) $zahlen['artikel'] ?></dd></div>
-      <div><dt><?= te('automatprofil.follower') ?></dt><dd><?= (int) $zahlen['follower'] ?></dd></div>
-    </dl>
+    <div class="profil__rechts">
+      <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
+      <ul class="profil__zahlen">
+        <?php foreach ([['beitraege', 'automatprofil.beitraege'], ['artikel', 'automatprofil.artikel'], ['follower', 'automatprofil.follower']] as [$zk, $zt]): $zl = ($zahlLinks ?? [])[$zk] ?? null; ?>
+        <li><<?= $zl !== null ? 'a href="' . e($zl) . '"' : 'span' ?>><strong><?= (int) $zahlen[$zk] ?></strong><span><?= te($zt) ?></span></<?= $zl !== null ? 'a' : 'span' ?>></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
   </div>
-  <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
   <?php if (!empty($p['ort'])): ?><p class="profil__ort"><?= e((string) $p['ort']) ?><?php if ((int) $zahlen['verkauft'] > 0): ?> · <?= te('automatprofil.verkauft_zahl', ['anzahl' => (int) $zahlen['verkauft']]) ?><?php endif; ?></p><?php endif; ?>
   <?php if (!empty($sterne) && (int) $sterne['anzahl'] > 0): ?><p class="profil__sterne"><a href="<?= e('/shop/' . ($p['shop_slug'] ?? '') . '?zeige=bewertungen') ?>"><span class="sterne" style="--wert:<?= e(number_format((float) $sterne['schnitt'], 1, '.', '')) ?>" aria-hidden="true"></span> <strong><?= e(number_format((float) $sterne['schnitt'], 1, ',', '')) ?></strong> · <?= te((int) $sterne['anzahl'] === 1 ? 'automatwunsch.eine_bewertung' : 'automatwunsch.bewertungen_zahl', ['anzahl' => (int) $sterne['anzahl']]) ?></a></p><?php endif; ?>
   <?php if (!empty($p['pause'])): ?><p class="profil__pause"><?= te('automatprofil.pause_hinweis') ?></p><?php endif; ?>
