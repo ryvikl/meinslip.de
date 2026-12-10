@@ -411,8 +411,14 @@ document.addEventListener('click', function (e) {
   document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('textarea[data-waechst]')) wachsen(e.target); });
   // Mit offener Tastatur zählt die sichtbare Höhe, sonst rutscht der Knopf unter die Tasten.
   if (window.visualViewport) {
-    var hoehe = function () { document.documentElement.style.setProperty('--sichthoehe', window.visualViewport.height + 'px'); };
-    window.visualViewport.addEventListener('resize', hoehe); hoehe();
+    var hoehe = function () {
+      document.documentElement.style.setProperty('--sichthoehe', window.visualViewport.height + 'px');
+      document.documentElement.style.setProperty('--sichtoben', window.visualViewport.offsetTop + 'px');
+    };
+    window.visualViewport.addEventListener('resize', hoehe); window.visualViewport.addEventListener('scroll', hoehe); hoehe();
+    // Das iPhone meldet das Verschieben nicht immer sofort: nach dem Tippen in ein Feld ein paar Mal nachmessen.
+    var nachmessen = function () { [80, 250, 500, 900].forEach(function (ms) { setTimeout(hoehe, ms); }); };
+    document.addEventListener('focusin', nachmessen); document.addEventListener('focusout', nachmessen);
   }
   // »Status« im Plus-Menü: /mein-bereich#status öffnet das Blatt.
   function perAnker() {
@@ -434,6 +440,75 @@ document.addEventListener('click', function (e) {
     if (zu) { zu.closest('dialog').close(); return; }
     if (e.target.matches && e.target.matches('dialog.blatt')) e.target.close();
   });
+})();
+
+// Kommentare: Ein Blatt schiebt sich von unten über die Seite, statt dass man
+// den Beitrag verlässt. Ohne Skript führt der Link weiter zur Seite des Beitrags.
+(function () {
+  var blatt = document.getElementById('kommentar-blatt');
+  if (!blatt || !blatt.showModal || !window.fetch || !window.FormData) return;
+  var inhalt = blatt.querySelector('[data-kommentar-inhalt]'), kopf = blatt.querySelector('[data-unten-griff]');
+  var knopf = null, adresse = '', lauf = 0;
+
+  function zeigen(html, ansEnde) {
+    inhalt.innerHTML = html;
+    blatt.classList.remove('laedt');
+    var k = inhalt.querySelector('.kommentare'), zahl = knopf && knopf.querySelector('b');
+    if (k && zahl) zahl.textContent = k.getAttribute('data-anzahl');
+    var liste = inhalt.querySelector('.kommentare ul');
+    if (liste && ansEnde) liste.scrollTop = liste.scrollHeight;
+  }
+  // Kommt etwas anderes zurück als das Teilstück (Anmeldung abgelaufen, Beitrag weg), geht es auf die Seite des Beitrags.
+  function lesen(antwort) {
+    if (antwort.headers.get('X-Teil') !== 'kommentare') throw new Error('kein Teilstück');
+    return antwort.text();
+  }
+  function raus() { location.href = adresse + '#kommentare'; }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.beitrag__kommentare');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // Auf der Seite des Beitrags stehen die Kommentare schon darunter.
+    if (document.querySelector('.strom-seite > .kommentare')) return;
+    e.preventDefault();
+    knopf = a; adresse = a.getAttribute('href').split('#')[0];
+    inhalt.innerHTML = ''; blatt.classList.add('laedt'); blatt.style.transform = '';
+    blatt.showModal();
+    if (window.MSSeiteHalten) window.MSSeiteHalten();
+    var meiner = ++lauf;
+    fetch(adresse + '?teil=kommentare', { credentials: 'same-origin' }).then(lesen).then(function (html) { if (meiner === lauf) zeigen(html, false); }).catch(raus);
+  });
+
+  // Schreiben und Löschen bleiben im Blatt. Melden und Blockieren gehen ihren gewohnten Weg.
+  inhalt.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches('.kommentar-form, .kommentar__fuss form')) return;
+    e.preventDefault();
+    if (form.hasAttribute('data-laeuft')) return;
+    form.setAttribute('data-laeuft', '');
+    var neu = form.matches('.kommentar-form'), daten = new FormData(form);
+    daten.append('teil', 'kommentare');
+    var meiner = ++lauf;
+    fetch(form.action, { method: 'POST', body: daten, credentials: 'same-origin' }).then(lesen).then(function (html) { if (meiner === lauf) zeigen(html, neu); }).catch(raus);
+  });
+
+  blatt.addEventListener('close', function () { lauf++; inhalt.innerHTML = ''; blatt.style.transform = ''; blatt.style.transition = ''; });
+
+  // Am Kopf nach unten ziehen schließt das Blatt.
+  var start = null, weg = 0;
+  kopf.addEventListener('touchstart', function (e) { if (e.touches.length === 1 && !e.target.closest('button')) { start = e.touches[0].clientY; weg = 0; blatt.style.transition = 'none'; } }, { passive: true });
+  kopf.addEventListener('touchmove', function (e) {
+    if (start === null) return;
+    weg = Math.max(0, e.touches[0].clientY - start);
+    blatt.style.transform = 'translateY(' + weg + 'px)';
+  }, { passive: true });
+  function los() {
+    if (start === null) return;
+    start = null; blatt.style.transition = '';
+    if (weg > 90) { blatt.close(); return; }
+    blatt.style.transform = '';
+  }
+  kopf.addEventListener('touchend', los); kopf.addEventListener('touchcancel', los);
 })();
 
 // Teilen: das Blatt des Geräts, sonst landet der Link in der Zwischenablage.

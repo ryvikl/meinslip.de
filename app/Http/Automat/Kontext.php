@@ -218,6 +218,19 @@ final class Kontext
     }
 
     /**
+     * Ein Stueck Seite ohne Layout. Blaetter laden damit ihren Inhalt nach.
+     *
+     * @param array<string,mixed> $daten
+     * @param array<string,string> $kopfzeilen
+     */
+    public function teil(string $vorlage, array $daten = [], array $kopfzeilen = []): Response
+    {
+        $html = $this->ansicht->rendern($vorlage, $daten + ['konto' => $this->kaeufer(), 'anbieterinKonto' => $this->anbieterin()]);
+
+        return Response::html($html, 200, $kopfzeilen + ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    /**
      * Zaehlt den Seitenaufruf fuer die Reichweite: Tag, Pfad, Anzahl. Keine
      * Kennung, kein Cookie. Team und Vorschau zaehlen nicht mit, Bots auch
      * nicht. Ein Fehler hier darf nie eine Seite kosten.

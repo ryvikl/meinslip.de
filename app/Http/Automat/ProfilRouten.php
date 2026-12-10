@@ -56,7 +56,7 @@ final class ProfilRouten
         $router->post('/push/abo/loeschen', fn (Request $a): Response => $this->pushAbo($a, false));
         $router->get('/story/{slug}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->story($a, (string) $p['slug'])));
         $router->get('/shop/bild/story/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->storyBild((int) $p['id'])));
-        $router->get('/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitrag((int) $p['id'])));
+        $router->get('/beitrag/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->beitrag($a, (int) $p['id'])));
         $router->post('/beitrag/{id}/kommentar', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentieren($a, (int) $p['id'])));
         $router->post('/kommentar/{id}/loeschen', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->kommentarLoeschen($a, (int) $p['id'])));
         $router->post('/melden', fn (Request $a): Response => $this->sichtbar(fn () => $this->melden($a)));
@@ -416,7 +416,7 @@ final class ProfilRouten
 
     // --- Kommentare -------------------------------------------------------------
 
-    private function beitrag(int $id): Response
+    private function beitrag(Request $a, int $id): Response
     {
         $konto = $this->k->kaeufer();
         $ich = $this->k->anbieterin();
@@ -429,44 +429,55 @@ final class ProfilRouten
         }
         $eigen = $ich !== null && (int) $ich['id'] === (int) $b['anbieterin_id'];
         $blockiert = $konto !== null && (new Blockaden($this->k->db()))->zwischen((int) $konto['id'], (int) $b['anbieterin_id']);
-
-        return $this->k->seite('automat.beitrag', [
-            'titel' => $b['pseudonym'] . ' · MeinSlip',
+        $daten = [
             'b' => $b,
             'eigen' => $eigen,
             'kommentare' => $this->darfSehen($b) ? (new Kommentare($this->k->db()))->zuBeitrag($id) : [],
             'darfSchreiben' => $eigen || ($konto !== null && !$blockiert && $this->darfSehen($b)),
             'meldung' => Kontext::meldungHolen('/'),
-        ]);
+        ];
+        // Das Kommentar-Blatt holt sich nur die Kommentare, ohne Seite drumherum.
+        if (self::alsTeil($a)) {
+            return $this->k->teil('automat.kommentar-teil', $daten, ['X-Teil' => 'kommentare']);
+        }
+
+        return $this->k->seite('automat.beitrag', $daten + ['titel' => $b['pseudonym'] . ' · MeinSlip']);
+    }
+
+    /** Fragt das Kommentar-Blatt? Dann geht die Antwort als Teilstück zurück, nicht als ganze Seite. */
+    private static function alsTeil(Request $a): bool
+    {
+        return $a->eingabe('teil') === 'kommentare';
     }
 
     private function kommentieren(Request $a, int $id): Response
     {
         $ziel = '/beitrag/' . $id;
+        $teil = self::alsTeil($a);
         $konto = $this->k->kaeufer();
         $ich = $this->k->anbieterin();
         if ($konto === null && $ich === null) {
             return $this->anmeldenNoetig($a, $ziel);
         }
         if (!Formularschutz::gueltig($a)) {
-            return Response::weiterleitung($ziel, 303);
+            return Response::weiterleitung($ziel . ($teil ? '?teil=kommentare' : ''), 303);
         }
         $b = $this->profil()->beitrag($id);
         $alsAnbieterin = $ich !== null && $b !== null && (int) $b['anbieterin_id'] === (int) $ich['id'];
         if ($b !== null && !$this->darfSehen($b)) {
             Kontext::meldung(t('automatmedien.nur_follower_hinweis'), 'fehler', '/');
 
-            return Response::weiterleitung($ziel, 303);
+            return Response::weiterleitung($ziel . ($teil ? '?teil=kommentare' : ''), 303);
         }
         if (!$alsAnbieterin && $konto === null) {
             Kontext::meldung(t('automatgemeinschaft.nur_eigene'), 'fehler', '/');
 
-            return Response::weiterleitung($ziel, 303);
+            return Response::weiterleitung($ziel . ($teil ? '?teil=kommentare' : ''), 303);
         }
         if (!$alsAnbieterin && trim((string) ($konto['name'] ?? '')) === '') {
             Kontext::meldung(t('automatprofil.erst_benutzername'), 'fehler', '/');
 
-            return Response::weiterleitung('/konto#profil', 303);
+            return Response::weiterleitung($teil ? $ziel . '?teil=kommentare' : '/konto#profil', 303);
         }
         try {
             $neu = (new Kommentare($this->k->db()))->schreiben(
@@ -478,14 +489,14 @@ final class ProfilRouten
         } catch (AutomatFehler $f) {
             Kontext::meldung($f->getMessage(), 'fehler', '/');
 
-            return Response::weiterleitung($ziel . '#kommentare', 303);
+            return Response::weiterleitung($ziel . ($teil ? '?teil=kommentare' : '#kommentare'), 303);
         }
 
         if (!$alsAnbieterin) {
             $this->k->push('anbieterin', (int) $b['anbieterin_id'], (string) $konto['name'], t('automatpush.kommentar'), $ziel . '#kommentare');
         }
 
-        return Response::weiterleitung($ziel . '#kommentar-' . $neu, 303);
+        return Response::weiterleitung($ziel . ($teil ? '?teil=kommentare' : '#kommentar-' . $neu), 303);
     }
 
     private function kommentarLoeschen(Request $a, int $id): Response
@@ -497,7 +508,7 @@ final class ProfilRouten
             (new Kommentare($this->k->db()))->loeschen($id, $konto === null ? null : (int) $konto['id'], $ich === null ? null : (int) $ich['id']);
         }
 
-        return Response::weiterleitung($beitragId > 0 ? '/beitrag/' . $beitragId . '#kommentare' : '/timeline', 303);
+        return Response::weiterleitung($beitragId > 0 ? '/beitrag/' . $beitragId . (self::alsTeil($a) ? '?teil=kommentare' : '#kommentare') : '/timeline', 303);
     }
 
     // --- Melden und Blockieren --------------------------------------------------
