@@ -7,6 +7,7 @@ namespace MeinSlip\Tests;
 use MeinSlip\Domain\Automat\Anbieterinnen;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Postleitzahlen;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
 
@@ -124,5 +125,43 @@ final class ProfilTest extends Testfall
         $p->stapelZuruecksetzen($k);
         self::assertCount(1, $p->stapel(false, $k));
         self::assertSame('Zwei', $p->stapel(false, $k)[0]['titel']);
+    }
+
+    public function testStapelImUmkreis(): void
+    {
+        $a = $this->anbieterin();
+        $k = $this->kaeufer();
+        $shop = new Shop($this->db);
+        $orte = new Postleitzahlen();
+        $shop->anlegen($a, ['titel' => 'München', 'beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => Shop::ONLINE, 'plz' => '80331']);
+        $shop->anlegen($a, ['titel' => 'Köln', 'beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => Shop::ONLINE, 'plz' => '50667']);
+        $shop->anlegen($a, ['titel' => 'Ohne Ort', 'beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => Shop::ONLINE]);
+        $p = new Profil($this->db);
+
+        self::assertSame(['wo' => '', 'umkreis' => 50], $p->umkreis($k));
+        $p->umkreisSetzen($k, '80331', 25, $orte);
+        $wahl = $p->umkreis($k);
+        self::assertSame(25, $wahl['umkreis']);
+        self::assertTrue(str_starts_with($wahl['wo'], '80331 '));
+
+        $mitte = $orte->finden($wahl['wo']);
+        $nah = $p->stapel(false, $k, 20, $mitte, $wahl['umkreis'], $orte);
+        self::assertSame(['München'], array_column($nah, 'titel'));
+        self::assertTrue((float) $nah[0]['entfernung'] < 5);
+        self::assertCount(3, $p->stapel(false, $k));
+
+        // Fehlt der Ort am Stück, zählt die Postleitzahl des Shops.
+        $this->db->ausfuehren("UPDATE automat_anbieterinnen SET land = 'DE', plz = '80331' WHERE id = ?", [$a]);
+        self::assertSame(['Ohne Ort', 'München'], array_column($p->stapel(false, $k, 20, $mitte, 25, $orte), 'titel'));
+
+        $p->umkreisSetzen($k, '', 25, $orte);
+        self::assertSame('', $p->umkreis($k)['wo']);
+    }
+
+    public function testUnbekannterOrtWirdAbgelehnt(): void
+    {
+        $k = $this->kaeufer();
+        $this->expectException(AutomatFehler::class);
+        (new Profil($this->db))->umkreisSetzen($k, 'Xyzzyhausen', 50);
     }
 }

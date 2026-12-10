@@ -631,6 +631,23 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .wisch__text h2 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; color: #fff; }
 .wisch__text p { margin: 4px 0 10px; font-size: 15px; color: #e8e8ed; }
 .wisch__text a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.wisch__kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
+.wisch__kopf h1 { white-space: nowrap; }
+.wisch__kopf p { grid-column: 1 / -1; }
+.wisch__umkreis { display: inline-flex; justify-self: end; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 38px; padding: 0 14px 0 11px; border-radius: 999px; background: rgba(0,0,0,.06); color: var(--tinte) !important; font-size: 14px; font-weight: 600; text-decoration: none; }
+.wisch__umkreis span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wisch__umkreis svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wisch__umkreis--an { background: var(--tinte); color: #fff !important; }
+.wisch__meldung { margin: 0; }
+/* Kleines Blatt: nur so hoch wie sein Inhalt, oben am Rand, damit die Tastatur nichts verdeckt. */
+.blatt.blatt--klein { height: fit-content; min-height: 0; width: calc(100% - 24px); margin-top: calc(var(--sichtoben, 0px) + 12px); margin-bottom: auto; border-radius: 22px; overflow: visible; }
+.blatt.blatt--klein .blatt__kopf { border-radius: 22px 22px 0 0; }
+.umkreis-form { margin: 0; }
+.umkreis-form .blatt__kopf > * { white-space: nowrap; }
+.umkreis-form__felder { display: grid; gap: 12px; padding: 16px; }
+.umkreis-form__felder p { margin: 0; }
+.umkreis-form__felder .suchfeld__feld input, .umkreis-form__felder .suchfeld__feld select { width: 100%; min-height: 46px; margin: 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--hell); box-shadow: none; font: inherit; font-size: 16px; color: var(--tinte); }
+.umkreis-form__aus { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: #d6245a; font: 600 15px var(--schrift); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wisch__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .wisch__tags li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.94); color: #1d1d1f; font-size: 13px; font-weight: 600; line-height: 1.2; }
 .wisch__tags li.gut { background: #e3f7e8; color: #0b5a23; }

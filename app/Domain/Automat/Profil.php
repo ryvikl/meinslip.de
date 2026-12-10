@@ -403,15 +403,21 @@ final class Profil
 
     // --- Wischen ----------------------------------------------------------------
 
+    /** Umkreise in Kilometern, die sich fuer die Vorschlaege einstellen lassen. */
+    public const UMKREISE = [10, 25, 50, 100, 250];
+
     /**
-     * Artikel zum Durchwischen: online, sichtbar, vom Kaeufer noch nicht entschieden.
+     * Artikel zum Durchwischen: online, sichtbar, vom Kaeufer noch nicht
+     * entschieden, das Neueste zuerst. Mit $mitte nur, was im Umkreis liegt:
+     * Es zaehlt der Ort des Artikels, sonst der des Shops.
      *
+     * @param array{lat:float,lng:float}|null $mitte
      * @return list<array<string,mixed>>
      */
-    public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20): array
+    public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20, ?array $mitte = null, int $umkreisKm = 50, ?Postleitzahlen $orte = null): array
     {
-        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, r.uebergabe, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
-                       COALESCE(r.ort, a.ort) AS ort,
+        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, r.uebergabe, r.lat_e4, r.lng_e4, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
+                       a.land AS shop_land, a.plz AS shop_plz, COALESCE(r.ort, a.ort) AS ort,
                        (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
                 FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND a.aktiv = 1 AND a.alter_status = ?" . ($mitTest ? '' : ' AND a.ist_test = 0 AND r.ist_test = 0');
@@ -420,8 +426,67 @@ final class Profil
             $sql .= ' AND r.id NOT IN (SELECT artikel_id FROM automat_wischen WHERE kaeufer_id = ?)';
             $werte[] = $kaeuferId;
         }
+        $grenze = max(1, min(40, $grenze));
+        if ($mitte === null) {
+            return $this->db->alle($sql . ' ORDER BY r.id DESC LIMIT ' . $grenze, $werte);
+        }
 
-        return $this->db->alle($sql . ' ORDER BY r.id DESC LIMIT ' . max(1, min(40, $grenze)), $werte);
+        $orte ??= new Postleitzahlen();
+        $shopOrte = [];
+        $nah = [];
+        foreach ($this->db->alle($sql . ' ORDER BY r.id DESC LIMIT 500', $werte) as $r) {
+            $punkt = $r['lat_e4'] !== null && $r['lng_e4'] !== null ? ['lat' => (int) $r['lat_e4'] / 10000, 'lng' => (int) $r['lng_e4'] / 10000] : null;
+            if ($punkt === null && trim((string) ($r['shop_plz'] ?? '')) !== '') {
+                $schluessel = $r['shop_land'] . '|' . $r['shop_plz'];
+                $shopOrte[$schluessel] ??= $orte->zuPlz((string) $r['shop_plz'], $r['shop_land'] === null ? null : (string) $r['shop_land'])[0] ?? false;
+                $punkt = $shopOrte[$schluessel] ?: null;
+            }
+            if ($punkt === null) {
+                continue;
+            }
+            $r['entfernung'] = Postleitzahlen::entfernung($mitte['lat'], $mitte['lng'], (float) $punkt['lat'], (float) $punkt['lng']);
+            if ($r['entfernung'] <= $umkreisKm) {
+                $nah[] = $r;
+            }
+            if (count($nah) >= $grenze) {
+                break;
+            }
+        }
+
+        return $nah;
+    }
+
+    /**
+     * Was das Konto fuer Entdecken eingestellt hat. Leerer Ort heisst: ueberall.
+     *
+     * @return array{wo:string,umkreis:int}
+     */
+    public function umkreis(int $kaeuferId): array
+    {
+        try {
+            $z = $this->db->eine('SELECT entdecken_wo, entdecken_umkreis FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
+        } catch (\Throwable) {
+            // Vor der Migration fehlen die Spalten noch.
+            $z = null;
+        }
+        $km = (int) ($z['entdecken_umkreis'] ?? 0);
+
+        return ['wo' => trim((string) ($z['entdecken_wo'] ?? '')), 'umkreis' => in_array($km, self::UMKREISE, true) ? $km : 50];
+    }
+
+    /** Merkt sich Ort und Umkreis. Ein leerer Ort schaltet den Umkreis ab. */
+    public function umkreisSetzen(int $kaeuferId, string $wo, int $umkreisKm, ?Postleitzahlen $orte = null): void
+    {
+        $wo = mb_substr(trim($wo), 0, 80);
+        if ($wo !== '') {
+            $ort = ($orte ?? new Postleitzahlen())->finden($wo)
+                ?? throw new AutomatFehler('Diesen Ort kennen wir nicht. Versuch es mit der Postleitzahl.');
+            $wo = $ort['plz'] . ' ' . $ort['ort'];
+        }
+        $this->db->ausfuehren(
+            'UPDATE automat_kaeufer SET entdecken_wo = ?, entdecken_umkreis = ? WHERE id = ?',
+            [$wo === '' ? null : $wo, in_array($umkreisKm, self::UMKREISE, true) ? $umkreisKm : 50, $kaeuferId]
+        );
     }
 
     public function wischen(int $kaeuferId, int $artikelId, bool $merken): void

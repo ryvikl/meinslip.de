@@ -14,6 +14,7 @@ use MeinSlip\Domain\Automat\Kommentare;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Meldestelle;
 use MeinSlip\Domain\Automat\Glocke;
+use MeinSlip\Domain\Automat\Postleitzahlen;
 use MeinSlip\Domain\Automat\Profil;
 use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Domain\Automat\Stories;
@@ -37,7 +38,8 @@ final class ProfilRouten
         $router->get('/aktivitaet', fn (Request $a): Response => $this->sichtbar(fn () => $this->aktivitaet()));
         $router->get('/aktivitaet/stand', fn (Request $a): Response => Response::json($this->k->zaehler()));
         $router->get('/timeline', fn (Request $a): Response => $this->sichtbar(fn () => $this->timeline($a)));
-        $router->get('/entdecken', fn (Request $a): Response => $this->sichtbar(fn () => $this->entdecken()));
+        $router->get('/entdecken', fn (Request $a): Response => $this->sichtbar(fn () => $this->entdecken($a)));
+        $router->post('/entdecken/umkreis', fn (Request $a): Response => $this->sichtbar(fn () => $this->umkreisSetzen($a)));
         $router->post('/entdecken/neu', fn (Request $a): Response => $this->sichtbar(fn () => $this->stapelNeu($a)));
         $router->post('/entdecken/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->wischen($a, (int) $p['id'])));
         $router->get('/shop/bild/profil/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->profilbild((int) $p['id'])));
@@ -587,15 +589,56 @@ final class ProfilRouten
 
     // --- Wischen ----------------------------------------------------------------
 
-    private function entdecken(): Response
+    private function entdecken(Request $a): Response
     {
         $konto = $this->k->kaeufer();
+        // Mit Konto gilt, was dort eingestellt ist. Gäste stellen es über die Adresse ein.
+        if ($konto !== null) {
+            $wahl = $this->profil()->umkreis((int) $konto['id']);
+        } else {
+            $km = (int) $a->eingabe('umkreis', '50');
+            $wo = $a->eingabe('aus') === '1' ? '' : mb_substr(trim((string) $a->eingabe('wo', '')), 0, 80);
+            $wahl = ['wo' => $wo, 'umkreis' => in_array($km, Profil::UMKREISE, true) ? $km : 50];
+        }
+        $mitte = $wahl['wo'] === '' ? null : (new Postleitzahlen())->finden($wahl['wo']);
+        if ($mitte !== null) {
+            $wahl['wo'] = $mitte['plz'] . ' ' . $mitte['ort'];
+        }
+        $meldung = Kontext::meldungHolen('/');
+        if ($wahl['wo'] !== '' && $mitte === null) {
+            $meldung ??= ['art' => 'fehler', 'text' => t('automatprofil.umkreis_unbekannt')];
+        }
 
         return $this->k->seite('automat.entdecken', [
             'titel' => t('automatprofil.entdecken') . ' · MeinSlip',
             'vollbreit' => true,
-            'stapel' => $this->profil()->stapel($this->k->istVorschau(), $konto === null ? null : (int) $konto['id']),
+            'stapel' => $this->profil()->stapel($this->k->istVorschau(), $konto === null ? null : (int) $konto['id'], 20, $mitte, $wahl['umkreis']),
+            'wo' => $wahl['wo'],
+            'umkreis' => $wahl['umkreis'],
+            'mitte' => $mitte,
+            // Noch nichts eingestellt: Der Wohnort aus dem Profil steht schon im Feld.
+            'woVorschlag' => $konto === null ? '' : trim(($konto['plz'] ?? '') . ' ' . ($konto['ort'] ?? '')),
+            'meldung' => $meldung,
         ]);
+    }
+
+    /** Ort und Umkreis für die Vorschläge merken. */
+    private function umkreisSetzen(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return $this->anmeldenNoetig($a, '/entdecken');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return self::sagen('/entdecken', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        try {
+            $this->profil()->umkreisSetzen((int) $konto['id'], $a->eingabe('aus') === '1' ? '' : (string) $a->eingabe('wo', ''), (int) $a->eingabe('umkreis', '50'));
+        } catch (AutomatFehler $f) {
+            return self::sagen('/entdecken', $f->getMessage(), 'fehler');
+        }
+
+        return Response::weiterleitung('/entdecken', 303);
     }
 
     private function wischen(Request $a, int $id): Response
