@@ -1,5 +1,5 @@
 <?php /** @var array $shops @var array $neueste */ ?>
-<section class="nachricht-kopf">
+<section class="nachricht-kopf nur-browser">
   <p class="vorzeile"><?= te('automatshop.shops') ?></p>
   <h1><?= te('automatshop.shops_titel_1') ?> <em><?= te('automatshop.shops_titel_2') ?></em></h1>
   <p class="leise"><?= te('automatshop.shops_einleitung') ?></p>
