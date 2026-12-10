@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=34">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=35">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -175,7 +175,7 @@ $tabs = [
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
 <script src="/assets/js/zuschnitt.js?v=1" defer></script>
-<script src="/assets/js/sozial.js?v=13" defer></script>
+<script src="/assets/js/sozial.js?v=14" defer></script>
 <script src="/assets/js/pwa.js?v=4" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

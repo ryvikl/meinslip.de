@@ -10,6 +10,8 @@ return [
     'schliessen' => 'Schließen',
     'zurueck' => 'Vorherige Story',
     'weiter' => 'Nächste Story',
+    'anhalten' => 'Story 10 Sekunden anhalten',
+    'laenger' => 'Angehalten. Tippen für 10 Sekunden mehr',
     'scharf_mit_konto' => 'Mit Konto siehst du die Story scharf.',
     'neue' => 'Neue Story',
     'erklaerung' => 'Ein Foto, auf Wunsch mit einer Zeile Text. Nach 24 Stunden verschwindet die Story von selbst.',
