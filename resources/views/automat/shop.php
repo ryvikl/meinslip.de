@@ -11,7 +11,7 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
 ?>
 <div class="mein">
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<?php $storyLink = !empty($hatStory) ? '/story/' . $slug : null; $zahlLinks = ['beitraege' => '/shop/' . $slug . '?zeige=beitraege#inhalte', 'artikel' => '/shop/' . $slug . '#inhalte']; require __DIR__ . '/_profil-kopf.php'; ?>
+<?php $storyLink = !empty($hatStory) ? '/story/' . $slug : null; $zahlLinks = ['beitraege' => !empty($gast) ? null : '/shop/' . $slug . '?zeige=beitraege#inhalte', 'artikel' => '/shop/' . $slug . '#inhalte']; require __DIR__ . '/_profil-kopf.php'; ?>
 
 <div class="profil__knoepfe">
   <form method="post" action="<?= e('/shop/' . $slug . '/folgen') ?>"><?= Formularschutz::feld() ?>
@@ -22,13 +22,15 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
 
+<?php if (empty($gast)): ?>
 <nav class="reiter" id="inhalte" aria-label="<?= te('automatprofil.inhalte') ?>">
   <a href="<?= e('/shop/' . $slug) ?>"<?= $reiter === 'artikel' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.artikel') ?></a>
   <a href="<?= e('/shop/' . $slug . '?zeige=beitraege') ?>"<?= $reiter === 'beitraege' ? ' aria-current="true"' : '' ?>><?= te('automatprofil.beitraege') ?></a>
   <a href="<?= e('/shop/' . $slug . '?zeige=bewertungen') ?>"<?= $reiter === 'bewertungen' ? ' aria-current="true"' : '' ?>><?= te('automatwunsch.bewertungen') ?><?= (int) $sterne['anzahl'] > 0 ? ' ' . (int) $sterne['anzahl'] : '' ?></a>
 </nav>
+<?php endif; ?>
 
-<?php if ($konto === null && ($anbieterinKonto ?? null) === null): ?><p class="leer leer--klein"><?= te('automatshop.fotos_nur_mit_konto') ?> <a href="<?= e('/konto/registrieren?weiter=/shop/' . $slug) ?>"><?= te('automatshop.konto_anlegen') ?></a></p><?php endif; ?>
+<?php if (!empty($gast)): ?><p class="leer leer--klein" id="inhalte"><?= te('automatshop.fotos_nur_mit_konto') ?> <a href="<?= e('/konto/registrieren?weiter=/shop/' . $slug) ?>"><?= te('automatshop.konto_anlegen') ?></a></p><?php endif; ?>
 
 <?php if ($reiter === 'artikel'): ?>
 <?php if ($artikel === []): ?><p class="leer"><?= te('automatshop.shop_leer') ?></p><?php endif; ?>

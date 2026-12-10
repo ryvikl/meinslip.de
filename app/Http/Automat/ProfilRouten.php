@@ -130,9 +130,11 @@ final class ProfilRouten
     private function timeline(Request $a): Response
     {
         $konto = $this->k->kaeufer();
+        // Beiträge gibt es nur mit Konto. Gäste sehen stattdessen die Einladung, sich anzumelden.
+        $gast = $konto === null && $this->k->anbieterin() === null;
         $nurFolge = $a->eingabe('nur') === 'folge' && $konto !== null;
         $vor = max(0, (int) $a->eingabe('vor', '0'));
-        $beitraege = $this->profil()->timeline(
+        $beitraege = $gast ? [] : $this->profil()->timeline(
             $this->k->istVorschau(),
             $konto === null ? null : (int) $konto['id'],
             $nurFolge ? (int) $konto['id'] : null,
@@ -147,6 +149,7 @@ final class ProfilRouten
             'beitraege' => array_slice($beitraege, 0, 20),
             'mehr' => $mehr,
             'nurFolge' => $nurFolge,
+            'gast' => $gast,
             'meldung' => Kontext::meldungHolen('/'),
             'stories' => $vor > 0 ? [] : (new Stories($this->k->db()))->leiste($this->k->istVorschau(), $konto === null ? null : (int) $konto['id']),
         ]);
@@ -417,6 +420,9 @@ final class ProfilRouten
     {
         $konto = $this->k->kaeufer();
         $ich = $this->k->anbieterin();
+        if ($konto === null && $ich === null) {
+            return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/beitrag/' . $id), 303);
+        }
         $b = $this->profil()->einBeitrag($id, $this->k->istVorschau(), $konto === null ? null : (int) $konto['id']);
         if ($b === null) {
             return $this->k->seite('automat.text', ['titel' => 'MeinSlip', 'ueberschrift' => t('automatgemeinschaft.beitrag_weg'), 'text' => ''], 404);
