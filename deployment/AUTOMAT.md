@@ -17,9 +17,9 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
 | Bereich für Anbieterinnen | `https://meinslip.de/mein-bereich` |
 | **Adminbereich** | `https://meinslip.de/admin` |
 | Vorschau-Link | steht im Adminbereich auf der Übersicht |
+| Betriebsprüfung | `https://meinslip.de/zustand` |
 
 Ein Konto für alles: Zu jedem Shop gehört ein Käuferkonto mit derselben E-Mail. Wer verkauft, folgt, kommentiert, schreibt und kauft mit derselben Anmeldung und tritt überall mit Name, Bild und Haken des Shops auf. Beide Postfächer liegen zusammen unter `/mein-bereich/nachrichten`.
-| Betriebsprüfung | `https://meinslip.de/zustand` |
 
 ## Erste Einrichtung auf dem Server
 
