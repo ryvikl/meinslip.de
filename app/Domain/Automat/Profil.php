@@ -421,22 +421,27 @@ final class Profil
     /**
      * Artikel zum Durchwischen: online, sichtbar, vom Kaeufer noch nicht
      * entschieden, das Neueste zuerst. Mit $mitte nur, was im Umkreis liegt:
-     * Es zaehlt der Ort des Artikels, sonst der des Shops.
+     * Es zaehlt der Ort des Artikels, sonst der des Shops. Der eigene Shop
+     * fehlt: ueber das Konto des Kaeufers oder ueber $ohneShop.
      *
      * @param array{lat:float,lng:float}|null $mitte
      * @return list<array<string,mixed>>
      */
-    public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20, ?array $mitte = null, int $umkreisKm = 50, ?Postleitzahlen $orte = null): array
+    public function stapel(bool $mitTest, ?int $kaeuferId, int $grenze = 20, ?array $mitte = null, int $umkreisKm = 50, ?Postleitzahlen $orte = null, ?int $ohneShop = null): array
     {
-        $sql = "SELECT r.id, r.titel, r.preis_cent, r.beschreibung, r.uebergabe, r.lat_e4, r.lng_e4, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
+        $sql = "SELECT r.id, r.anbieterin_id, r.titel, r.preis_cent, r.beschreibung, r.uebergabe, r.lat_e4, r.lng_e4, a.pseudonym, a.shop_slug, a.profilbild, a.verifiziert_am,
                        a.land AS shop_land, a.plz AS shop_plz, COALESCE(r.ort, a.ort) AS ort,
                        (SELECT b.id FROM automat_artikel_bilder b WHERE b.artikel_id = r.id ORDER BY b.reihenfolge ASC, b.id ASC LIMIT 1) AS titelbild
                 FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id
                 WHERE r.status = 'online' AND a.aktiv = 1 AND a.alter_status = ?" . ($mitTest ? '' : ' AND a.ist_test = 0 AND r.ist_test = 0');
         $werte = [Anbieterinnen::ALTER_GEPRUEFT];
         if ($kaeuferId !== null) {
-            $sql .= ' AND r.id NOT IN (SELECT artikel_id FROM automat_wischen WHERE kaeufer_id = ?)';
-            $werte[] = $kaeuferId;
+            $sql .= ' AND r.id NOT IN (SELECT artikel_id FROM automat_wischen WHERE kaeufer_id = ?) AND (a.kaeufer_id IS NULL OR a.kaeufer_id <> ?)';
+            array_push($werte, $kaeuferId, $kaeuferId);
+        }
+        if ($ohneShop !== null) {
+            $sql .= ' AND r.anbieterin_id <> ?';
+            $werte[] = $ohneShop;
         }
         $grenze = max(1, min(40, $grenze));
         if ($mitte === null) {

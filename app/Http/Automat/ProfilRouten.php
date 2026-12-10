@@ -604,6 +604,7 @@ final class ProfilRouten
         if ($mitte !== null) {
             $wahl['wo'] = $mitte['plz'] . ' ' . $mitte['ort'];
         }
+        $ich = $this->k->anbieterin();
         $meldung = Kontext::meldungHolen('/');
         if ($wahl['wo'] !== '' && $mitte === null) {
             $meldung ??= ['art' => 'fehler', 'text' => t('automatprofil.umkreis_unbekannt')];
@@ -612,7 +613,8 @@ final class ProfilRouten
         return $this->k->seite('automat.entdecken', [
             'titel' => t('automatprofil.entdecken') . ' · MeinSlip',
             'vollbreit' => true,
-            'stapel' => $this->profil()->stapel($this->k->istVorschau(), $konto === null ? null : (int) $konto['id'], 20, $mitte, $wahl['umkreis']),
+            // Der eigene Shop gehört nicht in den eigenen Stapel.
+            'stapel' => $this->profil()->stapel($this->k->istVorschau(), $konto === null ? null : (int) $konto['id'], 20, $mitte, $wahl['umkreis'], null, $ich === null ? null : (int) $ich['id']),
             'wo' => $wahl['wo'],
             'umkreis' => $wahl['umkreis'],
             'mitte' => $mitte,
