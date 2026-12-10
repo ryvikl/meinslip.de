@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=30">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=31">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -35,7 +35,21 @@ use MeinSlip\Http\Formularschutz;
 <?php endif; ?>
 <header class="leiste">
   <div class="leiste__innen">
-    <a class="marke" href="/"><?= marke() ?></a>
+    <?php require __DIR__ . '/_seiten.php'; ?>
+    <details class="seitenmenue" data-menue>
+      <summary tabindex="-1"><a class="marke" href="/" data-seitenmenue><?= marke() ?></a></summary>
+      <div class="plus__blatt seitenmenue__blatt" role="menu">
+        <p class="plus__titel"><?= te('automat.menue_seiten') ?></p>
+        <?php foreach ($seitenWeb as [$sZiel, $sName, $sPfad, $sZusatz]): ?>
+        <a role="menuitem" href="<?= e($sZiel) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sPfad ?>"/></svg><span><?= $sName ?></span></a>
+        <?php endforeach; ?>
+        <hr class="plus__trenner">
+        <?php foreach ($seitenRecht as [$sZiel, $sName, $sPfad, $sZusatz]): ?>
+        <a role="menuitem" href="<?= e($sZiel) ?>"<?= $sZusatz === 'browser' ? ' class="nur-browser"' : '' ?><?= $sZusatz === 'einwilligung' ? ' data-einwilligung-oeffnen' : '' ?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sPfad ?>"/></svg><span><?= $sName ?></span></a>
+        <?php endforeach; ?>
+        <p class="seitenmenue__hinweis"><?= te('automat.layout_nur_fuer_volljaehrige') ?></p>
+      </div>
+    </details>
     <nav aria-label="<?= te('automat.nav_hauptnavigation') ?>">
       <a href="/timeline"><?= te('automatprofil.timeline') ?></a>
       <a href="/entdecken"><?= te('automatprofil.entdecken') ?></a>
@@ -161,7 +175,7 @@ $tabs = [
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
 <script src="/assets/js/sozial.js?v=11" defer></script>
-<script src="/assets/js/pwa.js?v=3" defer></script>
+<script src="/assets/js/pwa.js?v=4" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
 </html>

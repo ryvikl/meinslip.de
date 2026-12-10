@@ -73,4 +73,5 @@ use MeinSlip\Http\Formularschutz;
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
+<?php require __DIR__ . '/_seiten-liste.php'; ?>
 <form method="post" action="/konto/abmelden" class="knoepfe"><?= Formularschutz::feld() ?><button class="knopf zweit" type="submit"><?= te('automat.konto_abmelden') ?></button></form>
