@@ -55,10 +55,13 @@ final class ProfilTest extends Testfall
         self::assertSame(1, (int) $liste[0]['herzen']);
         self::assertSame(1, (int) $liste[0]['meins']);
         self::assertSame(['beitraege' => 1, 'artikel' => 0, 'verkauft' => 0, 'follower' => 1], $p->zahlen($a));
+        self::assertSame([$k], array_map(static fn (array $f): int => (int) $f['id'], $p->follower($a)));
+        self::assertSame([$a], array_map(static fn (array $g): int => (int) $g['id'], $p->gefolgt($k)));
 
         self::assertFalse($p->herz($b, $k));
         self::assertFalse($p->folgen($k, $a));
         self::assertSame(0, $p->zahlen($a)['follower']);
+        self::assertSame([], $p->follower($a));
     }
 
     public function testLeererBeitragWirdAbgelehnt(): void

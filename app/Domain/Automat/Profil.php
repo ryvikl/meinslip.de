@@ -340,6 +340,16 @@ final class Profil
         );
     }
 
+    /** Wer einer Anbieterin folgt, neueste zuerst. Nur fuer sie selbst gedacht. @return list<array<string,mixed>> */
+    public function follower(int $anbieterinId): array
+    {
+        return $this->db->alle(
+            'SELECT k.id, k.name, k.profilbild, k.verifiziert_am, f.angelegt_am FROM automat_folgen f
+             JOIN automat_kaeufer k ON k.id = f.kaeufer_id WHERE f.anbieterin_id = ? ORDER BY f.id DESC LIMIT 500',
+            [$anbieterinId]
+        );
+    }
+
     /** @return array{beitraege:int,artikel:int,verkauft:int,follower:int} */
     public function zahlen(int $anbieterinId): array
     {

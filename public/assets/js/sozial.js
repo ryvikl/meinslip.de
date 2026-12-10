@@ -204,6 +204,21 @@
   document.addEventListener('click', function (e) { menues.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; }); });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; menues.forEach(function (m) { if (m.open) { m.open = false; m.querySelector('summary').focus(); } }); });
   // Profilbild: Datei gewaehlt heisst hochladen, ohne weiteren Knopf.
+  // Liste beim Tippen eingrenzen, etwa »Folge ich«.
+  document.querySelectorAll('input[data-filter]').forEach(function (feld) {
+    var name = feld.getAttribute('data-filter');
+    var liste = document.querySelector('[data-filter-liste="' + name + '"]');
+    var leer = document.querySelector('[data-filter-leer="' + name + '"]');
+    if (!liste) return;
+    feld.addEventListener('input', function () {
+      var q = feld.value.trim().toLowerCase(), treffer = 0;
+      Array.prototype.forEach.call(liste.children, function (li) {
+        var da = q === '' || (li.getAttribute('data-name') || '').indexOf(q) !== -1;
+        li.hidden = !da; if (da) treffer++;
+      });
+      if (leer) leer.hidden = treffer > 0;
+    });
+  });
   document.querySelectorAll('[data-sofort] input[type=file]').forEach(function (f) { f.addEventListener('change', function () { if (f.files.length) f.form.submit(); }); });
 })();
 

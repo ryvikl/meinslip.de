@@ -66,6 +66,7 @@ final class AnbieterinProfilRouten
         $router->post($w . '/beitraege/{id}/loeschen', $this->schreibend(fn (Request $a, array $ich, array $p): Response => $this->beitragLoeschen($ich, (int) $p['id'])));
         $router->get($w . '/bild/profil', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->bild((string) ($ich['profilbild'] ?? ''))));
         $router->get($w . '/bild/beitrag/{id}', $this->geschuetzt(fn (Request $a, array $ich, array $p): Response => $this->beitragBild($ich, (int) $p['id'])));
+        $router->get($w . '/follower', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-follower', ['ich' => $ich, 'follower' => (new \MeinSlip\Domain\Automat\Profil($this->k->db()))->follower((int) $ich['id'])])));
         $router->get($w . '/einstellungen', $this->geschuetzt(fn (Request $a, array $ich): Response => $this->seite('automat.bereich-einstellungen', ['ich' => $ich, 'blockiert' => (new \MeinSlip\Domain\Automat\Blockaden($this->k->db()))->vonAnbieterin((int) $ich['id'])])));
     }
 
