@@ -216,7 +216,7 @@ final class ShopRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+        return Kontext::bildAntwort($pfad, $scharf ? Kontext::BILD_SCHARF : Kontext::BILD_VORSCHAU);
     }
 
     // --- Schreiben ---------------------------------------------------------------------
@@ -530,7 +530,7 @@ final class ShopRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, max-age=300', 'Content-Disposition' => 'inline']);
+        return Kontext::bildAntwort($pfad, 'private, max-age=300');
     }
 
     private function nameSetzen(Request $a): Response

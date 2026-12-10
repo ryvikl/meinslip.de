@@ -403,11 +403,12 @@ final class ProfilRouten
         if ($a === null || ((int) $a['ist_test'] === 1 && !$this->k->istVorschau())) {
             return Response::text('Nicht gefunden', 404);
         }
-        $pfad = Medien::pfad((string) ($this->k->kaeufer() !== null || $this->k->anbieterin() !== null ? $s['bild'] : $s['vorschau']));
+        $scharf = $this->k->kaeufer() !== null || $this->k->anbieterin() !== null;
+        $pfad = Medien::pfad((string) ($scharf ? $s['bild'] : $s['vorschau']));
 
         return $pfad === null
             ? Response::text('Nicht gefunden', 404)
-            : Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+            : Kontext::bildAntwort($pfad, $scharf ? Kontext::BILD_SCHARF : Kontext::BILD_VORSCHAU);
     }
 
     // --- Kommentare -------------------------------------------------------------
@@ -617,7 +618,7 @@ final class ProfilRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'public, max-age=300', 'Content-Disposition' => 'inline']);
+        return Kontext::bildAntwort($pfad, 'public, max-age=300');
     }
 
     /** Beitraege nur fuer Follower: sehen darf, wer folgt, und die Anbieterin selbst. */
@@ -668,6 +669,6 @@ final class ProfilRouten
             return Response::text('Nicht gefunden', 404);
         }
 
-        return Response::datei($pfad, 'image/jpeg', ['Cache-Control' => 'private, no-store', 'Content-Disposition' => 'inline']);
+        return Kontext::bildAntwort($pfad, $scharf ? Kontext::BILD_SCHARF : Kontext::BILD_VORSCHAU);
     }
 }

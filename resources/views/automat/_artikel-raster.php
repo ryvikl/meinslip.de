@@ -12,7 +12,7 @@
   <li class="artikel-karte<?= $r['status'] === 'verkauft' ? ' artikel-karte--weg' : '' ?>">
     <a href="<?= e('/shop/' . $s . '/' . (int) $r['id']) ?>">
       <span class="artikel-karte__bild">
-        <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>" alt="" loading="lazy"><?php endif; ?>
+        <?php if ($r['titelbild'] !== null): ?><img src="/shop/bild/<?= (int) $r['titelbild'] ?>?g=480" alt="" loading="lazy"><?php endif; ?>
         <span class="artikel-karte__status stand stand--<?= e((string) $r['status']) ?>"><?= te('automatshop.status_' . $r['status']) ?></span>
       </span>
       <span class="artikel-karte__titel"><?= e((string) $r['titel']) ?></span>

@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=31">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=32">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -136,9 +136,9 @@ $drin = ($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null;
 // Wer ein Profilbild hat, sieht es im Profil-Tab statt des Symbols.
 $eigenesBild = null;
 if (!empty(($anbieterinKonto ?? [])['profilbild'])) {
-    $eigenesBild = '/mein-bereich/bild/profil?v=' . substr(md5((string) $anbieterinKonto['profilbild']), 0, 8);
+    $eigenesBild = '/mein-bereich/bild/profil?v=' . substr(md5((string) $anbieterinKonto['profilbild']), 0, 8) . '&g=160';
 } elseif (($anbieterinKonto ?? null) === null && !empty(($konto ?? [])['profilbild'])) {
-    $eigenesBild = '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr(md5((string) $konto['profilbild']), 0, 8);
+    $eigenesBild = '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr(md5((string) $konto['profilbild']), 0, 8) . '&g=160';
 }
 $postfach = ($anbieterinKonto ?? null) !== null ? '/mein-bereich/nachrichten' : '/konto/nachrichten';
 $imPostfach = str_contains($ort, '/nachrichten');
@@ -174,7 +174,8 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=11" defer></script>
+<script src="/assets/js/zuschnitt.js?v=1" defer></script>
+<script src="/assets/js/sozial.js?v=12" defer></script>
 <script src="/assets/js/pwa.js?v=4" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>

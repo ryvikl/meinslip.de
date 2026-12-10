@@ -395,6 +395,8 @@ final class Shop
             });
         }
 
+        Fassungen::erzeugen($ergebnis['pfad']);
+
         return $this->db->einfuegen('automat_artikel_bilder', [
             'artikel_id' => $artikelId,
             'datei' => basename($ergebnis['pfad']),
@@ -414,6 +416,7 @@ final class Shop
         foreach ([(string) $bild['datei'], (string) $bild['vorschau']] as $name) {
             $pfad = Medien::pfad($name);
             if ($pfad !== null) {
+                Fassungen::loeschen($pfad);
                 @unlink($pfad);
             }
         }

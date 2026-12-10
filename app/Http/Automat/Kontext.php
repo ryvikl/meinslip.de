@@ -262,6 +262,42 @@ final class Kontext
         return Response::html($html, $status, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 
+    /**
+     * Scharfe Fotos: Der Browser darf sie behalten, muss aber vor jedem
+     * Anzeigen nachfragen. So entscheidet immer der Server, ob das Konto noch
+     * angemeldet ist, und nach dem Abmelden kommt nie ein scharfes Foto aus
+     * dem Zwischenspeicher. Unverändert heißt: Antwort 304, ohne die Bytes.
+     */
+    public const BILD_SCHARF = 'private, no-cache';
+
+    /** Unscharfe Vorschau: nie speichern, sonst bleibt sie nach dem Anmelden stehen. */
+    public const BILD_VORSCHAU = 'private, no-store';
+
+    /**
+     * Liefert ein Bild in der Größe aus, die die Ansicht mit ?g= nennt.
+     *
+     * Wer das Bild sehen darf, hat die Route vorher am Original entschieden.
+     * Die Kennung im ETag hängt an der Datei: Scharfes Foto und Vorschau
+     * haben verschiedene, ein Gast bekommt auf die Nachfrage also nie 304.
+     */
+    public static function bildAntwort(string $pfad, string $cache): Response
+    {
+        $pfad = \MeinSlip\Domain\Automat\Fassungen::pfad($pfad, \MeinSlip\Domain\Automat\Fassungen::kante($_GET['g'] ?? null));
+        $kopf = ['Cache-Control' => $cache, 'Vary' => 'Cookie', 'Content-Disposition' => 'inline'];
+
+        if (!str_contains($cache, 'no-store')) {
+            $kopf['ETag'] = '"' . substr(sha1(basename($pfad) . '|' . (int) @filemtime($pfad) . '|' . (int) @filesize($pfad)), 0, 24) . '"';
+
+            if (str_contains((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''), $kopf['ETag'])) {
+                unset($kopf['Content-Disposition']);
+
+                return Response::unveraendert($kopf);
+            }
+        }
+
+        return Response::datei($pfad, 'image/jpeg', $kopf);
+    }
+
     /** Kurze Rueckmeldung ueber eine Weiterleitung hinweg. */
     public static function meldung(string $text, string $art = 'ok', string $pfad = '/admin'): void
     {

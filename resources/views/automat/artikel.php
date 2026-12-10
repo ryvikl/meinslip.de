@@ -13,7 +13,7 @@ $gast = $konto === null && ($anbieterinKonto ?? null) === null;
   <div class="artikel-fotos">
     <?php if ($bilder !== []): ?>
     <div class="galerie">
-      <?php foreach ($bilder as $b): ?><a href="/shop/bild/<?= (int) $b['id'] ?>" target="_blank" rel="noopener"><img src="/shop/bild/<?= (int) $b['id'] ?>" alt=""></a><?php endforeach; ?>
+      <?php foreach ($bilder as $b): ?><a href="/shop/bild/<?= (int) $b['id'] ?>" target="_blank" rel="noopener"><img <?= bild_quellen('/shop/bild/' . (int) $b['id'], '(max-width: 760px) 100vw, 620px') ?> alt=""></a><?php endforeach; ?>
     </div>
     <?php endif; ?>
     <?php if ($gast && $bilder !== []): ?><p class="leise"><?= te('automatshop.fotos_nur_mit_konto') ?></p><?php endif; ?>
@@ -21,7 +21,7 @@ $gast = $konto === null && ($anbieterinKonto ?? null) === null;
 
   <div class="artikel-text">
     <section class="karte">
-      <p class="vorzeile artikel-von"><a href="<?= e('/shop/' . $slug) ?>"><span class="profil__bild profil__bild--klein"><?php if (!empty($artikel['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $artikel['anbieterin_id'] ?>" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
+      <p class="vorzeile artikel-von"><a href="<?= e('/shop/' . $slug) ?>"><span class="profil__bild profil__bild--klein"><?php if (!empty($artikel['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $artikel['anbieterin_id'] ?>?g=160" alt=""><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></b><?php endif; ?></span><?= e($name) ?></a><?= haken($artikel['verifiziert_am'] ?? null) ?></p>
       <?php $mehr = ['art' => 'artikel', 'id' => (int) $artikel['id'], 'zurueck' => '/shop/' . $slug . '/' . (int) $artikel['id']]; require __DIR__ . '/_mehr.php'; ?>
       <h1 class="artikel-titel"><?= e((string) $artikel['titel']) ?></h1>
       <p class="artikel-preis"><?= e(geld((int) $artikel['preis_cent'])) ?>

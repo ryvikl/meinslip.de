@@ -72,10 +72,10 @@ final class Chat
     public static function gegenueberBild(array $u, string $ich): array
     {
         if ($ich === self::KAEUFER) {
-            $url = empty($u['shop_bild']) ? null : '/shop/bild/profil/' . (int) $u['anbieterin_id'];
+            $url = empty($u['shop_bild']) ? null : '/shop/bild/profil/' . (int) $u['anbieterin_id'] . '?g=160';
             $name = (string) ($u['pseudonym'] ?? '');
         } else {
-            $url = empty($u['kaeufer_bild']) ? null : '/kaeufer/bild/' . (int) $u['kaeufer_id'];
+            $url = empty($u['kaeufer_bild']) ? null : '/kaeufer/bild/' . (int) $u['kaeufer_id'] . '?g=160';
             $name = self::kaeuferName($u);
         }
 
@@ -285,8 +285,8 @@ final class Chat
                         'titel' => (string) $r['titel'],
                         'da' => $da,
                         'bild' => $bild === null ? null : ($seite === self::ANBIETERIN
-                            ? '/mein-bereich/artikel-bild/' . $bild
-                            : ($oeffentlich ? '/shop/bild/' . $bild : null)),
+                            ? '/mein-bereich/artikel-bild/' . $bild . '?g=160'
+                            : ($oeffentlich ? '/shop/bild/' . $bild . '?g=160' : null)),
                     ];
                 }
             }

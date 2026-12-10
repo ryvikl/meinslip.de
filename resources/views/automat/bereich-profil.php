@@ -1,7 +1,7 @@
 <?php
 use MeinSlip\Http\Formularschutz;
 /** @var array $ich @var ?array $meldung */
-$bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) : null;
+$bildUrl = !empty($ich['profilbild']) ? '/mein-bereich/bild/profil?v=' . substr((string) $ich['profilbild'], 0, 8) . '&g=480' : null;
 ?>
 <p><a href="/mein-bereich">← <?= te('automatshop.zurueck_zum_bereich') ?></a></p>
 <section class="nachricht-kopf"><h1><?= te('automatprofil.profil_bearbeiten') ?></h1></section>

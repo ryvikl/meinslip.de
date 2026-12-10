@@ -219,7 +219,12 @@
       if (leer) leer.hidden = treffer > 0;
     });
   });
-  document.querySelectorAll('[data-sofort] input[type=file]').forEach(function (f) { f.addEventListener('change', function () { if (f.files.length) f.form.submit(); }); });
+  document.querySelectorAll('[data-sofort] input[type=file]').forEach(function (f) { f.addEventListener('change', function () {
+    if (!f.files.length) return;
+    // Profilbilder gehen erst durch den Zuschnitt, wenn der Browser ihn kann.
+    if (f.form.hasAttribute('data-zuschnitt') && window.MSZuschnitt && window.MSZuschnitt(f)) return;
+    f.form.submit();
+  }); });
 })();
 
 // Schlagworte: Jedes Wort wird mit Enter oder Komma zu einem eigenen Schild.

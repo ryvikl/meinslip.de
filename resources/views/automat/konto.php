@@ -11,7 +11,7 @@ use MeinSlip\Http\Formularschutz;
 <p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
 <div class="bild-wahl">
-  <?php $bm = ['bild' => !empty($konto['profilbild']) ? '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr((string) $konto['profilbild'], 0, 8) : null, 'anfang' => mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1)), 'hoch' => '/konto/bild', 'weg' => '/konto/bild/loeschen']; require __DIR__ . '/_bild-menue.php'; ?>
+  <?php $bm = ['bild' => !empty($konto['profilbild']) ? '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr((string) $konto['profilbild'], 0, 8) . '&g=480' : null, 'anfang' => mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1)), 'hoch' => '/konto/bild', 'weg' => '/konto/bild/loeschen']; require __DIR__ . '/_bild-menue.php'; ?>
   <div><strong><?= te('automatprofil.profilbild') ?></strong><p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p></div>
 </div>
 <form method="post" action="/konto/profil" class="karte profil-form">

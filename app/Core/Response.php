@@ -119,6 +119,17 @@ final class Response
     }
 
     /**
+     * Antwort auf eine Nachfrage mit If-None-Match: Der Browser hat die Datei
+     * schon und darf seine Kopie weiter zeigen. Ohne Rumpf.
+     *
+     * @param array<string,string> $kopfzeilen
+     */
+    public static function unveraendert(array $kopfzeilen = []): self
+    {
+        return new self(304, '', $kopfzeilen);
+    }
+
+    /**
      * Wie datei(), aber mit Unterstuetzung fuer einen einzelnen Range-Bereich.
      *
      * Safari auf dem iPhone spielt Audio nur ab, wenn der Server Teilbereiche

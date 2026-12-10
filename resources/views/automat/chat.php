@@ -53,7 +53,7 @@ $gbMarke = '<span class="profil__bild profil__bild--klein">' . ($gb['url'] !== n
   <?php if ($bezug !== null): $ba = $bezug['artikel']; ?>
   <div class="chat-bezug">
     <input type="hidden" name="artikel" value="<?= (int) $ba['id'] ?>"><input type="hidden" name="kaufen" value="<?= $bezug['kaufen'] ? '1' : '0' ?>">
-    <?php if ($bezug['bild'] !== null): ?><img src="/shop/bild/<?= (int) $bezug['bild'] ?>" alt=""><?php endif; ?>
+    <?php if ($bezug['bild'] !== null): ?><img src="/shop/bild/<?= (int) $bezug['bild'] ?>?g=160" alt=""><?php endif; ?>
     <p><span class="marke-klein<?= $bezug['kaufen'] ? ' gut' : '' ?>"><?= te($bezug['kaufen'] ? 'automatshop.kaufanfrage' : 'automatshop.bezug_frage') ?></span><strong><?= e((string) $ba['titel']) ?></strong><span class="leise"><?= e(geld((int) $ba['preis_cent'])) ?></span></p>
     <a href="<?= e($aktion . '#schreiben') ?>" aria-label="<?= te('automatshop.bezug_weg') ?>">×</a>
   </div>

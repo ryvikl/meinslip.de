@@ -8,7 +8,7 @@ $ich = $anbieterinKonto ?? null;
 $ichBild = '';
 if ($ich !== null) {
     $ichBild = '<span class="profil__bild profil__bild--klein">' . (!empty($ich['profilbild'])
-        ? '<img src="/mein-bereich/bild/profil?v=' . e(substr(md5((string) $ich['profilbild']), 0, 8)) . '" alt="">'
+        ? '<img src="/mein-bereich/bild/profil?v=' . e(substr(md5((string) $ich['profilbild']), 0, 8)) . '&amp;g=160" alt="">'
         : '<b aria-hidden="true">' . e(mb_strtoupper(mb_substr((string) $ich['pseudonym'], 0, 1))) . '</b>') . '</span>';
 }
 ?>
@@ -25,7 +25,7 @@ if ($ich !== null) {
   <ul class="story-leiste" aria-label="<?= te('automatstory.stories') ?>">
     <?php foreach ($stories as $x): ?>
     <li><a href="<?= e('/story/' . $x['shop_slug']) ?>"<?= $x['offen'] ? '' : ' class="gesehen"' ?>>
-      <span class="profil__bild"><?php if (!empty($x['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $x['id'] ?>" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $x['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
+      <span class="profil__bild"><?php if (!empty($x['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $x['id'] ?>?g=480" alt="" loading="lazy"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $x['pseudonym'], 0, 1))) ?></b><?php endif; ?></span>
       <span class="story-leiste__name"><?= e((string) $x['pseudonym']) ?></span>
     </a></li>
     <?php endforeach; ?>
@@ -64,7 +64,7 @@ if ($ich !== null) {
   <?php endif; ?>
   <?php if ($beitraege !== []): ?>
   <div class="strom">
-    <?php foreach ($beitraege as $b): $bildBasis = '/shop/bild/beitrag/'; $profilbildUrl = !empty($b['profilbild']) ? '/shop/bild/profil/' . (int) $b['anbieterin_id'] : null; $zurueck = $nurFolge ? '/timeline?nur=folge' : '/timeline'; $eigen = false; require __DIR__ . '/_beitrag.php'; endforeach; ?>
+    <?php foreach ($beitraege as $b): $bildBasis = '/shop/bild/beitrag/'; $profilbildUrl = !empty($b['profilbild']) ? '/shop/bild/profil/' . (int) $b['anbieterin_id'] . '?g=160' : null; $zurueck = $nurFolge ? '/timeline?nur=folge' : '/timeline'; $eigen = false; require __DIR__ . '/_beitrag.php'; endforeach; ?>
   </div>
   <?php endif; ?>
   <?php if ($weitere): ?><p class="strom-mehr"><a class="knopf zweit" href="/timeline?vor=<?= $letzte ?><?= $nurFolge ? '&amp;nur=folge' : '' ?>"><?= te('automatprofil.aeltere') ?></a></p><?php endif; ?>

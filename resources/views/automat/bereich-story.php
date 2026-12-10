@@ -19,7 +19,7 @@ use MeinSlip\Http\Formularschutz;
 <ul class="story-eigene">
   <?php foreach ($stories as $s): $rest = max(0, 86400 - (time() - (int) strtotime((string) $s['angelegt_am'] . ' UTC'))); ?>
   <li class="karte">
-    <img src="/mein-bereich/bild/story/<?= (int) $s['id'] ?>" alt="" loading="lazy">
+    <img src="/mein-bereich/bild/story/<?= (int) $s['id'] ?>?g=480" alt="" loading="lazy">
     <div>
       <?php if (!empty($s['text'])): ?><p><?= e((string) $s['text']) ?></p><?php endif; ?>
       <p class="leise"><?= te('automatstory.blicke', ['anzahl' => (int) $s['blicke']]) ?> · <?= te('automatstory.noch', ['anzahl' => max(1, intdiv($rest, 3600))]) ?></p>

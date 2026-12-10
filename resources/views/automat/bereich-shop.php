@@ -29,7 +29,7 @@ $adresse = '/shop/' . $slug;
 <ul class="liste-stuecke">
   <?php foreach ($artikel as $r): ?>
   <li class="karte artikel-zeile">
-    <a class="artikel-zeile__bild" href="/mein-bereich/artikel/<?= (int) $r['id'] ?>"><?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>" alt=""><?php endif; ?></a>
+    <a class="artikel-zeile__bild" href="/mein-bereich/artikel/<?= (int) $r['id'] ?>"><?php if ($r['titelbild'] !== null): ?><img src="/mein-bereich/artikel-bild/<?= (int) $r['titelbild'] ?>?g=480" alt=""><?php endif; ?></a>
     <div>
       <a href="/mein-bereich/artikel/<?= (int) $r['id'] ?>"><strong><?= e((string) $r['titel']) ?></strong></a>
       <div class="leise"><?= e(geld((int) $r['preis_cent'])) ?></div>
