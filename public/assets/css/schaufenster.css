@@ -625,11 +625,19 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .wisch__karte { position: absolute; inset: 0; border-radius: 28px; overflow: hidden; background: #1d1d1f; color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.22); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
 .wisch__karte:active { cursor: grabbing; }
 .wisch__karte img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.wisch__karte:nth-last-of-type(2) { transform: scale(.96) translateY(10px); }
-.wisch__karte:nth-last-of-type(n+3) { transform: scale(.92) translateY(20px); opacity: .6; }
+/* Der Stapel liegt leicht gefächert: Hinter der obersten Karte schauen die nächsten hervor. */
+.wisch__karte { transition: transform .3s ease; }
+.wisch__karte:nth-last-of-type(2) { transform: rotate(3deg) translate(6px, 4px); }
+.wisch__karte:nth-last-of-type(n+3) { transform: rotate(-3deg) translate(-6px, 6px); }
+.wisch__karte:nth-last-of-type(n+4) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .wisch__karte { transition: none; } }
 .wisch__text { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 20px 20px; background: linear-gradient(transparent, rgba(0,0,0,.82)); }
 .wisch__text h2 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; color: #fff; }
 .wisch__text p { margin: 4px 0 10px; font-size: 15px; color: #e8e8ed; }
+.wisch__text .wisch__von { display: flex; align-items: center; gap: 9px; margin: 8px 0 12px; }
+.wisch__von .profil__bild { width: 34px; height: 34px; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+.wisch__von .profil__bild b { font-size: 15px; }
+.wisch__karte .wisch__von img { pointer-events: none; }
 .wisch__text a { display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
 .wisch__kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
 .wisch__kopf h1 { white-space: nowrap; }

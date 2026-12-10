@@ -23,7 +23,7 @@ $imUmkreis = $mitte !== null;
       <span class="wisch__marke wisch__marke--nein" aria-hidden="true"><?= te('automatprofil.weiter') ?></span>
       <div class="wisch__text">
         <h2><?= e((string) $r['titel']) ?></h2>
-        <p><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= haken($r['verifiziert_am'] ?? null) ?></p>
+        <p class="wisch__von"><span class="profil__bild"><?php if (!empty($r['profilbild'])): ?><img src="/shop/bild/profil/<?= (int) $r['anbieterin_id'] ?>?g=160" alt="" draggable="false"><?php else: ?><b aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $r['pseudonym'], 0, 1))) ?></b><?php endif; ?></span><span><b><?= e(geld((int) $r['preis_cent'])) ?></b> · <?= e((string) $r['pseudonym']) ?><?= haken($r['verifiziert_am'] ?? null) ?></span></p>
         <?php if (!empty($r['ort']) || !empty($r['uebergabe'])): ?>
         <ul class="wisch__tags">
           <?php if (!empty($r['ort'])): ?><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg><span class="versteckt"><?= te('automatsuche.ort') ?>: </span><?= e((string) $r['ort']) ?><?php if (isset($r['entfernung']) && round((float) $r['entfernung']) >= 1): ?> · <?= te('automatsuche.km', ['anzahl' => (string) (int) round((float) $r['entfernung'])]) ?><?php endif; ?></li><?php endif; ?>

@@ -127,6 +127,26 @@ final class ProfilTest extends Testfall
         self::assertSame('Zwei', $p->stapel(false, $k)[0]['titel']);
     }
 
+    public function testEigenerShopFehltImStapel(): void
+    {
+        $eigen = $this->anbieterin('Mila');
+        $fremd = $this->anbieterin('Lena');
+        $k = $this->kaeufer();
+        $this->db->ausfuehren('UPDATE automat_anbieterinnen SET kaeufer_id = ? WHERE id = ?', [$k, $eigen]);
+        $shop = new Shop($this->db);
+        $shop->anlegen($eigen, ['titel' => 'Meins', 'beschreibung' => '', 'preis' => '20,00', 'versand' => '', 'status' => Shop::ONLINE]);
+        $shop->anlegen($fremd, ['titel' => 'Fremd', 'beschreibung' => '', 'preis' => '25,00', 'versand' => '', 'status' => Shop::ONLINE]);
+        $p = new Profil($this->db);
+
+        // Über das Konto: Der verbundene Shop bleibt draußen.
+        self::assertSame(['Fremd'], array_column($p->stapel(false, $k), 'titel'));
+        // Nur als Shop angemeldet: Die Route nennt den Shop selbst.
+        self::assertSame(['Fremd'], array_column($p->stapel(false, null, 20, null, 50, null, $eigen), 'titel'));
+        // Gäste und andere Konten sehen beide.
+        self::assertCount(2, $p->stapel(false, null));
+        self::assertCount(2, $p->stapel(false, $this->kaeufer('andere@example.invalid')));
+    }
+
     public function testStapelImUmkreis(): void
     {
         $a = $this->anbieterin();
