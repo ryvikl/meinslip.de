@@ -53,6 +53,52 @@ final class Verbund
     }
 
     /**
+     * Eroeffnet zu einem Kaeuferkonto den eigenen Shop. Er traegt den
+     * Benutzernamen, die Anmeldung bleibt dieselbe. Sichtbar wird er erst,
+     * wenn das Team die Volljaehrigkeit geprueft hat: Bis dahin steht er auf
+     * „Pruefung offen“ und taucht nirgends auf.
+     */
+    public function eroeffnen(int $kaeuferId): int
+    {
+        $konto = $this->db->eine('SELECT id, email, name, passwort_hash, profilbild FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
+        if ($konto === null) {
+            throw new AutomatFehler('Dieses Konto gibt es nicht mehr.');
+        }
+        if ($this->hatShop($kaeuferId)) {
+            throw new AutomatFehler('Zu diesem Konto gibt es schon einen Shop.');
+        }
+        $name = trim((string) ($konto['name'] ?? ''));
+        if ($name === '') {
+            throw new AutomatFehler('Such dir zuerst einen Benutzernamen aus. So heißt dann auch dein Shop.');
+        }
+        if ((string) ($konto['passwort_hash'] ?? '') === '') {
+            throw new AutomatFehler('Leg zuerst ein Passwort für dein Konto fest.');
+        }
+        $email = strtolower(trim((string) $konto['email']));
+        if ($this->db->wert('SELECT id FROM automat_anbieterinnen WHERE email = ?', [$email]) !== null) {
+            throw new AutomatFehler('Zu deiner E-Mail-Adresse gibt es schon einen Shop-Zugang. Schreib uns kurz, dann verbinden wir beides.');
+        }
+
+        $id = (new Anbieterinnen($this->db))->anlegen(['pseudonym' => $name, 'alter_status' => Anbieterinnen::ALTER_OFFEN, 'aktiv' => 1]);
+        $this->db->ausfuehren(
+            'UPDATE automat_anbieterinnen SET email = ?, passwort_hash = ?, profilbild = ?, kaeufer_id = ? WHERE id = ?',
+            [$email, (string) $konto['passwort_hash'], $konto['profilbild'], $kaeuferId, $id]
+        );
+        $this->angleichen($id);
+
+        return $id;
+    }
+
+    /** Shops, deren Volljaehrigkeit das Team noch pruefen muss. */
+    public function offenePruefungen(): int
+    {
+        return (int) $this->db->wert(
+            'SELECT COUNT(*) FROM automat_anbieterinnen WHERE aktiv = 1 AND ist_test = 0 AND alter_status = ?',
+            [Anbieterinnen::ALTER_OFFEN]
+        );
+    }
+
+    /**
      * Haengt den Shop an das Kaeuferkonto mit derselben E-Mail, oder legt eines
      * an. Es gilt danach das Passwort des Shops. Sitzungen, die es im
      * uebernommenen Konto schon gab, enden: Bei der Registrierung hat niemand

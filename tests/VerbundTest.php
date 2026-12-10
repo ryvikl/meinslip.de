@@ -10,6 +10,7 @@ use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Profil;
+use MeinSlip\Domain\Automat\Shop;
 use MeinSlip\Domain\Automat\Verbund;
 use MeinSlip\Domain\Automat\Wuensche;
 
@@ -158,5 +159,47 @@ final class VerbundTest extends Testfall
 
         self::assertSame($kontoId, $verbund->kontoZu($shop));
         self::assertSame('neu@example.invalid', (new Kaeuferkonten($this->db))->konto($kontoId)['email']);
+    }
+
+    public function testAusDemKontoWirdEinShop(): void
+    {
+        $konten = new Kaeuferkonten($this->db);
+        $kontoId = $konten->registrieren('nora@example.invalid', self::PASSWORT, true, 'nora_k');
+        $v = new Verbund($this->db);
+
+        self::assertSame(0, $v->offenePruefungen());
+        $shopId = $v->eroeffnen($kontoId);
+
+        $shop = $v->shopZu($kontoId);
+        self::assertSame($shopId, (int) $shop['id']);
+        self::assertSame('nora_k', $shop['pseudonym']);
+        self::assertSame('nora@example.invalid', $shop['email']);
+        // Erst nach der Altersprüfung taucht der Shop irgendwo auf.
+        self::assertSame(Anbieterinnen::ALTER_OFFEN, $shop['alter_status']);
+        self::assertSame([], (new Shop($this->db))->shops(false));
+        self::assertSame(1, $v->offenePruefungen());
+        // Dieselbe Anmeldung gilt auch am Shop-Eingang.
+        self::assertSame($shopId, (new AnbieterinZugang($this->db))->anmelden('nora@example.invalid', self::PASSWORT, 'test'));
+        // Der Name gehört jetzt dem Shop.
+        self::assertTrue($this->abgelehnt(fn () => $konten->nameSetzen($kontoId, 'anders')));
+        self::assertTrue($this->abgelehnt(fn () => $v->eroeffnen($kontoId)));
+    }
+
+    public function testOhneBenutzernamenGibtEsKeinenShop(): void
+    {
+        $kontoId = (new Kaeuferkonten($this->db))->registrieren('ohne@example.invalid', self::PASSWORT, true);
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET name = NULL WHERE id = ?', [$kontoId]);
+
+        self::assertTrue($this->abgelehnt(fn () => (new Verbund($this->db))->eroeffnen($kontoId)));
+    }
+
+    public function testVergebenerShopNameWirdAbgelehnt(): void
+    {
+        $this->shop('Mila', 'mila@example.invalid');
+        $kontoId = (new Kaeuferkonten($this->db))->registrieren('zweite@example.invalid', self::PASSWORT, true, 'zweite');
+        $this->db->ausfuehren("UPDATE automat_kaeufer SET name = 'Mila' WHERE id = ?", [$kontoId]);
+
+        self::assertTrue($this->abgelehnt(fn () => (new Verbund($this->db))->eroeffnen($kontoId)));
+        self::assertFalse((new Verbund($this->db))->hatShop($kontoId));
     }
 }

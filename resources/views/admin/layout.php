@@ -10,7 +10,7 @@ $punkte = [
     ['/admin', te('automatadmin.layout_uebersicht'), 0],
     ['/admin/stuecke', te('automatadmin.anbieterin_stuecke'), 0],
     ['/admin/standorte', te('automatbereich.standorte'), 0],
-    ['/admin/anbieterinnen', te('automatadmin.anbieterinnen_anbieterinnen'), 0],
+    ['/admin/anbieterinnen', te('automatadmin.anbieterinnen_anbieterinnen'), (int) ($offen['shops'] ?? 0)],
     ['/admin/verifizierung', te('automatprofil.verifizierung'), (int) ($offen['verifizierung'] ?? 0)],
     ['/admin/meldungen', te('automatgemeinschaft.meldungen'), (int) ($offen['meldungen'] ?? 0)],
     ['/admin/artikel', te('automatshop.shop_artikel'), 0],

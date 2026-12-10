@@ -109,6 +109,7 @@ use MeinSlip\Http\Formularschutz;
                 ['/konto/folge-ich', te('automatprofil.folge_liste'), 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 11l2 2 3.5-4'],
                 ['/konto/merkliste', te('automatplus.merkliste'), 'M12 20s-7-4.5-7-9.5a4 4 0 017-2.6 4 4 0 017 2.6c0 5-7 9.5-7 9.5z'],
                 ['/konto#profil', te('automatplus.profil'), 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'],
+                ['/konto#verkaufen', te('automatshop.eroeffnen_knopf'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M12 12v5M9.5 14.5h5'],
                 ['/anbieterin-werden', te('automatplus.verkaufen'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6'],
             ];
     ?>
