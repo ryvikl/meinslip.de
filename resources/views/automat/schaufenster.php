@@ -17,7 +17,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=29">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=30">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -78,10 +78,8 @@ use MeinSlip\Http\Formularschutz;
         <?php endforeach; ?>
         <hr class="plus__trenner">
         <a role="menuitem" href="/app" class="plus__app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM12 8v7M9 12.5l3 3 3-3"/></svg><span><?= te('automatplus.app') ?></span></a>
-        <?php if (($anbieterinKonto ?? null) !== null): ?><a role="menuitem" href="/mein-bereich/shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><?= te('automatplus.verwalten') ?></span></a><?php endif; ?>
-        <form method="post" action="<?= ($konto ?? null) !== null ? '/konto/abmelden' : '/mein-bereich/abmelden' ?>"><?= \MeinSlip\Http\Formularschutz::feld() ?>
-          <button class="plus__punkt" type="submit" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span><?= te('automatplus.abmelden') ?></span></button>
-        </form>
+        <?php if (($anbieterinKonto ?? null) !== null): ?><a role="menuitem" href="/mein-bereich/shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span><?= te('automatplus.verwalten') ?></span></a>
+        <a role="menuitem" href="/mein-bereich/einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg><span><?= te('automatprofil.einstellungen') ?></span></a><?php endif; ?>
       </div>
     </details>
     <?php else: ?>
@@ -162,7 +160,7 @@ $tabs = [
   <a class="einbau__los" href="/app" data-einbau-anleitung hidden><?= te('automatapp.banner_anleitung') ?></a>
   <button type="button" class="einbau__zu" data-einbau-zu aria-label="<?= te('automatapp.banner_schliessen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script src="/assets/js/sozial.js?v=10" defer></script>
+<script src="/assets/js/sozial.js?v=11" defer></script>
 <script src="/assets/js/pwa.js?v=3" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
