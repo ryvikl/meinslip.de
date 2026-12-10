@@ -246,9 +246,14 @@ final class AnbieterinShopRouten
 
     private function postfach(array $ich, ?Request $a = null): Response
     {
+        $chat = new Chat($this->k->db());
+        // Ein Postfach fuer alles: Anfragen an den Shop und eigene an andere Shops.
+        $konto = $this->k->kaeufer();
+        $alle = $konto === null ? $chat->fuerAnbieterin((int) $ich['id']) : $chat->fuerBeide((int) $konto['id'], (int) $ich['id']);
+
         return $this->seite('automat.bereich-nachrichten', [
             'ich' => $ich,
-            ...Chat::aufteilen((new Chat($this->k->db()))->fuerAnbieterin((int) $ich['id']), $a?->eingabe('zeige') === 'archiv'),
+            ...Chat::aufteilen($alle, $a?->eingabe('zeige') === 'archiv'),
         ]);
     }
 

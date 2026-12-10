@@ -63,6 +63,8 @@ final class Anbieterinnen
              kontakt_intern = :kontakt_intern, aktiv = :aktiv WHERE id = :id',
             $werte + ['id' => $id]
         );
+        // Heisst der Shop jetzt anders, heisst auch sein Kaeuferkonto so.
+        (new Verbund($this->db))->angleichen($id);
     }
 
     /** Was die Anbieterin in ihrem Bereich selbst pflegt. */

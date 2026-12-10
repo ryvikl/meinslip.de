@@ -36,6 +36,9 @@ final class Verifizierung
         if ($konto === null || $konto['verifiziert_am'] !== null) {
             return;
         }
+        if ($seite === self::KAEUFER && (new Verbund($this->db))->hatShop($id)) {
+            throw new AutomatFehler('Den Haken gibt es für deinen Shop. Frag ihn dort an.');
+        }
         if ($seite === self::KAEUFER) {
             foreach (['name', 'vorname', 'nachname', 'geburtstag'] as $feld) {
                 if (trim((string) ($konto[$feld] ?? '')) === '') {
@@ -54,6 +57,10 @@ final class Verifizierung
             "UPDATE {$tabelle} SET verifiziert_am = ?, verifizierung_angefragt_am = NULL WHERE id = ?",
             [$verifiziert ? ($jetzt ?? Zeit::jetzt()) : null, $id]
         );
+        // Ein Haken fuer alles: Der des Shops gilt auch im Kaeuferkonto.
+        if ($seite === self::ANBIETERIN) {
+            (new Verbund($this->db))->angleichen($id);
+        }
     }
 
     /**
@@ -68,7 +75,8 @@ final class Verifizierung
                 static fn (array $z): array => $z + ['seite' => self::KAEUFER],
                 $this->db->alle(
                     "SELECT id, name, email, vorname, nachname, geburtstag, plz, ort, verifiziert_am, verifizierung_angefragt_am FROM automat_kaeufer
-                     WHERE verifiziert_am IS NOT NULL OR verifizierung_angefragt_am IS NOT NULL"
+                     WHERE (verifiziert_am IS NOT NULL OR verifizierung_angefragt_am IS NOT NULL)
+                       AND id NOT IN (SELECT kaeufer_id FROM automat_anbieterinnen WHERE kaeufer_id IS NOT NULL)"
                 )
             ),
             array_map(

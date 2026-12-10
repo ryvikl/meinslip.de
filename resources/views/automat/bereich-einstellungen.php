@@ -5,6 +5,7 @@ use MeinSlip\Http\Formularschutz;
 <p><a href="/mein-bereich">← <?= te('automatshop.zurueck_zum_bereich') ?></a></p>
 <section class="nachricht-kopf"><h1><?= te('automatprofil.einstellungen') ?></h1></section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
+<?php if (($konto ?? null) !== null): ?><p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto#profil"><?= te('automatprofil.angaben_link') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p><?php endif; ?>
 <section class="abschnitt" id="passwort">
   <h2><?= te('automatbereich.passwort_aendern') ?></h2>
   <form method="post" action="/mein-bereich/passwort" class="karte">

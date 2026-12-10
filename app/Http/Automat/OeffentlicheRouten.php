@@ -16,6 +16,7 @@ use MeinSlip\Domain\Automat\Mail\Versand;
 use MeinSlip\Domain\Automat\Audio;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Verbund;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Shop;
 
@@ -347,7 +348,11 @@ final class OeffentlicheRouten
             Kontext::anbieterinSitzung((new AnbieterinZugang($this->k->db()))->sitzungStarten($anbieterinId));
         }
 
-        return Response::weiterleitung($kaeuferId === null ? '/mein-bereich' : self::weiter($a), 303);
+        // Wer einen Shop hat, landet dort. Ein gewuenschtes Ziel geht vor.
+        $ziel = self::weiter($a);
+        $mitShop = $anbieterinId !== null || ($kaeuferId !== null && (new Verbund($this->k->db()))->shopZu($kaeuferId) !== null);
+
+        return Response::weiterleitung($kaeuferId === null || ($mitShop && $ziel === '/konto') ? '/mein-bereich' : $ziel, 303);
     }
 
     private function codeAnfordern(Request $a): Response
@@ -496,16 +501,7 @@ final class OeffentlicheRouten
     private function abmelden(Request $a): Response
     {
         if (Formularschutz::gueltig($a)) {
-            $token = $_COOKIE[Kontext::KONTO_COOKIE] ?? null;
-            (new Kaeuferkonten($this->k->db()))->abmelden(is_string($token) ? $token : null);
-            Kontext::cookie(Kontext::KONTO_COOKIE, '', -1);
-            // Eine Anmeldung, eine Abmeldung: Gehoert auch ein Shop dazu, endet
-            // dessen Sitzung mit.
-            $shop = $_COOKIE[Kontext::ANBIETERIN_COOKIE] ?? null;
-            if (is_string($shop) && $shop !== '') {
-                (new AnbieterinZugang($this->k->db()))->abmelden($shop);
-                Kontext::anbieterinSitzung('');
-            }
+            $this->k->abmelden();
         }
 
         return Response::weiterleitung('/', 303);

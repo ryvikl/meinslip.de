@@ -100,6 +100,20 @@ final class Kaeuferkonten
         );
     }
 
+    /**
+     * Dasselbe wie sitzung(), nur ueber die ID. Wer im Shop angemeldet ist,
+     * ist damit auch in seinem Konto angemeldet.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function konto(int $id): ?array
+    {
+        return $this->db->eine(
+            'SELECT k.id, k.email, k.name, k.profilbild, k.verifiziert_am, k.verifizierung_angefragt_am, k.vorname, k.nachname, k.geburtstag, k.land, k.plz, k.ort FROM automat_kaeufer k WHERE k.id = ?',
+            [$id]
+        );
+    }
+
     public function abmelden(?string $token): void
     {
         if ($token !== null) {
@@ -132,6 +146,11 @@ final class Kaeuferkonten
             'SELECT id FROM automat_kaeufer WHERE LOWER(name) = ? AND id <> ?',
             [mb_strtolower($name), $ausserId ?? 0]
         );
+        // Shops und Konten teilen sich die Namen: Niemand nennt sich wie ein fremder Shop.
+        $belegt ??= $this->db->wert(
+            'SELECT id FROM automat_anbieterinnen WHERE (pseudonym = ? OR LOWER(pseudonym) = ?) AND (kaeufer_id IS NULL OR kaeufer_id <> ?)',
+            [$name, mb_strtolower($name), $ausserId ?? 0]
+        );
         if ($belegt !== null) {
             throw new AutomatFehler('Diesen Benutzernamen gibt es schon. Such dir einen anderen aus.');
         }
@@ -142,6 +161,9 @@ final class Kaeuferkonten
     /** Der Benutzername ist das, was andere sehen. */
     public function nameSetzen(int $kaeuferId, string $name): void
     {
+        if ((new Verbund($this->db))->hatShop($kaeuferId)) {
+            throw new AutomatFehler('Dein Name kommt aus deinem Shop. Dort ändert ihn das Team für dich.');
+        }
         $this->db->ausfuehren('UPDATE automat_kaeufer SET name = ? WHERE id = ?', [$this->benutzernamePruefen($name, $kaeuferId), $kaeuferId]);
     }
 
@@ -170,7 +192,10 @@ final class Kaeuferkonten
      */
     public function profilAendern(int $kaeuferId, array $daten, ?Postleitzahlen $orte = null, ?string $heute = null): void
     {
-        $name = $this->benutzernamePruefen((string) ($daten['benutzername'] ?? ''), $kaeuferId);
+        // Mit Shop steht der Name fest: Er kommt von dort.
+        $name = (new Verbund($this->db))->hatShop($kaeuferId)
+            ? (string) $this->db->wert('SELECT name FROM automat_kaeufer WHERE id = ?', [$kaeuferId])
+            : $this->benutzernamePruefen((string) ($daten['benutzername'] ?? ''), $kaeuferId);
         $zeile = static fn (string $k): ?string => (($w = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) ($daten[$k] ?? ''))), 0, 60)) === '' ? null : $w);
 
         $geburtstag = trim((string) ($daten['geburtstag'] ?? ''));

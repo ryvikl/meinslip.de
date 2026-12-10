@@ -95,12 +95,17 @@ final class Profil
         // Die unscharfe Fassung braucht ein Profilbild nicht: Es ist bewusst oeffentlich.
         self::dateiWeg($neu['vorschau']);
         $this->db->ausfuehren('UPDATE automat_anbieterinnen SET profilbild = ? WHERE id = ?', [$neu['bild'], $id]);
+        // Ein Bild fuer alles: Das Kaeuferkonto zum Shop zeigt dasselbe.
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET profilbild = ? WHERE id = (SELECT kaeufer_id FROM automat_anbieterinnen WHERE id = ?)', [$neu['bild'], $id]);
         self::dateiWeg(is_string($alt) ? $alt : null);
     }
 
     /** Profilbild eines Kaeufers. Sichtbar fuer Shops, denen er schreibt oder folgt. */
     public function kaeuferBildSetzen(int $kaeuferId, array $datei): void
     {
+        if ((new Verbund($this->db))->hatShop($kaeuferId)) {
+            throw new AutomatFehler('Dein Bild kommt aus deinem Shop. Ändere es dort.');
+        }
         $neu = $this->bildAnnehmen($datei);
         $alt = $this->db->wert('SELECT profilbild FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
         self::dateiWeg($neu['vorschau']);
@@ -110,6 +115,9 @@ final class Profil
 
     public function kaeuferBildEntfernen(int $kaeuferId): void
     {
+        if ((new Verbund($this->db))->hatShop($kaeuferId)) {
+            return;
+        }
         $alt = $this->db->wert('SELECT profilbild FROM automat_kaeufer WHERE id = ?', [$kaeuferId]);
         $this->db->ausfuehren('UPDATE automat_kaeufer SET profilbild = NULL WHERE id = ?', [$kaeuferId]);
         self::dateiWeg(is_string($alt) ? $alt : null);
@@ -119,6 +127,7 @@ final class Profil
     {
         $alt = $this->db->wert('SELECT profilbild FROM automat_anbieterinnen WHERE id = ?', [$id]);
         $this->db->ausfuehren('UPDATE automat_anbieterinnen SET profilbild = NULL WHERE id = ?', [$id]);
+        $this->db->ausfuehren('UPDATE automat_kaeufer SET profilbild = NULL WHERE id = (SELECT kaeufer_id FROM automat_anbieterinnen WHERE id = ?)', [$id]);
         self::dateiWeg(is_string($alt) ? $alt : null);
     }
 
@@ -314,6 +323,9 @@ final class Profil
     /** Folgen oder entfolgen. @return bool ob jetzt gefolgt wird */
     public function folgen(int $kaeuferId, int $anbieterinId): bool
     {
+        if ((new Verbund($this->db))->istEigenerShop($kaeuferId, $anbieterinId)) {
+            throw new AutomatFehler('Das ist dein eigener Shop. Dir selbst kannst du nicht folgen.');
+        }
         if (!$this->folgt($kaeuferId, $anbieterinId) && (new Blockaden($this->db))->zwischen($kaeuferId, $anbieterinId)) {
             throw new AutomatFehler('Diesem Profil kannst du gerade nicht folgen.');
         }

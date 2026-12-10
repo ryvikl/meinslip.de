@@ -10,6 +10,7 @@ use MeinSlip\Core\Router;
 use MeinSlip\Domain\Automat\AutomatFehler;
 use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
+use MeinSlip\Domain\Automat\Verbund;
 use MeinSlip\Domain\Automat\Medien;
 use MeinSlip\Domain\Automat\Postleitzahlen;
 use MeinSlip\Domain\Automat\Profil;
@@ -183,6 +184,7 @@ final class ShopRouten
             'sterne' => $gast ? null : $bewertungen->schnitt((int) $shop['id']),
             'bewertungen' => $gast ? [] : $bewertungen->fuer((int) $shop['id']),
             'bewertbar' => $konto === null ? [] : $bewertungen->offen((int) $konto['id'], (int) $shop['id']),
+            'eigenerShop' => $this->k->eigenerShop((int) $shop['id']),
             'meldung' => Kontext::meldungHolen('/'),
         ]);
     }
@@ -241,7 +243,7 @@ final class ShopRouten
         if (($ohne = $this->ohneBenutzername($konto)) !== null) {
             return $ohne;
         }
-        if (empty($shop['wuensche_an']) || !empty($shop['pause'])) {
+        if (empty($shop['wuensche_an']) || !empty($shop['pause']) || $this->k->eigenerShop((int) $shop['id'])) {
             return Response::weiterleitung('/shop/' . $slug, 303);
         }
 
@@ -269,6 +271,10 @@ final class ShopRouten
         $shop = $this->shopDb()->shopPerSlug($slug, $this->k->istVorschau());
         if ($shop === null) {
             return Response::text('Nicht gefunden', 404);
+        }
+        // Im eigenen Shop fuehrt "Nachricht" ins Postfach, nicht in ein Selbstgespraech.
+        if ($this->k->eigenerShop((int) $shop['id']) || (new Verbund($this->k->db()))->istEigenerShop((int) $konto['id'], (int) $shop['id'])) {
+            return Response::weiterleitung('/mein-bereich/nachrichten', 303);
         }
 
         $ziel = '/konto/nachrichten/' . (new Chat($this->k->db()))->unterhaltung((int) $konto['id'], (int) $shop['id']);
@@ -363,6 +369,10 @@ final class ShopRouten
         $konto = $this->k->kaeufer();
         if ($konto === null) {
             return Response::weiterleitung('/konto/anmelden?weiter=' . rawurlencode('/konto/nachrichten'));
+        }
+        // Mit Shop gibt es ein Postfach fuer alles, und das liegt im Bereich.
+        if ($this->k->anbieterin() !== null) {
+            return Response::weiterleitung('/mein-bereich/nachrichten' . ($a?->eingabe('zeige') === 'archiv' ? '?zeige=archiv' : ''), 303);
         }
 
         return $this->k->seite('automat.konto-nachrichten', [

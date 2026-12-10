@@ -2,9 +2,11 @@
 use MeinSlip\Domain\Automat\Chat;
 use MeinSlip\Domain\Automat\Zeit;
 /** Liste der Unterhaltungen. @var array $liste @var string $basis @var string $seite */
+// Im gemeinsamen Postfach bringt jede Zeile ihre Seite und ihr Ziel selbst mit.
+[$alleBasis, $alleSeite] = [$basis, $seite];
 ?>
 <ul class="unterhaltungen">
-  <?php foreach ($liste as $u): $neu = (int) $u['ungelesen']; $ub = Chat::gegenueberBild($u, $seite); ?>
+  <?php foreach ($liste as $u): $basis = (string) ($u['basis'] ?? $alleBasis); $seite = (string) ($u['seite'] ?? $alleSeite); $neu = (int) $u['ungelesen']; $ub = Chat::gegenueberBild($u, $seite); ?>
   <li><a class="karte unterhaltung<?= $neu > 0 ? ' unterhaltung--neu' : '' ?>" href="<?= e($basis . '/' . (int) $u['id']) ?>">
     <?php $bz = $u['bezug'] ?? null; $avatar = $ub['url'] !== null ? '<img src="' . e($ub['url']) . '" alt="" loading="lazy">' : '<b aria-hidden="true">' . e($ub['buchstabe']) . '</b>'; ?>
     <?php if ($bz !== null && $bz['bild'] !== null): ?>
