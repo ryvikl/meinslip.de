@@ -1,7 +1,7 @@
 <?php
 /**
  * Die Seiten der Website und was sonst im Fuß steht, als Listen.
- * Gebraucht vom Logo-Menü der App und von den Einstellungen; dort fehlt der Fuß.
+ * Gebraucht vom Logo-Menü und von den Einstellungen: Angemeldet fehlt der Fuß.
  *
  * Setzt $seitenWeb und $seitenRecht: Listen aus [Ziel, Name, Pfad des Zeichens, Zusatz].
  * Der Zusatz »browser« blendet den Eintrag in der installierten App aus.

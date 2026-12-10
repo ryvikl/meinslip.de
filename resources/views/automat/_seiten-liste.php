@@ -1,6 +1,6 @@
 <?php
 /**
- * Seiten und Rechtliches als Liste für die Einstellungen. In der App gibt es
+ * Seiten und Rechtliches als Liste für die Einstellungen. Angemeldet gibt es
  * keinen Fuß, hier findet man alles wieder.
  */
 require __DIR__ . '/_seiten.php';
