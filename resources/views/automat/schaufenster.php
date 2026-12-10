@@ -95,6 +95,12 @@ use MeinSlip\Http\Formularschutz;
                 ['/mein-bereich/artikel/neu', te('automatplus.artikel'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M12 12v5M9.5 14.5h5'],
                 ['/mein-bereich#status', te('automatplus.status'), 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7.5V12l3 2'],
                 ['/automat', te('automatplus.automat'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4'],
+                // Ein Konto fuer alles: Wer verkauft, folgt, merkt und kauft auch.
+                ...(($konto ?? null) === null ? [] : [
+                    ['/konto/folge-ich', te('automatprofil.folge_liste'), 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 11l2 2 3.5-4'],
+                    ['/konto/merkliste', te('automatplus.merkliste'), 'M12 20s-7-4.5-7-9.5a4 4 0 017-2.6 4 4 0 017 2.6c0 5-7 9.5-7 9.5z'],
+                    ['/konto/stuecke', te('automat.code_meine_stuecke'), 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.6-3.6-6-2.8-4.6 0M12 7c1.6-3.6 6-2.8 4.6 0'],
+                ]),
             ]
             : [
                 ['/automat', te('automatplus.automat'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4'],

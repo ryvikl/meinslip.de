@@ -19,6 +19,8 @@ Die Website zum Verkaufsautomaten läuft auf der vorhandenen Technik: PHP 8.2+, 
 | Vorschau-Link | steht im Adminbereich auf der Übersicht |
 | Betriebsprüfung | `https://meinslip.de/zustand` |
 
+Ein Konto für alles: Zu jedem Shop gehört ein Käuferkonto mit derselben E-Mail. Wer verkauft, folgt, kommentiert, schreibt und kauft mit derselben Anmeldung und tritt überall mit Name, Bild und Haken des Shops auf. Beide Postfächer liegen zusammen unter `/mein-bereich/nachrichten`.
+
 ## Erste Einrichtung auf dem Server
 
 1. **Deployen.** Push auf `main` oder *Actions → Deployen → Run workflow*. Das Paket landet in `SSH_ZIEL`, z. B. `/www/htdocs/wXXXXXXX/meinslip`.

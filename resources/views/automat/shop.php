@@ -13,6 +13,12 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <?php $storyLink = !empty($hatStory) ? '/story/' . $slug : null; $zahlLinks = ['beitraege' => !empty($gast) ? null : '/shop/' . $slug . '?zeige=beitraege#inhalte', 'artikel' => '/shop/' . $slug . '#inhalte']; require __DIR__ . '/_profil-kopf.php'; ?>
 
+<?php if (!empty($eigenerShop)): ?>
+<div class="profil__knoepfe">
+  <a class="knopf klein" href="/mein-bereich/profil"><?= te('automatprofil.profil_bearbeiten') ?></a>
+  <a class="knopf klein zweit" href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a>
+</div>
+<?php else: ?>
 <div class="profil__knoepfe">
   <form method="post" action="<?= e('/shop/' . $slug . '/folgen') ?>"><?= Formularschutz::feld() ?>
     <button class="knopf klein<?= $folgt ? ' zweit' : '' ?>" type="submit"><?= te($folgt ? 'automatprofil.folge_ich' : 'automatprofil.folgen') ?></button>
@@ -21,6 +27,7 @@ $bildKlein = !empty($shop['profilbild']) ? '/shop/bild/profil/' . (int) $shop['i
   <?php if (!empty($shop['wuensche_an']) && empty($shop['pause']) && ($konto !== null || ($anbieterinKonto ?? null) === null)): ?><a class="knopf klein zweit" href="<?= e('/shop/' . $slug . '/wunsch') ?>"><?= te('automatwunsch.kurz') ?></a><?php endif; ?>
   <?php $mehr = ['art' => 'shop', 'id' => (int) $shop['id'], 'zurueck' => '/shop/' . $slug, 'block' => $konto !== null ? ['aktion' => '/shop/' . $slug . '/blockieren', 'an' => !empty($blockiert)] : null]; require __DIR__ . '/_mehr.php'; ?>
 </div>
+<?php endif; ?>
 
 <?php // Ab hier über die volle Breite, wie bei Instagram: Reiter, Raster, Beiträge. ?>
 <div class="profil-unten">

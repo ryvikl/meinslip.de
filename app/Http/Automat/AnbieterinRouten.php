@@ -161,9 +161,7 @@ final class AnbieterinRouten
 
     private function abmelden(): Response
     {
-        $token = $_COOKIE[Kontext::ANBIETERIN_COOKIE] ?? null;
-        (new AnbieterinZugang($this->k->db()))->abmelden(is_string($token) ? $token : null);
-        Kontext::anbieterinSitzung('');
+        $this->k->abmelden();
 
         return Response::weiterleitung('/', 303);
     }
@@ -200,7 +198,8 @@ final class AnbieterinRouten
         } catch (AutomatFehler $f) {
             return $this->zurueck(self::WURZEL . '#passwort', $f->getMessage(), 'fehler');
         }
-        Kontext::anbieterinSitzung('');
+        // Das neue Passwort gilt fuer Shop und Konto, also endet beides.
+        $this->k->abmelden();
 
         return Response::weiterleitung(self::WURZEL . '/anmelden', 303);
     }

@@ -46,6 +46,9 @@ final class Wuensche
         if ((int) $a['pause'] === 1 || (int) $a['wuensche_an'] === 0) {
             throw new AutomatFehler('Dieses Profil nimmt gerade keine Wünsche an.');
         }
+        if ((new Verbund($this->db))->istEigenerShop($kaeuferId, $anbieterinId)) {
+            throw new AutomatFehler('Das ist dein eigener Shop. Wünsche kommen von anderen.');
+        }
         if (trim((string) $this->db->wert('SELECT name FROM automat_kaeufer WHERE id = ?', [$kaeuferId])) === '') {
             throw new AutomatFehler('Gib dir zuerst einen Benutzernamen.');
         }

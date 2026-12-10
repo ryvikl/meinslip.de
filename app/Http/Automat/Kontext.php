@@ -18,6 +18,7 @@ use MeinSlip\Domain\Automat\Einstellungen;
 use MeinSlip\Domain\Automat\Kaeuferkonten;
 use MeinSlip\Domain\Automat\Standorte;
 use MeinSlip\Domain\Automat\Statistik;
+use MeinSlip\Domain\Automat\Verbund;
 
 /**
  * Gemeinsames fuer oeffentliche Seiten und Adminbereich: Datenbank,
@@ -81,11 +82,43 @@ final class Kontext
     public function kaeufer(): ?array
     {
         if ($this->kaeufer === false) {
-            $token = $_COOKIE[self::KONTO_COOKIE] ?? null;
-            $this->kaeufer = is_string($token) ? (new Kaeuferkonten($this->db()))->sitzung($token) : null;
+            $this->kaeufer = $this->ausKontoCookie();
+            // Ein Konto fuer alles: Wer im Shop angemeldet ist, ist es auch in seinem Konto.
+            $shop = $this->kaeufer === null ? $this->ausShopCookie() : null;
+            if ($shop !== null && ($shop['kaeufer_id'] ?? null) !== null) {
+                $this->kaeufer = (new Kaeuferkonten($this->db()))->konto((int) $shop['kaeufer_id']);
+            }
         }
 
         return $this->kaeufer;
+    }
+
+    /** @var array<string,mixed>|null|false */
+    private array|null|false $kontoCookie = false;
+
+    /** @return array<string,mixed>|null */
+    private function ausKontoCookie(): ?array
+    {
+        if ($this->kontoCookie === false) {
+            $token = $_COOKIE[self::KONTO_COOKIE] ?? null;
+            $this->kontoCookie = is_string($token) ? (new Kaeuferkonten($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->kontoCookie;
+    }
+
+    /** @var array<string,mixed>|null|false */
+    private array|null|false $shopCookie = false;
+
+    /** @return array<string,mixed>|null */
+    private function ausShopCookie(): ?array
+    {
+        if ($this->shopCookie === false) {
+            $token = $_COOKIE[self::ANBIETERIN_COOKIE] ?? null;
+            $this->shopCookie = is_string($token) ? (new AnbieterinZugang($this->db()))->sitzung($token) : null;
+        }
+
+        return $this->shopCookie;
     }
 
     /** @var array<string,mixed>|null|false */
@@ -95,8 +128,16 @@ final class Kontext
     public function anbieterin(): ?array
     {
         if ($this->anbieterin === false) {
-            $token = $_COOKIE[self::ANBIETERIN_COOKIE] ?? null;
-            $this->anbieterin = is_string($token) ? (new AnbieterinZugang($this->db()))->sitzung($token) : null;
+            $this->anbieterin = $this->ausShopCookie();
+            // Und umgekehrt: Das Konto oeffnet den Shop, der dazugehoert.
+            $konto = $this->anbieterin === null ? $this->ausKontoCookie() : null;
+            if ($konto !== null) {
+                try {
+                    $this->anbieterin = (new Verbund($this->db()))->shopZu((int) $konto['id']);
+                } catch (\Throwable) {
+                    // Vor der Migration fehlt die Spalte noch. Dann bleibt es beim Konto allein.
+                }
+            }
         }
 
         return $this->anbieterin;
@@ -158,6 +199,29 @@ final class Kontext
     {
         self::cookie(self::ANBIETERIN_COOKIE, '', -1, '/mein-bereich', 'Strict');
         self::cookie(self::ANBIETERIN_COOKIE, $token, $token === '' ? -1 : AnbieterinZugang::SITZUNG_TAGE * 86400, '/', 'Strict');
+    }
+
+    /** Eine Anmeldung, eine Abmeldung: Konto und Shop enden zusammen. */
+    public function abmelden(): void
+    {
+        $konto = $_COOKIE[self::KONTO_COOKIE] ?? null;
+        if (is_string($konto) && $konto !== '') {
+            (new Kaeuferkonten($this->db()))->abmelden($konto);
+        }
+        self::cookie(self::KONTO_COOKIE, '', -1);
+        $shop = $_COOKIE[self::ANBIETERIN_COOKIE] ?? null;
+        if (is_string($shop) && $shop !== '') {
+            (new AnbieterinZugang($this->db()))->abmelden($shop);
+        }
+        self::anbieterinSitzung('');
+    }
+
+    /** Gehoert zum angemeldeten Konto ein Shop, und zwar dieser? */
+    public function eigenerShop(int $anbieterinId): bool
+    {
+        $ich = $this->anbieterin();
+
+        return $ich !== null && (int) $ich['id'] === $anbieterinId;
     }
 
     /**

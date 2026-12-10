@@ -1,7 +1,10 @@
 <?php
 use MeinSlip\Http\Formularschutz;
 /** @var array $konto @var ?array $meldung */
+// Ein Konto fuer alles: Mit Shop gelten dessen Name und Bild.
+$mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeufer_id'] ?? 0) === (int) $konto['id'];
 ?>
+<?php if ($mitShop): ?><p><a href="/mein-bereich">← <?= te('automatshop.zurueck_zum_bereich') ?></a></p><?php endif; ?>
 <section class="nachricht-kopf">
   <h1><?= te('automatshop.mein_konto') ?></h1>
   <?php if (trim((string) ($konto['name'] ?? '')) !== ''): ?><p class="konto-name"><strong><?= e((string) $konto['name']) ?><?= haken($konto['verifiziert_am'] ?? null) ?></strong></p><?php endif; ?>
@@ -10,15 +13,21 @@ use MeinSlip\Http\Formularschutz;
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
 <p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
+<?php if ($mitShop): ?>
+<p class="hinweis"><?= te('automatprofil.aus_shop') ?> <a href="/mein-bereich/profil"><?= te('automatprofil.aus_shop_link') ?></a></p>
+<?php else: ?>
 <div class="bild-wahl">
   <?php $bm = ['bild' => !empty($konto['profilbild']) ? '/kaeufer/bild/' . (int) $konto['id'] . '?v=' . substr((string) $konto['profilbild'], 0, 8) . '&g=480' : null, 'anfang' => mb_strtoupper(mb_substr((string) (($konto['name'] ?? '') ?: '?'), 0, 1)), 'hoch' => '/konto/bild', 'weg' => '/konto/bild/loeschen']; require __DIR__ . '/_bild-menue.php'; ?>
   <div><strong><?= te('automatprofil.profilbild') ?></strong><p class="leise"><?= te('automatprofil.kaeufer_bild_hinweis') ?></p></div>
 </div>
+<?php endif; ?>
 <form method="post" action="/konto/profil" class="karte profil-form">
   <?= Formularschutz::feld() ?>
+  <?php if (!$mitShop): ?>
   <label for="benutzername"><?= te('automatprofil.benutzername') ?></label>
   <input id="benutzername" name="benutzername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required value="<?= e((string) ($konto['name'] ?? '')) ?>">
   <p class="leise"><?= te('automatprofil.benutzername_hinweis') ?></p>
+  <?php endif; ?>
 
   <fieldset class="standort">
     <legend><?= te('automatprofil.privat') ?></legend>
@@ -62,7 +71,7 @@ use MeinSlip\Http\Formularschutz;
   </fieldset>
   <button class="knopf" type="submit"><?= te('automatshop.speichern') ?></button>
 </form>
-<?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?>
+<?php if (!$mitShop): ?><?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?><?php endif; ?>
 <?php if (!empty($blockiert)): ?>
 <h2 id="blockiert"><?= te('automatgemeinschaft.blockiert_titel') ?></h2>
 <ul class="blockliste karte">

@@ -46,6 +46,9 @@ final class AnbieterinZugang
             'UPDATE automat_anbieterinnen SET email = ?, einladung_hash = ?, einladung_bis = ? WHERE id = ?',
             [$email, hash('sha256', $token), gmdate('Y-m-d H:i:s', time() + self::EINLADUNG_TAGE * 86400), $anbieterinId]
         );
+        if ($email !== strtolower(trim((string) ($anbieterin['email'] ?? '')))) {
+            (new Verbund($this->db))->emailUebernehmen($anbieterinId, $email);
+        }
 
         return $token;
     }
@@ -73,6 +76,10 @@ final class AnbieterinZugang
             [password_hash($passwort, PASSWORD_DEFAULT), (int) $anbieterin['id']]
         );
         $this->db->ausfuehren('DELETE FROM automat_anbieterin_sitzungen WHERE anbieterin_id = ?', [(int) $anbieterin['id']]);
+        // Ein Konto fuer alles: Der Shop bekommt sein Kaeuferkonto, mit demselben Passwort.
+        $verbund = new Verbund($this->db);
+        $verbund->verbinden((int) $anbieterin['id']);
+        $verbund->passwortUebernehmen((int) $anbieterin['id']);
 
         return (int) $anbieterin['id'];
     }
@@ -149,6 +156,7 @@ final class AnbieterinZugang
         self::passwortPruefen($neu, $wiederholung);
         $this->db->ausfuehren('UPDATE automat_anbieterinnen SET passwort_hash = ? WHERE id = ?', [password_hash($neu, PASSWORD_DEFAULT), $id]);
         $this->db->ausfuehren('DELETE FROM automat_anbieterin_sitzungen WHERE anbieterin_id = ?', [$id]);
+        (new Verbund($this->db))->passwortUebernehmen($id);
     }
 
     /** Admin entzieht den Zugang: Passwort, Einladung und Sitzungen weg. */

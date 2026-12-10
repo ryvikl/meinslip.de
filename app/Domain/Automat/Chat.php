@@ -39,6 +39,9 @@ final class Chat
         if ($id !== null) {
             return (int) $id;
         }
+        if ((new Verbund($this->db))->istEigenerShop($kaeuferId, $anbieterinId)) {
+            throw new AutomatFehler('Das ist dein eigener Shop. Dir selbst kannst du nicht schreiben.');
+        }
         $jetzt = Zeit::jetzt();
 
         return $this->db->einfuegen('automat_unterhaltungen', [
@@ -216,6 +219,27 @@ final class Chat
     public function fuerAnbieterin(int $anbieterinId): array
     {
         return $this->liste('u.anbieterin_id = ?', $anbieterinId, self::ANBIETERIN);
+    }
+
+    /**
+     * Ein Postfach fuer alles: was im Shop ankommt und was das Konto selbst
+     * an andere Shops geschrieben hat, das Neueste oben. Jede Zeile weiss,
+     * von welcher Seite sie stammt und wohin sie fuehrt.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function fuerBeide(int $kaeuferId, int $anbieterinId): array
+    {
+        $alle = [];
+        foreach ($this->fuerAnbieterin($anbieterinId) as $u) {
+            $alle[] = $u + ['seite' => self::ANBIETERIN, 'basis' => '/mein-bereich/nachrichten'];
+        }
+        foreach ($this->fuerKaeufer($kaeuferId) as $u) {
+            $alle[] = $u + ['seite' => self::KAEUFER, 'basis' => '/konto/nachrichten'];
+        }
+        usort($alle, static fn (array $x, array $y): int => strcmp((string) $y['letzte_am'], (string) $x['letzte_am']));
+
+        return $alle;
     }
 
     /** @return list<array<string,mixed>> */
