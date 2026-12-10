@@ -19,7 +19,7 @@ use MeinSlip\Http\Formularschutz;
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=45">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=46">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -77,8 +77,8 @@ use MeinSlip\Http\Formularschutz;
       <a href="/timeline"><?= te('automatprofil.timeline') ?></a>
       <a href="/entdecken"><?= te('automatprofil.entdecken') ?></a>
       <a href="/shops"><?= te('automatshop.nav_shops') ?></a>
-      <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
-      <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
+      <a href="/kaufen"><?= te('automat.nav_automat') ?></a>
+      <a href="/anbieterin-werden"><?= te('automat.nav_selbst_verkaufen') ?></a>
       <?php if (($anbieterinKonto ?? null) !== null): ?><a href="/mein-bereich"><?= te('automatbereich.mein_bereich') ?></a><?php elseif (($konto ?? null) !== null): ?><a href="/konto"><?= te('automatshop.mein_konto') ?></a><a href="/konto/nachrichten"><?= te('automatshop.nachrichten') ?></a><?php endif; ?>
     </nav>
     <?php if (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null): $glockeNeu = (int) (($zaehler ?? [])['glocke'] ?? 0); ?>
@@ -127,7 +127,7 @@ use MeinSlip\Http\Formularschutz;
       </div>
     </details>
     <?php else: ?>
-    <a class="pille pille--klein" href="/automat"><?= te('automat.finden_automat_finden') ?></a>
+    <a class="pille pille--klein" href="/konto/registrieren"><?= te('automat.nav_registrieren') ?></a>
     <?php endif; ?>
   </div>
 </header>
@@ -145,8 +145,8 @@ use MeinSlip\Http\Formularschutz;
     <p class="fuss__hinweis"><?= te('automat.layout_nur_fuer_volljaehrige') ?></p>
     <nav aria-label="<?= te('automat.layout_rechtliches') ?>">
       <a href="/shops"><?= te('automatshop.nav_shops') ?></a>
-      <a href="/kaufen"><?= te('automat.nav_kaufen') ?></a>
-      <a href="/anbieterin-werden"><?= te('automat.nav_verkaufen') ?></a>
+      <a href="/kaufen"><?= te('automat.nav_der_automat') ?></a>
+      <a href="/anbieterin-werden"><?= te('automat.nav_selbst_verkaufen') ?></a>
       <a href="/automat"><?= te('automat.finden_automat_finden') ?></a>
       <a href="/konto/anmelden"><?= te('automat.nav_anmelden') ?></a>
       <a href="/konto/registrieren"><?= te('automat.anmelden_kostenlos_registrieren') ?></a>

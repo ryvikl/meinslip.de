@@ -11,8 +11,8 @@
 $seitenWeb = [
     ['/', te('automat.menue_start'), 'M3 11.5L12 4l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', ''],
     ['/shops', te('automatshop.nav_shops'), 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6', ''],
-    ['/kaufen', te('automat.nav_kaufen'), 'M6 8h12l-1 12H7zM9 8V6a3 3 0 016 0v2', ''],
-    ['/anbieterin-werden', te('automat.nav_verkaufen'), 'M12 20s-7-4.5-7-9.5a4 4 0 017-2.6 4 4 0 017 2.6c0 5-7 9.5-7 9.5z', ''],
+    ['/kaufen', te('automat.nav_der_automat'), 'M6 8h12l-1 12H7zM9 8V6a3 3 0 016 0v2', ''],
+    ['/anbieterin-werden', te('automat.nav_selbst_verkaufen'), 'M12 20s-7-4.5-7-9.5a4 4 0 017-2.6 4 4 0 017 2.6c0 5-7 9.5-7 9.5z', ''],
     ['/automat', te('automat.finden_automat_finden'), 'M6 3h12v18H6zM9 7h6M9 11h6M10 16h4', ''],
 ];
 if (($konto ?? null) === null && ($anbieterinKonto ?? null) === null) {

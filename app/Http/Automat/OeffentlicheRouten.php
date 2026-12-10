@@ -40,7 +40,7 @@ final class OeffentlicheRouten
     {
         $router->get('/', fn (Request $a): Response => $this->sichtbar(fn () => $this->k->seite('automat.start', [
             'vollbreit' => true,
-            'titel' => 'Getragene Wäsche aus dem Automaten · MeinSlip',
+            'titel' => t('automatstart.seitentitel'),
             'bestand' => (new Stuecke($this->k->db()))->imAutomaten($this->k->istVorschau()),
             'neueste' => (new Shop($this->k->db()))->neueste($this->k->istVorschau(), 4),
         ])));
