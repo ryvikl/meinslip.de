@@ -17,13 +17,19 @@
   // iOS kennt display-mode nicht ueberall: Klasse setzen, damit CSS den App-Hinweis ausblendet.
   if (laeuft) document.documentElement.classList.add('als-app');
   // Angemeldet fehlt der Fuß, im Browser wie in der App: Das Logo öffnet
-  // stattdessen das Menü mit den Seiten.
+  // stattdessen das Menü mit den Seiten. Bei Gästen tut es das nur, solange
+  // die Navigation oben keinen Platz hat, also auf dem Handy.
   var logo = document.querySelector('[data-seitenmenue]');
-  if (document.body.hasAttribute('data-angemeldet') && logo) {
-    logo.setAttribute('aria-haspopup', 'menu');
+  var angemeldet = document.body.hasAttribute('data-angemeldet');
+  var oben = document.querySelector('.leiste nav');
+  function logoOeffnetMenue() {
+    return angemeldet || (!!oben && getComputedStyle(oben).display === 'none');
+  }
+  if (logo) {
+    if (logoOeffnetMenue()) logo.setAttribute('aria-haspopup', 'menu');
     logo.addEventListener('click', function (e) {
       var menue = logo.closest('details');
-      if (!menue) return;
+      if (!menue || !logoOeffnetMenue()) return;
       e.preventDefault();
       menue.open = !menue.open;
     });

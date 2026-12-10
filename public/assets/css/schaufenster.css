@@ -1243,7 +1243,18 @@ html.als-app .plus__app { display: none !important; }
 /* Angemeldet, ob im Browser oder in der App: kein Fuß, keine einleitenden
    Seitenköpfe, das Logo zeigt, dass es ein Menü öffnet. Gäste sehen alles. */
 body[data-angemeldet] .fuss, body[data-angemeldet] .nur-gast { display: none !important; }
-body[data-angemeldet] .marke[data-seitenmenue]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transform: translateY(-3px) rotate(45deg); }
+.marke[data-seitenmenue]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transform: translateY(-3px) rotate(45deg); }
+/* Gäste haben keine Leiste unten: Nichts hält Platz dafür frei. Ab Tablet steht
+   ihre Navigation oben, das Logo führt dann einfach zur Startseite. */
+body:not([data-angemeldet]) { padding-bottom: 0; }
+body:not([data-angemeldet]) .einwilligung, body:not([data-angemeldet]) .einbau { bottom: calc(12px + env(safe-area-inset-bottom)); }
+body:not([data-angemeldet]) .kurzhinweis { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+body:not([data-angemeldet]) .wisch { min-height: calc(100svh - 52px); }
+body:not([data-angemeldet]) .story { height: calc(100dvh - 52px - env(safe-area-inset-bottom)); }
+@media (min-width: 834px) { body:not([data-angemeldet]) .marke[data-seitenmenue]::after { content: none; } }
+.marke[data-seitenmenue], .leiste .pille { white-space: nowrap; }
+/* Sehr schmal: »Anmelden« steht im Menü am Logo, oben bleibt »Registrieren«. */
+@media (max-width: 359px) { body:not([data-angemeldet]) .leiste__konto { display: none; } body:not([data-angemeldet]) .leiste__konto + .pille { margin-left: auto; } }
 /* Läuft als App: Der Weg zur App-Seite entfällt, sie ist ja schon da. */
 @media (display-mode: standalone) { .nur-browser { display: none !important; } }
 html.als-app .nur-browser { display: none !important; }
