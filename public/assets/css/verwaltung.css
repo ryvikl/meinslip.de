@@ -312,3 +312,52 @@ a.d-zahl:hover { transform: translateY(-2px); }
 .sofort__marke--fehler { background: #ffecef; color: #a3122e; }
 .sofort-fehler { box-shadow: 0 0 0 2px #d6245a !important; }
 .nach-karte { display: block; margin-top: 6px; }
+
+/* ---------- Übersicht: Marktplatz neben Automat ---------- */
+.d-titel { margin: 6px 0 -6px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--grau); }
+.d-kennzahlen--gleich > :last-child { grid-column: auto; }
+@media (min-width: 700px) { .d-kennzahlen--gleich { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---------- Handy und Tablet ---------- */
+.v-menueknopf { display: none; }
+@media (max-width: 959px) {
+  .v-seite { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .v-seite__fuss { top: calc(10px + env(safe-area-inset-top)); }
+  /* overflow-x: Die unsichtbaren Hinweise an den Diagrammbalken ragen sonst seitlich aus der Seite. */
+  .v-inhalt { padding-bottom: calc(64px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; overflow-x: clip; }
+  /* Ab 16px zoomt iOS beim Antippen eines Feldes nicht mehr hinein. */
+  input[type=text], input[type=email], input[type=password], input[type=url], input[type=number], input[type=date], input[type=datetime-local], input[type=file], select, textarea { font-size: 16px; }
+  .knopf.klein { min-height: 40px; padding: 0 16px; }
+  nav.zeile a { padding: 10px 14px; }
+  .v-inhalt td a, .d-mehr { display: inline-block; padding: 4px 0; }
+
+  /* Menü: ein Knopf mit der aktuellen Seite, darunter klappen alle Punkte auf. */
+  .v-js .v-seite { padding-bottom: 12px; }
+  .v-js .v-menueknopf { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 60%; padding: 0 14px; border: 0; border-radius: 999px; background: var(--tinte); color: #fff; font: 600 14px/1 var(--schrift); cursor: pointer; }
+  .v-menueknopf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-menueknopf b { min-width: 20px; padding: 3px 6px; border-radius: 999px; background: var(--akzent); font-size: 11px; line-height: 1.3; }
+  .v-menueknopf i { width: 7px; height: 7px; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+  .v-menueknopf[aria-expanded="true"] i { margin-top: 3px; transform: rotate(-135deg); }
+  .v-js .v-nav, .v-js .v-seite__fuss { display: none; }
+  .v-js .v-seite--offen { max-height: 100dvh; overflow-y: auto; }
+  .v-js .v-seite--offen .v-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; overflow: visible; margin: 14px 0 0; padding: 0; }
+  .v-seite--offen .v-nav a { justify-content: space-between; min-height: 46px; padding: 0 14px; background: var(--hell); white-space: normal; }
+  .v-seite--offen .v-nav a[aria-current] { background: var(--tinte); }
+  .v-js .v-seite--offen .v-seite__fuss { position: static; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--linie); }
+  .v-seite--offen .v-seite__fuss a, .v-seite--offen .v-seite__fuss button { padding: 12px 6px; font-size: 14px; }
+  .v-seite--offen .v-seite__fuss a[href="/admin/passwort"] { display: block; }
+
+  /* Tabellen als Karten: je Zeile ein Block, links die Spalte, rechts der Wert. */
+  table.als-karten thead { position: absolute; left: -10000px; }
+  table.als-karten, table.als-karten tbody, table.als-karten tr { display: block; }
+  table.als-karten tr { padding: 12px 16px; border-bottom: 1px solid var(--linie); }
+  table.als-karten tbody tr:last-child { border-bottom: 0; }
+  table.als-karten td { display: block; position: relative; min-height: 28px; padding: 4px 0 4px 112px; border: 0; }
+  table.als-karten td::before { content: attr(data-titel); position: absolute; left: 0; top: 6px; width: 104px; font-size: 12px; font-weight: 600; color: var(--grau); }
+  table.als-karten td[data-titel=""] { padding-left: 0; }
+  table.als-karten td[data-titel=""]::before { display: none; }
+  table.als-karten td.leer { display: none; }
+  table.als-karten tr.ganz td { padding-left: 0; }
+  table.als-karten tr.ganz td::before { display: none; }
+  table.als-karten tbody tr:hover td { background: none; }
+}

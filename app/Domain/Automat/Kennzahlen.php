@@ -22,6 +22,32 @@ final class Kennzahlen
     }
 
     /**
+     * Der Marktplatz in Zahlen: Mitglieder, Shops, Artikel, Unterhaltungen.
+     * Sichtbar ist ein Shop, wenn er aktiv und sein Alter geprüft ist.
+     *
+     * @return array{mitglieder:int, mitglieder_neu:int, shops:int, shops_offen:int, artikel:int, artikel_neu:int, unterhaltungen:int, unterhaltungen_aktiv:int}
+     */
+    public function marktplatz(bool $mitTest, ?string $jetzt = null): array
+    {
+        $seit = gmdate('Y-m-d H:i:s', strtotime(($jetzt ?? Zeit::jetzt()) . ' UTC') - 7 * 86400);
+        $test = $mitTest ? '' : ' AND a.ist_test = 0';
+        $zahl = fn (string $sql, array $werte = []): int => (int) $this->db->wert($sql, $werte);
+        $sichtbar = ' a.aktiv = 1 AND a.alter_status = ?' . $test;
+        $online = "FROM automat_artikel r JOIN automat_anbieterinnen a ON a.id = r.anbieterin_id WHERE r.status = 'online' AND" . $sichtbar . ($mitTest ? '' : ' AND r.ist_test = 0');
+
+        return [
+            'mitglieder' => $zahl('SELECT COUNT(*) FROM automat_kaeufer'),
+            'mitglieder_neu' => $zahl('SELECT COUNT(*) FROM automat_kaeufer WHERE angelegt_am >= ?', [$seit]),
+            'shops' => $zahl('SELECT COUNT(*) FROM automat_anbieterinnen a WHERE a.shop_slug IS NOT NULL AND' . $sichtbar, [Anbieterinnen::ALTER_GEPRUEFT]),
+            'shops_offen' => (new Verbund($this->db))->offenePruefungen(),
+            'artikel' => $zahl('SELECT COUNT(*) ' . $online, [Anbieterinnen::ALTER_GEPRUEFT]),
+            'artikel_neu' => $zahl('SELECT COUNT(*) ' . $online . ' AND r.angelegt_am >= ?', [Anbieterinnen::ALTER_GEPRUEFT, $seit]),
+            'unterhaltungen' => $zahl('SELECT COUNT(*) FROM automat_unterhaltungen'),
+            'unterhaltungen_aktiv' => $zahl('SELECT COUNT(*) FROM automat_unterhaltungen WHERE letzte_am >= ?', [$seit]),
+        ];
+    }
+
+    /**
      * @return array{
      *   umsatz_cent:int, verkauft:int, im_automat:int, entwurf:int, eingeloest:int,
      *   verkauft_30:int, verkauft_davor:int, umsatz_30:int,

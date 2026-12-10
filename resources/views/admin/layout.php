@@ -23,6 +23,14 @@ $punkte = [
 $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
     ? rtrim($pfad ?? '', '/') === '/admin'
     : str_starts_with($pfad ?? '', $ziel) || ($ziel === '/admin/stuecke' && str_starts_with($pfad ?? '', '/admin/etiketten'));
+$hier = te('automatadmin.nav_menue');
+$offenGesamt = 0;
+foreach ($punkte as [$ziel, $name, $zahl]) {
+    $offenGesamt += $zahl;
+    if ($aktiv($ziel)) {
+        $hier = $name;
+    }
+}
 ?><!DOCTYPE html>
 <html lang="de">
 <head>
@@ -32,14 +40,16 @@ $aktiv = static fn (string $ziel): bool => $ziel === '/admin'
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f5f7">
 <title><?= e($titel) ?> <?= te('automatadmin.layout_meinslip_admin') ?></title>
-<link rel="stylesheet" href="/assets/css/verwaltung.css?v=5">
+<link rel="stylesheet" href="/assets/css/verwaltung.css?v=6">
+<script src="/assets/js/verwaltung.js?v=1" defer></script>
 <link rel="icon" href="/assets/symbole/app-icon.png">
 </head>
 <body class="<?= $admin !== null ? 'v' : 'v v--gast' ?>">
 <?php if ($admin !== null): ?>
 <aside class="v-seite">
   <a class="v-marke" href="/admin"><b><?= marke() ?></b><small><?= te('automatadmin.layout_admin') ?></small></a>
-  <nav class="v-nav" aria-label="<?= te('automatadmin.nav_menue') ?>">
+  <button class="v-menueknopf" type="button" aria-expanded="false" aria-controls="v-nav" aria-label="<?= te('automatadmin.nav_menue') ?>: <?= $hier ?>"><span><?= $hier ?></span><?php if ($offenGesamt > 0): ?><b><?= $offenGesamt ?></b><?php endif; ?><i aria-hidden="true"></i></button>
+  <nav class="v-nav" id="v-nav" aria-label="<?= te('automatadmin.nav_menue') ?>">
     <?php foreach ($punkte as [$ziel, $name, $zahl]): ?>
     <a href="<?= e($ziel) ?>"<?= $aktiv($ziel) ? ' aria-current="page"' : '' ?>><span><?= $name ?></span><?php if ($zahl > 0): ?><b><?= $zahl ?></b><?php endif; ?></a>
     <?php endforeach; ?>

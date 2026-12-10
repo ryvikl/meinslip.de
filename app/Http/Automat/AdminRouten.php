@@ -265,6 +265,9 @@ final class AdminRouten
         return $this->k->adminSeite('admin.uebersicht', [
             'zahlen' => (new Stuecke($db))->zahlen(),
             'k' => (new Kennzahlen($db))->uebersicht($mitTest),
+            'markt' => (new Kennzahlen($db))->marktplatz($mitTest),
+            'offenVerifizierung' => (new \MeinSlip\Domain\Automat\Verifizierung($db))->offene(),
+            'offenMeldungen' => (new \MeinSlip\Domain\Automat\Meldestelle($db))->offene(),
             'mitTest' => $mitTest,
             'anfragenOffen' => $anfragen->offen(),
             'bewerbungenOffen' => $anfragen->bewerbungenOffen(),

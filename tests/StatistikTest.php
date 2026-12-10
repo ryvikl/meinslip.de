@@ -97,6 +97,8 @@ final class StatistikTest extends Testfall
         self::assertCount(7, $u['verlauf']);
         self::assertSame(2, $u['trichter']['start']);
         self::assertSame(1, $u['trichter']['kaufen']);
+        self::assertArrayHasKey('stoebern', $u['trichter']);
+        self::assertArrayHasKey('shop', $u['trichter']);
         self::assertSame(1, $u['scroll'][50]);
         self::assertSame(0, $u['scroll'][75]);
         self::assertSame(2, $u['reichweite']);

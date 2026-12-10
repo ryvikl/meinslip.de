@@ -51,8 +51,8 @@ $rang = static function (array $zeilen, callable $name, ?callable $zusatz = null
 $t = $s['trichter'];
 $stationen = [
     [te('automatadmin.stat_trichter_start'), $t['start']],
-    [te('automatadmin.stat_trichter_kaufen'), $t['kaufen']],
-    [te('automatadmin.stat_trichter_code'), $t['code']],
+    [te('automatadmin.stat_trichter_stoebern'), $t['stoebern']],
+    [te('automatadmin.stat_trichter_shop'), $t['shop']],
     [te('automatadmin.stat_trichter_registrieren'), $t['registrieren']],
     [te('automatadmin.stat_trichter_konto'), $t['konto']],
 ];
@@ -147,7 +147,7 @@ require __DIR__ . '/_statistik-kopf.php';
       <li><div><span><?= $name ?></span><b><?= (int) $n ?></b></div><div class="d-leiste"><i style="width:<?= round($n / $trichterHoch * 100, 1) ?>%"></i></div></li>
       <?php endforeach; ?>
     </ul>
-    <p class="leise s-fuss"><?= te('automatadmin.stat_trichter_anbieterin', ['anzahl' => (int) $t['anbieterin']]) ?></p>
+    <p class="leise s-fuss"><?= te('automatadmin.stat_trichter_automat', ['kaufen' => (int) $t['kaufen'], 'code' => (int) $t['code']]) ?> <?= te('automatadmin.stat_trichter_anbieterin', ['anzahl' => (int) $t['anbieterin']]) ?></p>
   </section>
 
   <section class="karte">
