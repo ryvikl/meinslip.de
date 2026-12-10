@@ -7,6 +7,11 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Die API meldet sich mit "Authorization: Bearer …" an. Unter CGI/FPM
+    # kommt die Kopfzeile sonst nicht bei PHP an.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
     # Immer verschlüsselt. Der Header X-Forwarded-Proto deckt den Fall ab,
     # dass ein vorgelagerter Proxy die Verschlüsselung übernimmt.
     RewriteCond %{HTTPS} !=on

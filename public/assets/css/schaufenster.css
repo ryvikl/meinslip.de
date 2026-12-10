@@ -1432,3 +1432,13 @@ html.als-app .nur-browser { display: none !important; }
   .held--automat .automat { margin-top: 0; }
   .zug__innen { gap: 64px; }
 }
+
+/* Verbindungen: Schluessel und Beispiele zum Abtippen oder Kopieren. */
+.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: #1d1d1f; color: #f5f5f7; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.anleitung { margin: 8px 0 0; padding-left: 22px; list-style: decimal; }
+.blockliste .knopf { white-space: nowrap; flex-shrink: 0; }
+.anleitung li + li { margin-top: 6px; }
+.werkzeugliste { margin: 8px 0 0; padding: 0; list-style: none; }
+.werkzeugliste li { padding: 8px 0; }
+.werkzeugliste li + li { border-top: 1px solid #e8e8ed; }
+.werkzeugliste code { font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
