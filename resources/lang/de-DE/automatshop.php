@@ -70,6 +70,7 @@ return [
     'speichern' => 'Speichern',
     'mein_shop' => 'Mein Shop',
     'shop_adresse' => 'Deine Shop-Adresse',
+    'adresse_teilen' => 'Shop-Adresse teilen',
     'shop_ansehen' => 'Shop ansehen',
     'shop_noch_unsichtbar' => 'Dein Shop wird sichtbar, sobald wir dein Alter geprüft haben und ein Artikel online ist.',
     'neuer_artikel' => 'Neuer Artikel',

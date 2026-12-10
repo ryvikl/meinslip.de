@@ -1329,3 +1329,12 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .sofort__marke--fehler { background: #ffecef; color: #a3122e; }
 .sofort-fehler { box-shadow: 0 0 0 2px #d6245a !important; }
 .nach-karte { display: block; margin-top: 6px; }
+/* Mein Shop: die ganze Adresse zum Weitergeben, daneben Teilen. */
+.shop-adresse { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; }
+.shop-adresse__link, .schmal .shop-adresse__link { min-width: 0; color: var(--tinte); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; text-decoration: none; }
+.shop-adresse__teilen, .schmal .shop-adresse__teilen { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px auto; border-radius: 50%; background: var(--hell); color: var(--tinte); }
+.shop-adresse__teilen:active { background: rgba(0,0,0,.1); }
+.shop-adresse__teilen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* In der App beginnt die Seite gleich mit der Karte. */
+html.als-app .nur-browser + .karte { margin-top: 0; }
+@media (display-mode: standalone) { .nur-browser + .karte { margin-top: 0; } }

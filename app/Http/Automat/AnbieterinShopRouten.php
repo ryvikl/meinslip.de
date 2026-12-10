@@ -113,6 +113,7 @@ final class AnbieterinShopRouten
         return $this->seite('automat.bereich-shop', [
             'ich' => $ich,
             'slug' => $this->shop()->slugFuer((int) $ich['id']),
+            'basis' => $this->k->basisUrl(),
             'artikel' => $this->shop()->artikelVon((int) $ich['id']),
             'ungelesen' => (new Chat($this->k->db()))->ungelesen(Chat::ANBIETERIN, (int) $ich['id']),
         ]);
