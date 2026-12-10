@@ -1221,8 +1221,8 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .strom-gast { padding: 48px var(--rand, 22px); }
 .strom-gast p { margin: 0 0 8px; }
 .strom-gast strong { color: var(--tinte); font-size: 18px; }
-.strom-gast__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px !important; }
-.strom-gast__knoepfe .knopf { width: auto; margin: 0; }
+.strom-gast__knoepfe { display: grid; gap: 10px; max-width: 340px; margin: 18px auto 0 !important; }
+.strom-gast__knoepfe .knopf { width: 100%; margin: 0; }
 
 /* Status als Sprechblase über dem Profilbild */
 .profil--blase { padding-top: 46px; }
