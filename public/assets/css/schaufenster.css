@@ -1235,7 +1235,8 @@ html.als-app .marke[data-seitenmenue]::after { content: ""; display: inline-bloc
 .profil__blase::after { left: 30px; bottom: -13px; width: 6px; height: 6px; }
 
 /* Status groß: Bild in der Mitte, Blase darüber */
-.status-blatt { max-width: none; margin: 0; border-radius: 0; height: var(--sichthoehe, 100dvh); }
+/* Das iPhone schiebt die Ansicht hoch, sobald die Tastatur kommt. Das Blatt rückt um denselben Weg nach, sonst fehlt oben der Rand. */
+.status-blatt { max-width: none; margin: var(--sichtoben, 0px) 0 0; border-radius: 0; height: var(--sichthoehe, 100dvh); }
 .status-blatt__form { display: flex; flex-direction: column; min-height: 100%; margin: 0; }
 .status-blatt__zu { align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; margin: calc(12px + env(safe-area-inset-top, 0px)) 0 0 16px; padding: 0; border: 0; border-radius: 50%; background: var(--weiss, #fff); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.08); cursor: pointer; }
 .status-blatt__zu svg { width: 22px; height: 22px; fill: none; stroke: var(--tinte); stroke-width: 2.2; stroke-linecap: round; }

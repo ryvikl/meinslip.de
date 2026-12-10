@@ -416,6 +416,9 @@ document.addEventListener('click', function (e) {
       document.documentElement.style.setProperty('--sichtoben', window.visualViewport.offsetTop + 'px');
     };
     window.visualViewport.addEventListener('resize', hoehe); window.visualViewport.addEventListener('scroll', hoehe); hoehe();
+    // Das iPhone meldet das Verschieben nicht immer sofort: nach dem Tippen in ein Feld ein paar Mal nachmessen.
+    var nachmessen = function () { [80, 250, 500, 900].forEach(function (ms) { setTimeout(hoehe, ms); }); };
+    document.addEventListener('focusin', nachmessen); document.addEventListener('focusout', nachmessen);
   }
   // »Status« im Plus-Menü: /mein-bereich#status öffnet das Blatt.
   function perAnker() {
