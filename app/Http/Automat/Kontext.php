@@ -356,6 +356,8 @@ final class Kontext
             try {
                 $offen['verifizierung'] = (new \MeinSlip\Domain\Automat\Verifizierung($this->db()))->offene();
                 $offen['meldungen'] = (new \MeinSlip\Domain\Automat\Meldestelle($this->db()))->offene();
+                // Selbst eröffnete Shops warten auf die Altersprüfung.
+                $offen['shops'] = (new Verbund($this->db()))->offenePruefungen();
             } catch (\Throwable) {
                 $offen['verifizierung'] = 0;
             }

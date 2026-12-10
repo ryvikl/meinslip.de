@@ -11,7 +11,7 @@ $mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeuf
   <p class="leise"><?= te('automat.konto_angemeldet_als') ?> <?= e((string) $konto['email']) ?></p>
 </section>
 <?php if ($meldung !== null): ?><div class="hinweis <?= $meldung['art'] === 'fehler' ? 'fehler' : 'ok' ?>" role="status"><?= e($meldung['text']) ?></div><?php endif; ?>
-<p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a></p>
+<p class="zeile-knoepfe"><a class="knopf klein zweit" href="/konto/folge-ich"><?= te('automatprofil.folge_liste') ?></a><a class="knopf klein zweit" href="/konto/wuensche"><?= te('automatwunsch.meine') ?></a><?php if (!$mitShop): ?><a class="knopf klein zweit" href="#verkaufen"><?= te('automatshop.eroeffnen_knopf') ?></a><?php endif; ?></p>
 <h2 id="profil"><?= te('automatprofil.dein_profil') ?></h2>
 <?php if ($mitShop): ?>
 <p class="hinweis"><?= te('automatprofil.aus_shop') ?> <a href="/mein-bereich/profil"><?= te('automatprofil.aus_shop_link') ?></a></p>
@@ -72,6 +72,18 @@ $mitShop = ($anbieterinKonto ?? null) !== null && (int) ($anbieterinKonto['kaeuf
   <button class="knopf" type="submit" data-sichern-knopf><?= te('automatshop.speichern') ?></button>
 </form>
 <?php if (!$mitShop): ?><?php $v = ['am' => $konto['verifiziert_am'] ?? null, 'angefragt' => $konto['verifizierung_angefragt_am'] ?? null, 'aktion' => '/konto/verifizierung', 'text' => 'automatprofil.verifizierung_kaeufer']; require __DIR__ . '/_verifizierung.php'; ?><?php endif; ?>
+<?php if (!$mitShop): $nutzername = trim((string) ($konto['name'] ?? '')); ?>
+<h2 id="verkaufen"><?= te('automatshop.eroeffnen_titel') ?></h2>
+<form method="post" action="/konto/shop" class="karte">
+  <?= Formularschutz::feld() ?>
+  <p><?= $nutzername !== '' ? te('automatshop.eroeffnen_text', ['name' => $nutzername]) : te('automatshop.eroeffnen_ohne_name') ?></p>
+  <p class="leise"><?= te('automatshop.eroeffnen_pruefung') ?></p>
+  <?php if ($nutzername !== ''): ?>
+  <label class="haken"><input type="checkbox" name="volljaehrig" value="1" required><span><?= te('automatshop.eroeffnen_haken') ?></span></label>
+  <button class="knopf" type="submit"><?= te('automatshop.eroeffnen_knopf') ?></button>
+  <?php endif; ?>
+</form>
+<?php endif; ?>
 <?php if (!empty($blockiert)): ?>
 <h2 id="blockiert"><?= te('automatgemeinschaft.blockiert_titel') ?></h2>
 <ul class="blockliste karte">

@@ -57,6 +57,7 @@ final class ShopRouten
         }));
         $router->post('/konto/nachrichten/{id}', fn (Request $a, array $p): Response => $this->sichtbar(fn () => $this->antworten($a, (int) $p['id'])));
         $router->post('/konto/profil', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoProfil($a)));
+        $router->post('/konto/shop', fn (Request $a): Response => $this->sichtbar(fn () => $this->shopEroeffnen($a)));
         $router->post('/konto/bild', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBild($a)));
         $router->post('/konto/bild/loeschen', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoBildLoeschen($a)));
         $router->post('/konto/verifizierung', fn (Request $a): Response => $this->sichtbar(fn () => $this->kontoVerifizierung($a)));
@@ -480,6 +481,29 @@ final class ShopRouten
         }
 
         return $this->meldungUndZurueck('/konto', t('automatprofil.profil_gespeichert'));
+    }
+
+    /** Aus dem Käuferkonto den eigenen Shop eröffnen. */
+    private function shopEroeffnen(Request $a): Response
+    {
+        $konto = $this->k->kaeufer();
+        if ($konto === null) {
+            return Response::weiterleitung('/konto/anmelden');
+        }
+        if (!Formularschutz::gueltig($a)) {
+            return $this->meldungUndZurueck('/konto', t('automatshop.formular_abgelaufen'), 'fehler');
+        }
+        if ($a->eingabe('volljaehrig') !== '1') {
+            return $this->meldungUndZurueck('/konto', t('automatshop.eroeffnen_haken_fehlt'), 'fehler');
+        }
+        try {
+            (new Verbund($this->k->db()))->eroeffnen((int) $konto['id']);
+        } catch (AutomatFehler $f) {
+            return $this->meldungUndZurueck('/konto', $f->getMessage(), 'fehler');
+        }
+        Kontext::meldung(t('automatshop.eroeffnet'), 'ok', '/mein-bereich');
+
+        return Response::weiterleitung('/mein-bereich', 303);
     }
 
     private function kontoBild(Request $a): Response
