@@ -18,7 +18,10 @@ $anfang = mb_strtoupper(mb_substr((string) $p['pseudonym'], 0, 1));
     </<?= $mitStory ? 'a' : 'span' ?>>
     <?php endif; ?>
     <div class="profil__rechts">
-      <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
+      <div class="profil__namenszeile">
+        <h1 class="profil__name"><?= e((string) $p['pseudonym']) ?><?= haken($p['verifiziert_am'] ?? null) ?></h1>
+        <?php if (!empty($p['shop_slug'])): ?><a class="profil__teilen" href="<?= e('/shop/' . $p['shop_slug']) ?>" data-teilen data-titel="<?= e((string) $p['pseudonym']) ?> · MeinSlip" data-kopiert="<?= te('automatprofil.link_kopiert') ?>" aria-label="<?= te('automatprofil.teilen') ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M8 11H6v9.5h12V11h-2"/></svg></a><?php endif; ?>
+      </div>
       <ul class="profil__zahlen">
         <?php foreach ([['beitraege', 'automatprofil.beitraege'], ['artikel', 'automatprofil.artikel'], ['follower', 'automatprofil.follower']] as [$zk, $zt]): $zl = ($zahlLinks ?? [])[$zk] ?? null; ?>
         <li><<?= $zl !== null ? 'a href="' . e($zl) . '"' : 'span' ?>><strong><?= (int) $zahlen[$zk] ?></strong><span><?= te($zt) ?></span></<?= $zl !== null ? 'a' : 'span' ?>></li>
