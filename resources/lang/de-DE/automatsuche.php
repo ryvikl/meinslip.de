@@ -15,6 +15,7 @@ return [
     'filter' => 'Filter',
     'uebergabe_moeglich' => 'Persönliche Übergabe möglich',
     'uebergabe_kurz' => 'Übergabe',
+    'uebergabe_tag' => 'Persönliche Übergabe',
     'keine_treffer' => 'Dazu haben wir gerade nichts.',
     'ein_treffer' => '1 Artikel',
     'treffer' => ':anzahl Artikel',
