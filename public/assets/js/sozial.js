@@ -1,4 +1,12 @@
 /* Herzen ohne Neuladen und der Wisch-Stapel. Ohne Skript bleiben die Formulare benutzbar. */
+// Altersfrage: Solange sie offen ist, lässt sich dahinter nichts antippen oder mit der Tastatur erreichen.
+(function () {
+  var tor = document.querySelector('[data-alterstor]');
+  if (!tor) return;
+  Array.prototype.forEach.call(document.body.children, function (k) { if (k !== tor && k.tagName !== 'SCRIPT') k.inert = true; });
+  tor.focus({ preventScroll: true });
+})();
+
 (function () {
   'use strict';
 

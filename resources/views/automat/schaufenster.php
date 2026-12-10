@@ -12,12 +12,14 @@ use MeinSlip\Http\Formularschutz;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="rating" content="adult">
+<meta name="RATING" content="RTA-5042-1996-1400-1577-RTA">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#000000">
 <meta name="format-detection" content="telephone=no">
 <title><?= e($titel) ?></title>
 <link rel="preload" href="/assets/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/schaufenster.css?v=39">
+<link rel="stylesheet" href="/assets/css/schaufenster.css?v=40">
 <link rel="icon" href="/assets/symbole/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/symbole/apple-touch-icon.png">
@@ -27,7 +29,28 @@ use MeinSlip\Http\Formularschutz;
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/js/schaufenster.js?v=1" defer></script>
 </head>
-<body<?= (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null) ? ' data-angemeldet' : '' ?>>
+<body<?= (($konto ?? null) !== null || ($anbieterinKonto ?? null) !== null) ? ' data-angemeldet' : '' ?><?= ($alterstor ?? null) !== null ? ' class="mit-alterstor"' : '' ?>>
+<?php if (($alterstor ?? null) !== null): ?>
+<div class="alterstor" data-alterstor tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="alterstor-titel">
+  <form class="alterstor__karte" method="post" action="/alter">
+    <input type="hidden" name="zurueck" value="<?= e($alterZurueck ?? '/') ?>">
+    <span class="alterstor__zahl" aria-hidden="true">18+</span>
+    <?php if ($alterstor === 'nein'): ?>
+    <h2 id="alterstor-titel"><?= te('automat.alter_zu_jung_titel') ?></h2>
+    <p><?= te('automat.alter_zu_jung') ?></p>
+    <button class="alterstor__nochmal" type="submit" name="antwort" value="neu"><?= te('automat.alter_nochmal') ?></button>
+    <?php else: ?>
+    <h2 id="alterstor-titel"><?= te('automat.alter_titel') ?></h2>
+    <p><?= te('automat.alter_text') ?></p>
+    <div class="alterstor__knoepfe">
+      <button class="knopf" type="submit" name="antwort" value="ja"><?= te('automat.alter_ja') ?></button>
+      <button class="knopf zweit" type="submit" name="antwort" value="nein"><?= te('automat.alter_nein') ?></button>
+    </div>
+    <?php endif; ?>
+    <p class="alterstor__recht"><a href="/impressum"><?= te('automat.bald_impressum') ?></a> · <a href="/datenschutz"><?= te('automat.bald_datenschutz') ?></a></p>
+  </form>
+</div>
+<?php endif; ?>
 <?php if ($vorschau): ?>
 <div class="vorschau"><?= te('automat.layout_vorschau_noch_nicht_veroeffentlicht') ?>
   <form method="post" action="/vorschau-beenden"><?= Formularschutz::feld() ?><button type="submit"><?= te('automat.layout_vorschau_beenden') ?></button></form>
@@ -185,7 +208,7 @@ $tabs = [
 </dialog>
 <?php endif; ?>
 <script src="/assets/js/zuschnitt.js?v=1" defer></script>
-<script src="/assets/js/sozial.js?v=17" defer></script>
+<script src="/assets/js/sozial.js?v=18" defer></script>
 <script src="/assets/js/pwa.js?v=4" defer></script>
 <script src="/assets/js/statistik.js?v=2" defer></script>
 </body>
